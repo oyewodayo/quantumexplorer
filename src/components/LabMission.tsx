@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../hooks/useI18n.ts';
 import { useProgress } from '../hooks/useProgress.ts';
 import { completeMission } from '../state/progress.ts';
+import { renderInlineMathHtml } from './MathTex.tsx';
 
 export interface MissionDef {
   id: string;
@@ -20,6 +22,7 @@ interface LabMissionProps {
  * against concrete lab objectives and records mastery in progress state.
  */
 export default function LabMission({ missions, onReset }: LabMissionProps) {
+  const { t } = useI18n();
   const { completedMissions } = useProgress();
   const [activeIdx, setActiveIdx] = useState(() => {
     const firstUnsolved = missions.findIndex((m) => !completedMissions.includes(m.id));
@@ -45,11 +48,11 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
     <div
       className="card"
       style={{
-        maxWidth: 780,
+        maxWidth: 820,
         margin: '0 auto 16px',
-        borderColor: isCompleted ? 'rgba(16, 185, 129, 0.55)' : 'var(--border2)',
+        borderColor: isCompleted ? 'color-mix(in srgb, var(--success) 55%, var(--border))' : 'var(--border2)',
         background: isCompleted
-          ? 'color-mix(in srgb, #10b981 7%, var(--surface))'
+          ? 'color-mix(in srgb, var(--success) 7%, var(--surface))'
           : 'var(--surface)',
       }}
     >
@@ -61,13 +64,15 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
               fontWeight: 700,
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
-              padding: '3px 8px',
+              padding: '3px 9px',
               borderRadius: 999,
-              background: isCompleted ? 'rgba(16, 185, 129, 0.16)' : 'var(--zero-dim)',
-              color: isCompleted ? '#059669' : 'var(--zero)',
+              background: isCompleted ? 'var(--success-dim)' : 'var(--zero-dim)',
+              color: isCompleted ? 'var(--success)' : 'var(--zero)',
             }}
           >
-            {isCompleted ? 'Mission Complete ✓' : `Lab Mission ${activeIdx + 1}/${missions.length}`}
+            {isCompleted
+              ? t('labMission.complete', 'Mission Complete ✓')
+              : `${t('labMission.label', 'Lab Mission')} ${activeIdx + 1}/${missions.length}`}
           </span>
           <strong style={{ fontSize: '0.92rem' }}>{mission.title}</strong>
         </div>
@@ -82,7 +87,7 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
                 style={{
                   padding: '3px 9px',
                   fontSize: '0.75rem',
-                  borderColor: done ? 'rgba(16,185,129,0.55)' : undefined,
+                  borderColor: done ? 'var(--success)' : undefined,
                 }}
                 onClick={() => {
                   setActiveIdx(idx);
@@ -100,24 +105,27 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
         </div>
       </div>
 
-      <p className="bit-explainer" style={{ marginTop: 8, marginBottom: 0 }}>
-        {mission.goal}
-      </p>
+      <p
+        className="bit-explainer"
+        style={{ marginTop: 8, marginBottom: 0 }}
+        dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(mission.goal) }}
+      />
 
       {showHint && !isCompleted && (
         <p
           className="bit-explainer"
           style={{
-            marginTop: 6,
+            marginTop: 8,
             marginBottom: 0,
-            padding: '6px 10px',
+            padding: '7px 11px',
             borderRadius: 8,
             background: 'var(--surface2)',
             fontSize: '0.84rem',
           }}
-        >
-          <strong>Hint:</strong> {mission.hint}
-        </p>
+          dangerouslySetInnerHTML={{
+            __html: `<strong>${t('labMission.hintPrefix', 'Hint:')}</strong> ${renderInlineMathHtml(mission.hint)}`,
+          }}
+        />
       )}
 
       <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
@@ -125,20 +133,20 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
           <button
             type="button"
             className="btn-secondary"
-            style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+            style={{ padding: '4px 11px', fontSize: '0.78rem' }}
             onClick={() => setShowHint((h) => !h)}
           >
-            {showHint ? 'Hide hint' : 'Show hint'}
+            {showHint ? t('labMission.hideHint', 'Hide hint') : t('labMission.showHint', 'Show hint')}
           </button>
         )}
         {onReset && (
           <button
             type="button"
             className="btn-secondary"
-            style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+            style={{ padding: '4px 11px', fontSize: '0.78rem' }}
             onClick={onReset}
           >
-            Reset simulator
+            {t('labMission.resetSimulator', 'Reset simulator')}
           </button>
         )}
         {isCompleted && activeIdx + 1 < missions.length && (
@@ -151,7 +159,7 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
               setShowHint(false);
             }}
           >
-            Next mission →
+            {t('labMission.nextMission', 'Next mission →')}
           </button>
         )}
       </div>

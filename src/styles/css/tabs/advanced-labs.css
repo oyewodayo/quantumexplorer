@@ -1,0 +1,292 @@
+/* Styles for the CHSH Bell Inequality, BB84 QKD, and 3-Qubit Error Correction
+   labs, plus the shared Interactive Equation Inspector widget. */
+
+.adv-lab-layout {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adv-meter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.adv-big-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.adv-status-pill {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--zero-dim);
+  color: var(--zero);
+}
+.adv-status-pill.is-success {
+  background: var(--success-dim);
+  color: var(--success);
+}
+.adv-preset-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* CHSH Meter */
+.chsh-meter-wrap {
+  padding-bottom: 24px;
+}
+.chsh-meter-track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.chsh-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+}
+.chsh-marker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--text3);
+}
+.chsh-marker span {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text3);
+}
+.chsh-marker.is-quantum {
+  background: var(--mm-protocols);
+}
+.chsh-marker.is-quantum span {
+  color: var(--mm-protocols);
+  font-weight: 600;
+}
+
+.adv-two-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.adv-three-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.adv-four-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.adv-stat-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+.adv-stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.adv-stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.adv-stat-sub {
+  font-size: 0.75rem;
+  color: var(--text2);
+  margin-top: 3px;
+}
+
+/* BB84 Table */
+.bb84-table-wrap {
+  max-height: 310px;
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.bb84-table {
+  margin-top: 0;
+}
+.bb84-row-keep td {
+  background: color-mix(in srgb, var(--success) 7%, var(--surface));
+  color: var(--text);
+}
+.bb84-row-error td {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+  font-weight: 600;
+}
+.bb84-row-drop td {
+  opacity: 0.55;
+}
+
+/* QEC Qubit Tiles */
+.qec-qubit-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.qec-qubit-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--zero);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--zero) 16%, transparent);
+}
+.qec-qubit-tile:active { transform: scale(0.96); }
+.qec-qubit-tile.is-error {
+  border-color: var(--danger);
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+.qec-qubit-tile.is-fixed {
+  border-color: var(--success);
+  background: var(--success-dim);
+  color: var(--success);
+}
+.qec-qubit-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+.qec-qubit-state {
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+/* ─── INTERACTIVE EQUATION INSPECTOR ─────────────────── */
+.eq-inspector {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 15px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.eq-inspector-eyebrow {
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+.eq-inspector-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.eq-static {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.05rem;
+}
+.eq-term-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1.5px solid color-mix(in srgb, var(--term-accent, var(--zero)) 38%, var(--border));
+  background: color-mix(in srgb, var(--term-accent, var(--zero)) 8%, var(--surface));
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.eq-term-chip:hover,
+.eq-term-chip.is-active {
+  transform: translateY(-2px);
+  border-color: var(--term-accent, var(--zero));
+  background: color-mix(in srgb, var(--term-accent, var(--zero)) 16%, var(--surface));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--term-accent, var(--zero)) 22%, transparent);
+}
+.eq-inspector-panel {
+  min-height: 58px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--zero) 4%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--zero) 18%, var(--border));
+  display: flex;
+  align-items: center;
+}
+.eq-inspector-detail {
+  width: 100%;
+}
+.eq-inspector-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eq-inspector-live {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.eq-inspector-desc {
+  font-size: 0.84rem;
+  color: var(--text2);
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.eq-inspector-placeholder {
+  font-size: 0.82rem;
+  color: var(--text3);
+}
+
+@media (max-width: 760px) {
+  .adv-two-grid,
+  .adv-three-grid,
+  .adv-four-grid {
+    grid-template-columns: 1fr;
+  }
+}

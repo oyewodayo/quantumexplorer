@@ -152,6 +152,30 @@ export const ROUTES: RouteMeta[] = [
       "Simulate Grover's amplitude amplification algorithm for N=4 and N=8 items. Watch the oracle flip phase and the diffusion operator boost the marked state.",
     lessonIds: ['grover'],
   },
+  {
+    tab: 'chsh',
+    slug: 'bell-inequality',
+    title: 'CHSH Bell Inequality Experiment Simulator · Quantum Explorer',
+    description:
+      'Rotate measurement angles on entangled pairs to test Bell’s inequality and break the classical S ≤ 2 limit up to Tsirelson’s quantum bound 2√2.',
+    lessonIds: ['chsh'],
+  },
+  {
+    tab: 'bb84',
+    slug: 'quantum-cryptography-bb84',
+    title: 'BB84 Quantum Key Distribution (QKD) Simulator · Quantum Explorer',
+    description:
+      'Simulate the BB84 quantum cryptography protocol with Alice, Bob, and Eve to see how basis sifting and the No-Cloning Theorem expose eavesdroppers via QBER.',
+    lessonIds: ['bb84'],
+  },
+  {
+    tab: 'qec',
+    slug: 'quantum-error-correction',
+    title: 'Quantum Error Correction (3-Qubit Bit-Flip Code) · Quantum Explorer',
+    description:
+      'Encode a logical superposition across 3 physical qubits, inject bit-flip noise, measure non-destructive parity syndromes, and recover 100% fidelity.',
+    lessonIds: ['qec'],
+  },
 ];
 
 const ROUTE_BY_TAB = new Map(ROUTES.map((r) => [r.tab, r]));

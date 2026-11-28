@@ -72,7 +72,13 @@ export const ROADMAP_LESSONS: RoadmapLesson[] = [
   { id: 'noise', title: 'Noise & Decoherence', tab: 'noise',
     body: 'Real qubits aren\'t perfectly isolated: T₁ relaxation lets them leak energy toward |0⟩, and T₂ dephasing erases the relative phase that makes a superposition meaningful. Both shrink the Bloch vector toward the center — the same "mixed state" signature already seen when tracing out an entangled qubit, just caused by an uncontrolled environment instead of a deliberate measurement.' },
   { id: 'grover', title: 'Grover\'s Search', tab: 'grover',
-    body: 'Grover\'s algorithm finds one marked item among N by amplitude amplification rather than checking items one at a time: an oracle flips the marked item\'s amplitude sign (invisible to any measurement, since probability only depends on the amplitude\'s size), then a fixed "diffusion" step turns that invisible flip into a visible boost. For N=4 with one marked item, a single query brings its measurement probability to exactly 1 — a real quadratic speedup over the best any classical search can do.' }
+    body: 'Grover\'s algorithm finds one marked item among N by amplitude amplification rather than checking items one at a time: an oracle flips the marked item\'s amplitude sign (invisible to any measurement, since probability only depends on the amplitude\'s size), then a fixed "diffusion" step turns that invisible flip into a visible boost. For N=4 with one marked item, a single query brings its measurement probability to exactly 1 — a real quadratic speedup over the best any classical search can do.' },
+  { id: 'chsh', title: 'Bell Inequality (CHSH)', tab: 'chsh',
+    body: 'The CHSH inequality turns Einstein’s hidden-variable debate into a concrete number: any classical local hidden-variable model must satisfy S ≤ 2, whereas entangled quantum pairs measured at 45° relative angles achieve S = 2√2 ≈ 2.83 — directly ruling out local realism.' },
+  { id: 'bb84', title: 'Quantum Crypto (BB84)', tab: 'bb84',
+    body: 'In BB84 quantum key distribution, Alice encodes random bits into single photons across two incompatible bases (+ and ×). Because an eavesdropper cannot clone an unknown quantum state and guesses the wrong basis half the time, intercepting photons leaves an unmistakable ~25% error rate in Alice and Bob’s sifted key.' },
+  { id: 'qec', title: 'Error Correction', tab: 'qec',
+    body: 'Quantum error correction protects fragile superpositions without measuring them directly. The 3-qubit bit-flip code encodes α|0⟩ + β|1⟩ into α|000⟩ + β|111⟩ and checks two-qubit parities Z₀Z₁ and Z₁Z₂ to locate and reverse any single physical bit flip while leaving α and β completely untouched.' }
 ];
 
 export const ROADMAP_QUIZ: RoadmapQuizItem[] = [
@@ -175,7 +181,22 @@ export const ROADMAP_QUIZ: RoadmapQuizItem[] = [
     q: 'Right after Grover\'s oracle flips the marked item\'s amplitude sign, what happens to the measured probability of finding it?',
     options: ['It jumps straight to 1', 'It stays exactly the same as before the oracle ran', 'It drops to 0', 'It becomes random'],
     correct: 1,
-    explanation: 'Probability comes from |amplitude|², and a sign flip alone doesn\'t change that: (−0.5)² = (0.5)². The oracle\'s phase kick is completely invisible to a measurement until the diffusion step turns it into an actual probability boost.' }
+    explanation: 'Probability comes from |amplitude|², and a sign flip alone doesn\'t change that: (−0.5)² = (0.5)². The oracle\'s phase kick is completely invisible to a measurement until the diffusion step turns it into an actual probability boost.' },
+  { lessonId: 'chsh',
+    q: 'What is the maximum CHSH score S achievable by any local hidden-variable theory, versus entangled quantum mechanics?',
+    options: ['Classical ≤ 1, Quantum ≤ 2', 'Classical ≤ 2, Quantum ≤ 2√2 (≈ 2.83)', 'Classical ≤ 2√2, Quantum ≤ 4', 'Both are capped at 2'],
+    correct: 1,
+    explanation: 'Local realism bounds S ≤ 2 strictly, while quantum entanglement reaches Tsirelson’s bound 2√2 ≈ 2.828 at 45° optimal relative angles.' },
+  { lessonId: 'bb84',
+    q: 'Why can Alice and Bob detect an eavesdropper (Eve) in BB84 quantum key distribution?',
+    options: ['Eve slows down the photons noticeably', 'Eve guesses the wrong basis half the time, collapsing photons and creating a ~25% error rate on sifted bits', 'Photons disappear whenever Eve looks at them', 'Alice encrypts the photons with RSA first'],
+    correct: 1,
+    explanation: 'By the No-Cloning Theorem, Eve cannot copy unknown states. Measuring in the wrong basis half the time disturbs the state and introduces a 25% QBER when Eve intercepts every photon.' },
+  { lessonId: 'qec',
+    q: 'How does the 3-qubit bit-flip code detect which physical qubit flipped without destroying the logical superposition α|000⟩ + β|111⟩?',
+    options: ['By measuring all three qubits individually in the Z basis', 'By measuring pairwise parity stabilizers Z₀Z₁ and Z₁Z₂, which reveal mismatches without learning whether the logical state is 0 or 1', 'By copying the qubit three times using the cloning gate', 'By waiting for T₁ relaxation to reset the error'],
+    correct: 1,
+    explanation: 'Parity checks only ask "do neighbors agree?" (+1 or −1), which pinpoints a flipped qubit while leaving the superposition amplitudes α and β intact.' }
 ];
 
 export const MINDMAP_NODE_TITLE_KEYS: Record<string, string> = {
@@ -230,14 +251,17 @@ export const MINDMAP_TREE: MindmapNode[] = [
   { id: 'bellstates',   number: 6,  title: 'Bell States',        side: 'left',  tab: 'bellstates' },
   { id: 'measure',      number: 7,  title: 'Measurements',       side: 'left', tab: 'measure' },
   { id: 'entangle',     number: 8,  title: 'Entanglement',       side: 'left', tab: 'entangle' },
-  { id: 'tunnel',       number: 9,  title: 'Quantum Tunneling',  side: 'right', tab: 'tunnel' },
-  { id: 'interference', number: 10, title: 'Interference',       side: 'right', tab: 'interference' },
-  { id: 'beamsplitter', number: 11, title: 'Beam Splitter',      side: 'right', tab: 'beamsplitter' },
-  { id: 'sterngerlach', number: 12, title: 'Stern–Gerlach Experiment', side: 'right', tab: 'sterngerlach' },
-  { id: 'teleport',     number: 13, title: 'Quantum Teleportation',    side: 'right', tab: 'teleport' },
-  { id: 'superdense',   number: 14, title: 'Superdense Coding',        side: 'right', tab: 'superdense' },
-  { id: 'noise',        number: 15, title: 'Noise & Decoherence',      side: 'right', tab: 'noise' },
-  { id: 'grover',       number: 16, title: 'Grover\'s Search',         side: 'right', tab: 'grover' }
+  { id: 'chsh',         number: 9,  title: 'Bell Inequality (CHSH)', side: 'left', tab: 'chsh' },
+  { id: 'tunnel',       number: 10, title: 'Quantum Tunneling',  side: 'right', tab: 'tunnel' },
+  { id: 'interference', number: 11, title: 'Interference',       side: 'right', tab: 'interference' },
+  { id: 'beamsplitter', number: 12, title: 'Beam Splitter',      side: 'right', tab: 'beamsplitter' },
+  { id: 'sterngerlach', number: 13, title: 'Stern–Gerlach Experiment', side: 'right', tab: 'sterngerlach' },
+  { id: 'teleport',     number: 14, title: 'Quantum Teleportation',    side: 'right', tab: 'teleport' },
+  { id: 'superdense',   number: 15, title: 'Superdense Coding',        side: 'right', tab: 'superdense' },
+  { id: 'bb84',         number: 16, title: 'Quantum Crypto (BB84)',    side: 'right', tab: 'bb84' },
+  { id: 'noise',        number: 17, title: 'Noise & Decoherence',      side: 'right', tab: 'noise' },
+  { id: 'qec',          number: 18, title: 'Error Correction',         side: 'right', tab: 'qec' },
+  { id: 'grover',       number: 19, title: 'Grover\'s Search',         side: 'right', tab: 'grover' }
 ];
 
 export type MindmapCategory = 'foundations' | 'phenomena' | 'protocols';
@@ -251,13 +275,16 @@ export const MINDMAP_NODE_CATEGORY: Record<string, MindmapCategory> = {
   bellstates:   'phenomena',
   measure:      'phenomena',
   entangle:     'phenomena',
+  chsh:         'phenomena',
   tunnel:       'phenomena',
   interference: 'phenomena',
   beamsplitter: 'phenomena',
   sterngerlach: 'phenomena',
   teleport:     'protocols',
   superdense:   'protocols',
+  bb84:         'protocols',
   noise:        'protocols',
+  qec:          'protocols',
   grover:       'protocols'
 };
 
@@ -276,13 +303,16 @@ export const MINDMAP_LEVEL1_COLORS: Record<string, string> = {
   bellstates:   MINDMAP_CATEGORY_COLOR.phenomena,
   measure:      MINDMAP_CATEGORY_COLOR.phenomena,
   entangle:     MINDMAP_CATEGORY_COLOR.phenomena,
+  chsh:         MINDMAP_CATEGORY_COLOR.phenomena,
   tunnel:       MINDMAP_CATEGORY_COLOR.phenomena,
   interference: MINDMAP_CATEGORY_COLOR.phenomena,
   beamsplitter: MINDMAP_CATEGORY_COLOR.phenomena,
   sterngerlach: MINDMAP_CATEGORY_COLOR.phenomena,
   teleport:     MINDMAP_CATEGORY_COLOR.protocols,
   superdense:   MINDMAP_CATEGORY_COLOR.protocols,
+  bb84:         MINDMAP_CATEGORY_COLOR.protocols,
   noise:        MINDMAP_CATEGORY_COLOR.protocols,
+  qec:          MINDMAP_CATEGORY_COLOR.protocols,
   grover:       MINDMAP_CATEGORY_COLOR.protocols
 };
 export const MINDMAP_LEVEL2_COLOR = 'var(--mm-sub)';

@@ -8,6 +8,7 @@ import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
 import MathTex from '../MathTex.tsx';
+import InteractiveEquation from '../InteractiveEquation.tsx';
 
 const CLASSICAL_TRYME_FLIPS = 5;
 const CLASSICAL_TRYME_INTERVAL_MS = 2600;
@@ -93,6 +94,7 @@ export default function QubitTab() {
 
   // 1Q state
   const [mainAngles, setMainAngles] = useState<AnglePair>({ theta: 0, phi: 0 });
+  const [eqHighlight, setEqHighlight] = useState<string | null>(null);
   const [shareText, setShareText] = useState<string | null>(null);
   const [q1Running, setQ1Running] = useState(false);
   const [q1Explainer, setQ1Explainer] = useState(
@@ -650,7 +652,14 @@ export default function QubitTab() {
                   <div className="card">
                     <div className="card-title">{t('qubitTab.exploreBlochSphere', 'Explore the Bloch Sphere')}</div>
                     <div className="slider-group">
-                      <div className="slider-row">
+                      <div
+                        className="slider-row"
+                        style={
+                          eqHighlight === 'theta'
+                            ? { background: 'var(--zero-dim)', borderRadius: 8, padding: '3px 6px', margin: '-3px -6px' }
+                            : undefined
+                        }
+                      >
                         <span className="slider-sym">θ</span>
                         <input
                           type="range"
@@ -667,7 +676,14 @@ export default function QubitTab() {
                           {Math.round((mainBloch.theta * 180) / Math.PI)}°
                         </span>
                       </div>
-                      <div className="slider-row">
+                      <div
+                        className="slider-row"
+                        style={
+                          eqHighlight === 'phi'
+                            ? { background: 'color-mix(in srgb, var(--mm-protocols) 16%, transparent)', borderRadius: 8, padding: '3px 6px', margin: '-3px -6px' }
+                            : undefined
+                        }
+                      >
                         <span className="slider-sym">φ</span>
                         <input
                           type="range"
@@ -686,6 +702,46 @@ export default function QubitTab() {
                       </div>
                     </div>
                   </div>
+                  <InteractiveEquation
+                    onHighlightTarget={setEqHighlight}
+                    parts={[
+                      { kind: 'static', tex: '|\\psi\\rangle =' },
+                      {
+                        kind: 'term',
+                        term: {
+                          id: 'theta',
+                          tex: '\\cos\\!\\left(\\frac{\\theta}{2}\\right)',
+                          label: 'Polar angle θ (latitude)',
+                          liveValue: `θ = ${Math.round((mainBloch.theta * 180) / Math.PI)}° · P(0) = ${Math.round(mainP0)}%`,
+                          explanation: 'Controls the measurement probabilities P(0) = cos²(θ/2) and P(1) = sin²(θ/2). Hovering highlights the θ slider above.',
+                          accent: 'var(--zero)',
+                        },
+                      },
+                      { kind: 'static', tex: '|0\\rangle +' },
+                      {
+                        kind: 'term',
+                        term: {
+                          id: 'phi',
+                          tex: 'e^{i\\phi}',
+                          label: 'Relative phase φ (longitude)',
+                          liveValue: `φ = ${Math.round((mainBloch.phi * 180) / Math.PI)}°`,
+                          explanation: 'Rotates the state around the equator without changing P(0) or P(1) — invisible to a single Z measurement, yet drives quantum interference.',
+                          accent: 'var(--mm-protocols)',
+                        },
+                      },
+                      {
+                        kind: 'term',
+                        term: {
+                          id: 'sin-theta',
+                          tex: '\\sin\\!\\left(\\frac{\\theta}{2}\\right)|1\\rangle',
+                          label: '|1⟩ amplitude component',
+                          liveValue: `P(1) = ${Math.round(mainP1)}%`,
+                          explanation: 'Magnitude of the |1⟩ basis state. At θ = 90° (equator), cos(45°) = sin(45°) = 1/√2 giving an exact 50/50 superposition.',
+                          accent: 'var(--one)',
+                        },
+                      },
+                    ]}
+                  />
                   <div className="card">
                     <div className="card-title">{t('qubitTab.blochEarthTitle', 'The Bloch Sphere — Think of Planet Earth')}</div>
                     <p

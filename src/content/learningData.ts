@@ -112,9 +112,9 @@ export const LEARNING_TRACKS: LearningTrack[] = [
     id: 'algorithms',
     name: 'Protocols & Algorithms',
     badge: 'Intermediate · Applications',
-    description: 'Combine entanglement and interference into teleportation, superdense coding, and Grover search.',
-    tabs: ['bellstates', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'grover'],
-    lessonIds: ['bellstates', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'grover'],
+    description: 'Combine entanglement and interference into Bell tests, teleportation, BB84 cryptography, error correction, and Grover search.',
+    tabs: ['bellstates', 'chsh', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'bb84', 'qec', 'grover'],
+    lessonIds: ['bellstates', 'chsh', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'bb84', 'qec', 'grover'],
   },
 ];
 
@@ -235,6 +235,9 @@ export const EXTRA_QUIZ_QUESTIONS: Record<string, Omit<RoadmapQuizItem, 'lessonI
     },
   ],
 };
+
+/** Total hands-on lab missions across all simulator tabs. */
+export const TOTAL_LAB_MISSIONS = 28;
 
 /** Returns all quiz questions (primary + extra) for a given lessonId. */
 export function getQuestionsForLesson(lessonId: string): RoadmapQuizItem[] {

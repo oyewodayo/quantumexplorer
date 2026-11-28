@@ -9,7 +9,16 @@ export default {
     themeToggle: 'Basculer thème clair / sombre'
   },
   footer: {
+    subtitle: 'Laboratoire Quantique Interactif',
     tagline: 'Une plateforme interactive pour apprendre l\'informatique quantique et la mécanique quantique',
+    exploreMap: 'Ouvrir la carte',
+    lessons: 'leçons',
+    labs: 'labos',
+    foundations: 'Fondamentaux',
+    phenomena: 'Phénomènes quantiques',
+    protocols: 'Protocoles & Labos',
+    metaBadge: '20 simulations interactives · EN / FR / ES',
+    backToTop: 'Haut de page',
     copyright: 'Copyright © {year} Quantum Explorer'
   },
   nav: {
@@ -30,7 +39,10 @@ export default {
     teleport: 'Téléporter',
     superdense: 'Codage Superdense',
     noise: 'Bruit',
-    grover: 'Recherche de Grover'
+    grover: 'Recherche de Grover',
+    chsh: 'Inégalité de Bell (CHSH)',
+    bb84: 'Crypto quantique (BB84)',
+    qec: 'Correction d\'erreurs'
   },
   qubitTab: {
     classical: 'Classique',
@@ -170,6 +182,11 @@ export default {
     companionBit: 'Bit compagnon — utilisé par les portes de la famille ET/OU/OU exclusif lorsqu\'il est ajouté',
     startBit: 'Bit de départ',
     circuitWire: 'Fil du circuit',
+    stepDebugger: 'Débogueur pas à pas',
+    exportCode: 'Exporter en Qiskit / OpenQASM',
+    hideCode: 'Masquer le code Qiskit / QASM',
+    copyCode: 'Copier le code',
+    copiedCode: 'Copié ✓',
     whatsGoingOn: 'Que se passe-t-il',
     afterRunning: 'Après exécution',
     truthTableStartOutput: 'Table de vérité — bit de départ → sortie',
@@ -243,7 +260,71 @@ export default {
     review: 'à revoir',
     notAttempted: 'Pas encore essayé.',
     quizScoreSummary: '{correct} / {answered} quiz rapides corrects jusqu\'à présent ({total} concepts au total).',
-    centerTooltip: '{count} concepts fondamentaux de l\'informatique quantique, d\'un simple qubit jusqu\'à l\'intrication et l\'interférence des ondes — cliquez sur un sujet pour l\'explorer.'
+    centerTooltip: '{count} concepts fondamentaux de l\'informatique quantique, d\'un simple qubit jusqu\'à l\'intrication et l\'interférence des ondes — cliquez sur un sujet pour l\'explorer.',
+    eyebrowLab: 'Laboratoire quantique interactif',
+    lessonsWord: 'leçons',
+    startWithIntro: 'Commencer par l\'Introduction →',
+    continuePrefix: 'Continuer :',
+    openCircuitLab: 'Ouvrir le labo Circuits →',
+    allTopics: 'Tous les sujets',
+    viewMap: 'Carte',
+    viewGrid: 'Grille',
+    startTrack: 'Démarrer le parcours →',
+    continueTrack: 'Continuer le parcours →',
+    expandSubtopics: 'Afficher les sous-thèmes',
+    collapseSubtopics: 'Replier les sous-thèmes',
+    showingTrackTopics: '{count} sujets affichés dans ce parcours',
+    interactiveSimHint: '{count} simulations interactives · cliquez sur un sujet pour l\'ouvrir',
+    openLab: 'Ouvrir le labo →',
+    completedBadge: 'Terminé ✓',
+    legendTip: 'Survolez un sujet pour l\'aperçu · cliquez + pour les sous-thèmes',
+    phaseFoundations: 'Fondamentaux',
+    phaseFoundationsSub: 'Bits, qubits, algèbre linéaire, portes et circuits',
+    phasePhenomena: 'Phénomènes quantiques',
+    phasePhenomenaSub: 'Mesure, intrication, effet tunnel, interférence et expériences',
+    phaseProtocols: 'Protocoles, Bruit & Algorithmes',
+    phaseProtocolsSub: 'Téléportation, codage superdense, QKD, correction d\'erreurs et Grover',
+    labMissionsTitle: 'Missions pratiques',
+    questionsToReview: 'Questions à revoir',
+    checklistHint: 'Cliquez sur une leçon pour ouvrir sa simulation',
+    masteredBadge: 'Maîtrisé',
+    readBadge: 'Lu',
+    exportJson: 'Exporter la progression (JSON)',
+    importProgress: 'Importer la progression',
+    importSuccess: 'Progression restaurée avec succès.',
+    tryAgain: 'Réessayer',
+    nextQuestion: 'Question suivante →',
+    nextLessonPrefix: 'Suivant :'
+  },
+  tracks: {
+    intuitive: {
+      name: 'Parcours intuitif',
+      badge: 'Débutant · Sans maths lourdes',
+      description: 'Construisez une intuition physique visuelle avant d\'aborder les matrices.'
+    },
+    math: {
+      name: 'Maths & Circuits',
+      badge: 'Bases · Algèbre linéaire',
+      description: 'Maîtrisez les vecteurs d\'état, la notation de Dirac, les portes unitaires et les circuits multi-qubits.'
+    },
+    algorithms: {
+      name: 'Protocoles & Algorithmes',
+      badge: 'Intermédiaire · Applications',
+      description: 'Combinez intrication et interférence : téléportation, cryptographie BB84, correction d\'erreurs et Grover.'
+    }
+  },
+  labMission: {
+    label: 'Mission labo',
+    complete: 'Mission réussie ✓',
+    hintPrefix: 'Indice :',
+    showHint: 'Voir l\'indice',
+    hideHint: 'Masquer l\'indice',
+    resetSimulator: 'Réinitialiser le simulateur',
+    nextMission: 'Mission suivante →'
+  },
+  equationInspector: {
+    eyebrow: 'Équation interactive · Survolez ou cliquez un symbole',
+    defaultHint: 'Survolez ou cliquez un terme en surbrillance ci-dessus pour voir sa signification physique.'
   },
   mindmap: {
     quantumWorld: 'Monde quantique',

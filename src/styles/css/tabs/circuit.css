@@ -475,7 +475,69 @@
   color: var(--text2);
 }
 
-.circuit-actions { display: flex; align-items: center; gap: 8px; }
+.circuit-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ─── STEP-BY-STEP CIRCUIT DEBUGGER ──────────────────── */
+.circuit-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.circuit-stepper-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-right: 4px;
+}
+.circuit-stepper-btn {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, color 0.14s, transform 0.12s;
+}
+.circuit-stepper-btn:hover:not(:disabled) {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+  transform: translateY(-1px);
+}
+.circuit-stepper-btn:active:not(:disabled) { transform: scale(0.95); }
+.circuit-stepper-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.circuit-stepper-readout {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--zero);
+  min-width: 74px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Drag-and-drop drop targets on quantum wires */
+.gate-slot.drag-over,
+.circuit2-cell.drag-over {
+  border-color: var(--zero) !important;
+  background: var(--zero-dim) !important;
+  transform: scale(1.06);
+}
+.gate-slot.filled[draggable="true"],
+.circuit2-gate[draggable="true"] { cursor: grab; }
+.gate-slot.filled[draggable="true"]:active,
+.circuit2-gate[draggable="true"]:active { cursor: grabbing; }
 
 .circuit-output-card {
   background: var(--surface);

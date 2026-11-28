@@ -20,6 +20,11 @@ import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
 import CircuitCodeExport from '../CircuitCodeExport.tsx';
 import MathTex from '../MathTex.tsx';
+import {
+  encodeCircuitParam,
+  decodeCircuitParam,
+  type ExportableGate,
+} from '../../core/circuitExport.ts';
 
 const SLOT_COUNT = 8;
 const CIRCUIT_MULTIQUBIT_MAX_STEPS = 10;
@@ -223,6 +228,64 @@ function TryMePresets<T extends { name: string }>({
   );
 }
 
+function CircuitStepper({
+  total,
+  step,
+  disabled,
+  onStep,
+}: {
+  total: number;
+  step: number;
+  disabled: boolean;
+  onStep: (next: number) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="circuit-stepper" role="group" aria-label={t('circuits.stepDebugger', 'Step debugger')}>
+      <span className="circuit-stepper-label">{t('circuits.stepDebugger', 'Step debugger')}</span>
+      <button
+        type="button"
+        className="circuit-stepper-btn"
+        disabled={disabled || total === 0 || step <= 0}
+        onClick={() => onStep(0)}
+        title="Initial state |0…0⟩"
+      >
+        ⏮
+      </button>
+      <button
+        type="button"
+        className="circuit-stepper-btn"
+        disabled={disabled || total === 0 || step <= 0}
+        onClick={() => onStep(Math.max(0, step - 1))}
+        title="Previous gate"
+      >
+        ◀
+      </button>
+      <span className="circuit-stepper-readout">
+        {total === 0 ? '0 / 0' : `${step} / ${total}`}
+      </span>
+      <button
+        type="button"
+        className="circuit-stepper-btn"
+        disabled={disabled || total === 0 || step >= total}
+        onClick={() => onStep(Math.min(total, step + 1))}
+        title="Next gate"
+      >
+        ▶
+      </button>
+      <button
+        type="button"
+        className="circuit-stepper-btn"
+        disabled={disabled || total === 0 || step >= total}
+        onClick={() => onStep(total)}
+        title="Final state"
+      >
+        ⏭
+      </button>
+    </div>
+  );
+}
+
 function MultiDiagram({
   n,
   id,
@@ -230,6 +293,8 @@ function MultiDiagram({
   gates,
   runningStep,
   onRemove,
+  onMove,
+  onDropGate,
 }: {
   n: 2 | 3;
   id: string;
@@ -237,9 +302,29 @@ function MultiDiagram({
   gates: MultiGateEntry[];
   runningStep: number | null;
   onRemove: (idx: number) => void;
+  onMove?: (fromIdx: number, toIdx: number) => void;
+  onDropGate?: (qubit: number, key: GateKey, colIdx: number) => void;
 }) {
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const rows = Array.from({ length: n }, (_, i) => i + 1);
   const cols = Array.from({ length: CIRCUIT_MULTIQUBIT_MAX_STEPS }, (_, i) => i);
+
+  const handleCellDrop = (e: React.DragEvent, colIdx: number, qubit: number) => {
+    e.preventDefault();
+    setDragOverKey(null);
+    const moveRaw = e.dataTransfer.getData('text/qe-col');
+    if (moveRaw !== '' && onMove) {
+      const fromIdx = parseInt(moveRaw, 10);
+      if (!Number.isNaN(fromIdx) && fromIdx !== colIdx) {
+        onMove(fromIdx, Math.min(colIdx, gates.length - 1));
+      }
+      return;
+    }
+    const gateKey = e.dataTransfer.getData('text/qe-gate') as GateKey;
+    if (gateKey && gateKey in GATES && onDropGate) {
+      onDropGate(qubit, gateKey, colIdx);
+    }
+  };
 
   return (
     <div className={className} id={id}>
@@ -261,18 +346,41 @@ function MultiDiagram({
           const isHint = c === 0 && gates.length === 0;
           return (
             <div key={`col-${c}`} style={{ display: 'contents' }}>
-              {rows.map((row) => (
-                <div
-                  key={`empty-${c}-${row}`}
-                  className={`circuit2-cell empty${isHint && row === 1 ? ' circuit2-cell-hint' : ''}`}
-                  style={{ gridColumn: col, gridRow: row }}
-                >
-                  {isHint && row === 1 ? '+' : ''}
-                </div>
-              ))}
+              {rows.map((row) => {
+                const cellKey = `${c}-${row}`;
+                return (
+                  <div
+                    key={`empty-${c}-${row}`}
+                    className={`circuit2-cell empty${isHint && row === 1 ? ' circuit2-cell-hint' : ''}${dragOverKey === cellKey ? ' drag-over' : ''}`}
+                    style={{ gridColumn: col, gridRow: row }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOverKey(cellKey);
+                    }}
+                    onDragLeave={() => setDragOverKey((k) => (k === cellKey ? null : k))}
+                    onDrop={(e) => handleCellDrop(e, c, row - 1)}
+                  >
+                    {isHint && row === 1 ? '+' : ''}
+                  </div>
+                );
+              })}
             </div>
           );
         }
+
+        const dragColProps = {
+          draggable: true,
+          onDragStart: (e: React.DragEvent) => {
+            e.dataTransfer.setData('text/qe-col', String(c));
+            e.dataTransfer.effectAllowed = 'move';
+          },
+          onDragOver: (e: React.DragEvent) => {
+            e.preventDefault();
+            setDragOverKey(`col-${c}`);
+          },
+          onDragLeave: () => setDragOverKey((k) => (k === `col-${c}` ? null : k)),
+          onDrop: (e: React.DragEvent) => handleCellDrop(e, c, 0),
+        };
 
         if (entry.type === 'single') {
           const g = GATES[entry.key];
@@ -280,11 +388,12 @@ function MultiDiagram({
           return (
             <div key={`col-${c}`} style={{ display: 'contents' }}>
               <button
-                className={`circuit2-cell circuit2-gate${runCls}`}
+                className={`circuit2-cell circuit2-gate${runCls}${dragOverKey === `col-${c}` ? ' drag-over' : ''}`}
                 data-i={c}
                 style={{ gridColumn: col, gridRow: row, color: g.color, borderColor: g.color }}
-                title={`${entryLabel(entry)} — click to remove`}
+                title={`${entryLabel(entry)} — click to remove, drag to reorder`}
                 onClick={() => onRemove(c)}
+                {...dragColProps}
               >
                 {g.name}
               </button>
@@ -318,22 +427,25 @@ function MultiDiagram({
                 className={`circuit2-cell circuit2-cnot-dot${runCls}`}
                 data-i={c}
                 style={{ gridColumn: col, gridRow: c1Row }}
-                title={`${entryLabel(entry)} — click to remove`}
+                title={`${entryLabel(entry)} — click to remove, drag to reorder`}
                 onClick={() => onRemove(c)}
+                {...dragColProps}
               />
               <button
                 className={`circuit2-cell circuit2-cnot-dot${runCls}`}
                 data-i={c}
                 style={{ gridColumn: col, gridRow: c2Row }}
-                title={`${entryLabel(entry)} — click to remove`}
+                title={`${entryLabel(entry)} — click to remove, drag to reorder`}
                 onClick={() => onRemove(c)}
+                {...dragColProps}
               />
               <button
                 className={`circuit2-cell circuit2-cnot-target${runCls}`}
                 data-i={c}
                 style={{ gridColumn: col, gridRow: tRow }}
-                title={`${entryLabel(entry)} — click to remove`}
+                title={`${entryLabel(entry)} — click to remove, drag to reorder`}
                 onClick={() => onRemove(c)}
+                {...dragColProps}
               >
                 ⊕
               </button>
@@ -355,15 +467,17 @@ function MultiDiagram({
               className={`circuit2-cell circuit2-cnot-dot${runCls}`}
               data-i={c}
               style={{ gridColumn: col, gridRow: controlRow }}
-              title={`${entryLabel(entry)} — click to remove`}
+              title={`${entryLabel(entry)} — click to remove, drag to reorder`}
               onClick={() => onRemove(c)}
+              {...dragColProps}
             />
             <button
               className={`circuit2-cell circuit2-cnot-target${runCls}`}
               data-i={c}
               style={{ gridColumn: col, gridRow: targetRow }}
-              title={`${entryLabel(entry)} — click to remove`}
+              title={`${entryLabel(entry)} — click to remove, drag to reorder`}
               onClick={() => onRemove(c)}
+              {...dragColProps}
             >
               ⊕
             </button>
@@ -444,16 +558,39 @@ export default function CircuitTab() {
   const [tof3Control2, setTof3Control2] = useState(1);
   const [tof3Target, setTof3Target] = useState(2);
 
+  const [c1DragSlot, setC1DragSlot] = useState<number | null>(null);
+  const [c1Step, setC1Step] = useState(0);
+  const [c2Step, setC2Step] = useState(0);
+  const [c3Step, setC3Step] = useState(0);
+  const [shareText2, setShareText2] = useState<string | null>(null);
+  const [shareText3, setShareText3] = useState<string | null>(null);
+
   const dropRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (nav.sharedCircuitGates && nav.sharedCircuitGates.length > 0) {
-      const valid = nav.sharedCircuitGates.filter((k): k is GateKey => k in GATES).slice(0, SLOT_COUNT);
-      if (valid.length > 0) {
-        setCircuitGates(valid);
-      }
+    const raw = nav.sharedCircuitParam ?? (nav.sharedCircuitGates?.length ? nav.sharedCircuitGates.join(',') : null);
+    if (!raw) return;
+    const decoded = decodeCircuitParam(raw);
+    if (!decoded) return;
+    setTabSub('circuit', { circuitDomain: 'quantum', circuitMode: decoded.mode });
+    if (decoded.mode === '1q') {
+      const keys = decoded.gates
+        .filter((g): g is { type: 'single'; qubit: number; key: GateKey } => g.type === 'single')
+        .map((g) => g.key)
+        .slice(0, SLOT_COUNT);
+      if (keys.length > 0) setCircuitGates(keys);
+    } else if (decoded.mode === '2q') {
+      const entries = decoded.gates.filter((g): g is MultiGateEntry => g.type !== 'toffoli') as MultiGateEntry[];
+      if (entries.length > 0) setC2Gates(entries);
+    } else if (decoded.mode === '3q') {
+      const entries: MultiGateEntry[] = decoded.gates.map((g) =>
+        g.type === 'toffoli'
+          ? { type: 'toffoli', control1: g.control1 ?? g.c1 ?? 0, control2: g.control2 ?? g.c2 ?? 1, target: g.target }
+          : g
+      );
+      if (entries.length > 0) setC3Gates(entries);
     }
-  }, [nav.sharedCircuitGates]);
+  }, [nav.sharedCircuitParam, nav.sharedCircuitGates]);
 
   // Classical half adder helpers
   function flashRejected() {
@@ -620,18 +757,122 @@ export default function CircuitTab() {
   }
 
   async function copyShareCircuit1() {
-    const params = new URLSearchParams({
-      tab: 'circuit',
-      circuit: circuitGates.join(','),
-    });
+    const gates: ExportableGate[] = circuitGates.map((key) => ({ type: 'single', qubit: 0, key }));
+    const params = new URLSearchParams({ circuit: encodeCircuitParam('1q', gates) });
     const url = `${location.origin}${location.pathname}?${params.toString()}`;
     try {
       await navigator.clipboard.writeText(url);
-      setShareText('Copied!');
+      setShareText(t('circuits.copiedCode', 'Copied ✓'));
     } catch {
       setShareText('Copy failed');
     }
-    setTimeout(() => setShareText(null), 1400);
+    setTimeout(() => setShareText(null), 1500);
+  }
+
+  async function copyShareMulti(mode: '2q' | '3q', gates: MultiGateEntry[]) {
+    const params = new URLSearchParams({ circuit: encodeCircuitParam(mode, gates) });
+    const url = `${location.origin}${location.pathname}?${params.toString()}`;
+    const setMsg = mode === '2q' ? setShareText2 : setShareText3;
+    try {
+      await navigator.clipboard.writeText(url);
+      setMsg(t('circuits.copiedCode', 'Copied ✓'));
+    } catch {
+      setMsg('Copy failed');
+    }
+    setTimeout(() => setMsg(null), 1500);
+  }
+
+  function stepCircuit1(targetStep: number) {
+    if (c1Running) return;
+    const clamped = Math.max(0, Math.min(circuitGates.length, targetStep));
+    const q = new Qubit();
+    for (let i = 0; i < clamped; i++) {
+      q.applyGate(GATES[circuitGates[i]].matrix);
+    }
+    setQubit1(q.clone());
+    setC1Step(clamped);
+    setC1RunningSlot(clamped > 0 ? clamped - 1 : null);
+    if (clamped === 0) {
+      setC1Status('Initial |0⟩');
+      setC1Explainer('Step 0: starting at the ground state |0⟩ before any gate is applied.');
+    } else {
+      const gate = GATES[circuitGates[clamped - 1]];
+      const p0 = Math.round(q.prob0() * 100);
+      const p1 = Math.round(q.prob1() * 100);
+      setC1Status(`Step ${clamped}/${circuitGates.length}: ${gate.name}`);
+      setC1Explainer(
+        `<strong style="color:${gate.color}">Step ${clamped}: ${gate.name} — ${gate.desc}.</strong> ${gate.explain} <br><br>State: ${q.getFormula()} (${p0}% |0⟩, ${p1}% |1⟩).`
+      );
+    }
+  }
+
+  function moveGate1(fromIdx: number, toIdx: number) {
+    setCircuitGates((prev) => {
+      if (fromIdx < 0 || fromIdx >= prev.length || toIdx < 0 || toIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }
+
+  function stepCircuit2(targetStep: number) {
+    if (c2Running) return;
+    const clamped = Math.max(0, Math.min(c2Gates.length, targetStep));
+    const st = new TwoQubitState();
+    for (let i = 0; i < clamped; i++) {
+      const entry = c2Gates[i];
+      if (entry.type === 'single') st.applySingleQubitGate(entry.qubit, GATES[entry.key].matrix);
+      else if (entry.type === 'cnot') st.applyCNOT(entry.control, entry.target);
+    }
+    setC2State(st);
+    setC2Step(clamped);
+    setC2RunningStep(clamped > 0 ? clamped - 1 : null);
+    if (clamped === 0) {
+      setC2Status('Initial |00⟩');
+      setC2Explainer('Step 0: both qubits start in the unentangled product state |00⟩.');
+    } else {
+      const entry = c2Gates[clamped - 1];
+      setC2Status(`Step ${clamped}/${c2Gates.length}: ${entryLabel(entry)}`);
+      setC2Explainer(describeStepExplain(entry, clamped - 1, st.getFormula()));
+    }
+  }
+
+  function moveGateMulti(
+    setter: React.Dispatch<React.SetStateAction<MultiGateEntry[]>>,
+    fromIdx: number,
+    toIdx: number,
+  ) {
+    setter((prev) => {
+      if (fromIdx < 0 || fromIdx >= prev.length || toIdx < 0 || toIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }
+
+  function stepCircuit3(targetStep: number) {
+    if (c3Running) return;
+    const clamped = Math.max(0, Math.min(c3Gates.length, targetStep));
+    const st = new ThreeQubitState();
+    for (let i = 0; i < clamped; i++) {
+      const entry = c3Gates[i];
+      if (entry.type === 'single') st.applySingleQubitGate(entry.qubit, GATES[entry.key].matrix);
+      else if (entry.type === 'cnot') st.applyCNOT(entry.control, entry.target);
+      else st.applyToffoli(entry.control1, entry.control2, entry.target);
+    }
+    setC3State(st);
+    setC3Step(clamped);
+    setC3RunningStep(clamped > 0 ? clamped - 1 : null);
+    if (clamped === 0) {
+      setC3Status('Initial |000⟩');
+      setC3Explainer('Step 0: all three qubits start in |000⟩.');
+    } else {
+      const entry = c3Gates[clamped - 1];
+      setC3Status(`Step ${clamped}/${c3Gates.length}: ${entryLabel(entry)}`);
+      setC3Explainer(describeStepExplain(entry, clamped - 1, st.getFormula()));
+    }
   }
 
   // 2Q helpers
@@ -1197,16 +1438,21 @@ export default function CircuitTab() {
           <div id="circuit-1q-panel" style={{ display: circuitMode === '1q' ? undefined : 'none' }}>
             <div className="circuit-top">
               <div className="circuit-left">
-                <div className="section-label">{t('circuits.gatePalette', 'Gate Palette — click to add')}</div>
+                <div className="section-label">{t('circuits.gatePalette', 'Gate Palette — click or drag onto the wire')}</div>
                 <div className="circuit-palette" id="circuit-palette">
                   {(Object.keys(GATES) as GateKey[]).map((key) => {
                     const g = GATES[key];
                     return (
                       <button
                         key={key}
+                        draggable
                         className="circuit-gate-btn"
                         style={{ color: g.color, borderColor: `${g.color}55` }}
-                        title={t(`gates.${key}.desc`, g.desc)}
+                        title={`${t(`gates.${key}.desc`, g.desc)} — click or drag onto wire`}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/qe-gate', key);
+                          e.dataTransfer.effectAllowed = 'copy';
+                        }}
                         onClick={() => addGateToCircuit1(key)}
                       >
                         {g.name}
@@ -1235,15 +1481,49 @@ export default function CircuitTab() {
                         const key = circuitGates[i];
                         const isHint = i === 0 && circuitGates.length === 0;
                         const isRunning = c1RunningSlot === i;
+                        const dragCls = c1DragSlot === i ? ' drag-over' : '';
+                        const handleDrop = (e: React.DragEvent) => {
+                          e.preventDefault();
+                          setC1DragSlot(null);
+                          const fromRaw = e.dataTransfer.getData('text/qe-slot');
+                          if (fromRaw !== '') {
+                            const fromIdx = parseInt(fromRaw, 10);
+                            if (!Number.isNaN(fromIdx)) moveGate1(fromIdx, Math.min(i, circuitGates.length - 1));
+                            return;
+                          }
+                          const gKey = e.dataTransfer.getData('text/qe-gate') as GateKey;
+                          if (gKey && gKey in GATES) {
+                            if (circuitGates.length >= SLOT_COUNT) {
+                              setC1Status('Circuit full — clear to reset');
+                              return;
+                            }
+                            setCircuitGates((prev) => {
+                              const next = [...prev];
+                              next.splice(Math.min(i, next.length), 0, gKey);
+                              return next;
+                            });
+                          }
+                        };
                         if (key) {
                           const g = GATES[key];
                           return (
                             <div
                               key={i}
-                              className={`gate-slot filled${isRunning ? ' running' : ''}`}
+                              draggable
+                              className={`gate-slot filled${isRunning ? ' running' : ''}${dragCls}`}
                               data-index={i}
-                              title="Click to remove"
+                              title="Click to remove, drag to reorder"
                               style={{ color: g.color, borderColor: g.color }}
+                              onDragStart={(e) => {
+                                e.dataTransfer.setData('text/qe-slot', String(i));
+                                e.dataTransfer.effectAllowed = 'move';
+                              }}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                setC1DragSlot(i);
+                              }}
+                              onDragLeave={() => setC1DragSlot((s) => (s === i ? null : s))}
+                              onDrop={handleDrop}
                               onClick={() => removeCircuit1Gate(i)}
                             >
                               {g.name}
@@ -1253,9 +1533,15 @@ export default function CircuitTab() {
                         return (
                           <div
                             key={i}
-                            className={`gate-slot empty${isHint ? ' gate-slot-hint' : ''}`}
+                            className={`gate-slot empty${isHint ? ' gate-slot-hint' : ''}${dragCls}`}
                             data-index={i}
-                            title="Click to remove"
+                            title="Drop a gate here"
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setC1DragSlot(i);
+                            }}
+                            onDragLeave={() => setC1DragSlot((s) => (s === i ? null : s))}
+                            onDrop={handleDrop}
                           >
                             {isHint ? '+' : ''}
                           </div>
@@ -1273,7 +1559,7 @@ export default function CircuitTab() {
                     disabled={circuitGates.length === 0}
                     onClick={() => setCircuitGates((prev) => prev.slice(0, -1))}
                   >
-                    Undo
+                    {t('common.undo', 'Undo')}
                   </button>
                   <button className="btn-secondary" id="btn-clear-circuit" onClick={clearCircuit1}>
                     {t('common.clear', 'Clear')}
@@ -1285,6 +1571,12 @@ export default function CircuitTab() {
                     {c1Status}
                   </span>
                 </div>
+                <CircuitStepper
+                  total={circuitGates.length}
+                  step={Math.min(c1Step, circuitGates.length)}
+                  disabled={c1Running}
+                  onStep={stepCircuit1}
+                />
                 <CircuitCodeExport
                   numQubits={1}
                   gates={circuitGates.map((key) => ({ type: 'single' as const, qubit: 0, key }))}
@@ -1407,9 +1699,14 @@ export default function CircuitTab() {
                     return (
                       <button
                         key={key}
+                        draggable
                         className="circuit-gate-btn"
                         style={{ color: g.color, borderColor: `${g.color}55` }}
-                        title={t(`gates.${key}.desc`, g.desc)}
+                        title={`${t(`gates.${key}.desc`, g.desc)} — click or drag onto any qubit wire`}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/qe-gate', key);
+                          e.dataTransfer.effectAllowed = 'copy';
+                        }}
                         onClick={() => addGate2({ type: 'single', qubit: c2Target, key })}
                       >
                         {g.name}
@@ -1455,6 +1752,8 @@ export default function CircuitTab() {
                     gates={c2Gates}
                     runningStep={c2RunningStep}
                     onRemove={(idx) => setC2Gates((prev) => prev.filter((_, i) => i !== idx))}
+                    onMove={(fromIdx, toIdx) => moveGateMulti(setC2Gates, fromIdx, toIdx)}
+                    onDropGate={(qubit, key) => addGate2({ type: 'single', qubit, key })}
                   />
                 </div>
                 <div className="circuit-actions">
@@ -1466,15 +1765,28 @@ export default function CircuitTab() {
                     disabled={c2Gates.length === 0}
                     onClick={() => setC2Gates((prev) => prev.slice(0, -1))}
                   >
-                    Undo
+                    {t('common.undo', 'Undo')}
                   </button>
                   <button className="btn-secondary" id="btn-clear-circuit-2q" onClick={clearCircuit2}>
                     {t('common.clear', 'Clear')}
+                  </button>
+                  <button
+                    className="btn-secondary"
+                    disabled={c2Gates.length === 0}
+                    onClick={() => copyShareMulti('2q', c2Gates)}
+                  >
+                    {shareText2 ?? t('common.copyShareableLink', 'Copy shareable link')}
                   </button>
                   <span className="muted-text" id="circuit-2q-status">
                     {c2Status}
                   </span>
                 </div>
+                <CircuitStepper
+                  total={c2Gates.length}
+                  step={Math.min(c2Step, c2Gates.length)}
+                  disabled={c2Running}
+                  onStep={stepCircuit2}
+                />
                 <CircuitCodeExport numQubits={2} gates={c2Gates} />
                 <div className="card explainer-card" style={{ marginTop: '4px' }}>
                   <div className="card-title">{t('circuits.whatsGoingOn', "What's going on")}</div>
@@ -1593,9 +1905,14 @@ export default function CircuitTab() {
                     return (
                       <button
                         key={key}
+                        draggable
                         className="circuit-gate-btn"
                         style={{ color: g.color, borderColor: `${g.color}55` }}
-                        title={t(`gates.${key}.desc`, g.desc)}
+                        title={`${t(`gates.${key}.desc`, g.desc)} — click or drag onto any qubit wire`}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/qe-gate', key);
+                          e.dataTransfer.effectAllowed = 'copy';
+                        }}
                         onClick={() => addGate3({ type: 'single', qubit: c3Target, key })}
                       >
                         {g.name}
@@ -1731,6 +2048,8 @@ export default function CircuitTab() {
                     gates={c3Gates}
                     runningStep={c3RunningStep}
                     onRemove={(idx) => setC3Gates((prev) => prev.filter((_, i) => i !== idx))}
+                    onMove={(fromIdx, toIdx) => moveGateMulti(setC3Gates, fromIdx, toIdx)}
+                    onDropGate={(qubit, key) => addGate3({ type: 'single', qubit, key })}
                   />
                 </div>
                 <div className="circuit-actions">
@@ -1742,15 +2061,28 @@ export default function CircuitTab() {
                     disabled={c3Gates.length === 0}
                     onClick={() => setC3Gates((prev) => prev.slice(0, -1))}
                   >
-                    Undo
+                    {t('common.undo', 'Undo')}
                   </button>
                   <button className="btn-secondary" id="btn-clear-circuit-3q" onClick={clearCircuit3}>
                     {t('common.clear', 'Clear')}
+                  </button>
+                  <button
+                    className="btn-secondary"
+                    disabled={c3Gates.length === 0}
+                    onClick={() => copyShareMulti('3q', c3Gates)}
+                  >
+                    {shareText3 ?? t('common.copyShareableLink', 'Copy shareable link')}
                   </button>
                   <span className="muted-text" id="circuit-3q-status">
                     {c3Status}
                   </span>
                 </div>
+                <CircuitStepper
+                  total={c3Gates.length}
+                  step={Math.min(c3Step, c3Gates.length)}
+                  disabled={c3Running}
+                  onStep={stepCircuit3}
+                />
                 <CircuitCodeExport numQubits={3} gates={c3Gates} />
                 <div className="card explainer-card" style={{ marginTop: '4px' }}>
                   <div className="card-title">{t('circuits.whatsGoingOn', "What's going on")}</div>

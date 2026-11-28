@@ -13,6 +13,7 @@ export interface NavState {
   openGroup: string | null;
   sharedQubitState: { theta: number; phi: number } | null;
   sharedCircuitGates: string[] | null;
+  sharedCircuitParam: string | null;
 }
 
 const DEFAULT_SUB: Record<string, TabSubMode> = {
@@ -29,6 +30,7 @@ let state: NavState = {
   openGroup: 'qubit',
   sharedQubitState: null,
   sharedCircuitGates: null,
+  sharedCircuitParam: null,
 };
 
 const listeners = new Set<() => void>();
@@ -199,9 +201,10 @@ export function initNavFromURL(): boolean {
   const sharedCircuitGates = circuitParam
     ? circuitParam.split(',').filter(Boolean).slice(0, 8)
     : null;
+  const sharedCircuitParam = circuitParam || null;
 
-  if (sharedQubitState || sharedCircuitGates) {
-    setNav({ sharedQubitState, sharedCircuitGates });
+  if (sharedQubitState || sharedCircuitGates || sharedCircuitParam) {
+    setNav({ sharedQubitState, sharedCircuitGates, sharedCircuitParam });
   }
 
   // 1. Clean semantic path (/quantum-gates, /grovers-search, ...)

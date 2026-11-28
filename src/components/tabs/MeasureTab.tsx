@@ -7,6 +7,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import CoinCanvas from '../CoinCanvas.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 import MathTex from '../MathTex.tsx';
 
 const OPENERS = [
@@ -165,6 +166,25 @@ export default function MeasureTab() {
         </p>
       </div>
       <div className="measure-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'measure-superposition-once',
+              title: 'Collapse an equal superposition',
+              goal: 'Prepare |+⟩ or |-⟩ (50/50 odds) and click MEASURE to observe wavefunction collapse.',
+              hint: 'Select the |+⟩ preset button on the right, then press MEASURE.',
+              check: () => Math.abs(p0 - 50) < 2 && total >= 1,
+            },
+            {
+              id: 'measure-100-trials',
+              title: 'Confirm the Born rule statistically',
+              goal: 'Run at least 100 measurements on a superposition state to watch the histogram converge toward 50/50.',
+              hint: 'With |+⟩ or |-⟩ selected, click ×100 (or ×1000) in the Measurement Statistics card below.',
+              check: () => Math.abs(p0 - 50) < 2 && total >= 100,
+            },
+          ]}
+          onReset={reset}
+        />
         <div className="card measure-main-card">
           <div className="measure-state-col">
             <div className="card-title">{t('measure.quantumState', 'Quantum State')}</div>

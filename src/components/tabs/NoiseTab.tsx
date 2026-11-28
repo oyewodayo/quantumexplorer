@@ -7,7 +7,9 @@ import { useNav } from '../../hooks/useNav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 import MathTex from '../MathTex.tsx';
+import InteractiveEquation from '../InteractiveEquation.tsx';
 
 const NOISE_US_PER_SEC = 40;
 const PRESET_MATCH_EPS = 1e-3;
@@ -161,6 +163,18 @@ export default function NoiseTab() {
         </p>
       </div>
       <div className="noise-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'noise-decohere-mixed',
+              title: 'Witness decoherence into a mixed state',
+              goal: 'Start from an equator superposition (|+⟩ or |-⟩) and let T₂ dephasing shrink the Bloch vector until Purity drops below 65%.',
+              hint: 'Select |+⟩ as the initial state and watch the live Purity readout fall as elapsed time passes T₂.',
+              check: () => purity < 0.65,
+            },
+          ]}
+          onReset={restart}
+        />
         <div className="card">
           <div className="card-title">{t('noise.definitionTitle', 'What Is Quantum Decoherence?')}</div>
           <p className="bit-explainer">
@@ -354,6 +368,47 @@ export default function NoiseTab() {
             <MathTex
               display
               tex="T_2 \le 2T_1, \qquad \frac{1}{T_2} = \frac{1}{2T_1} + \frac{1}{T_\varphi}"
+            />
+          </div>
+          <div style={{ marginTop: 12 }}>
+            <InteractiveEquation
+              parts={[
+                {
+                  kind: 'term',
+                  term: {
+                    id: 'noise-t2',
+                    tex: '\\frac{1}{T_2}',
+                    label: 'Total transverse dephasing rate',
+                    liveValue: `T₂,eff = ${t2Eff} μs`,
+                    explanation: 'Rate at which x/y superposition coherence shrinks to zero. Capped by 2×T₁ because energy decay always destroys phase too.',
+                    accent: 'var(--zero)',
+                  },
+                },
+                { kind: 'static', tex: '=' },
+                {
+                  kind: 'term',
+                  term: {
+                    id: 'noise-t1',
+                    tex: '\\frac{1}{2T_1}',
+                    label: 'Energy relaxation contribution',
+                    liveValue: `T₁ = ${t1} μs`,
+                    explanation: 'Rate at which the qubit relaxes thermally toward |0⟩ (drifting z → +1 toward the north pole).',
+                    accent: 'var(--mm-phenomena)',
+                  },
+                },
+                { kind: 'static', tex: '+' },
+                {
+                  kind: 'term',
+                  term: {
+                    id: 'noise-tphi',
+                    tex: '\\frac{1}{T_\\varphi}',
+                    label: 'Pure dephasing rate',
+                    liveValue: t2Eff >= 2 * t1 ? 'T_φ → ∞ (T₁-limited)' : `T_φ ≈ ${Math.round(1 / (1 / t2Eff - 1 / (2 * t1)))} μs`,
+                    explanation: 'Environmental frequency fluctuations that randomize relative phase φ without exchanging energy.',
+                    accent: 'var(--mm-protocols)',
+                  },
+                },
+              ]}
             />
           </div>
         </div>

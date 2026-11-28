@@ -3,6 +3,7 @@ import { delay } from '../../core/pulse.ts';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 
 export type BellStateKey = 'phiplus' | 'phiminus' | 'psiplus' | 'psiminus';
@@ -175,6 +176,24 @@ export default function BellstatesTab() {
         </p>
       </div>
       <div className="bellstates-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'bell-run-phiminus',
+              title: 'Prepare and run |Φ⁻⟩',
+              goal: 'Select Φ⁻ = (|00⟩ − |11⟩)/√2 and press ▶ Run to trace how an X gate on qubit A introduces the relative minus phase.',
+              hint: 'Click Φ⁻ in the Bell state picker (or the Bell Family grid), then click ▶ Run.',
+              check: () => currentBell === 'phiminus' && linkShown,
+            },
+            {
+              id: 'bell-run-psiplus',
+              title: 'Create opposite-outcome entanglement |Ψ⁺⟩',
+              goal: 'Select Ψ⁺ = (|01⟩ + |10⟩)/√2 and run the circuit so qubits A and B always measure opposite bits.',
+              hint: 'Pick Ψ⁺ (X on qubit B before H and CNOT) and press ▶ Run.',
+              check: () => currentBell === 'psiplus' && linkShown,
+            },
+          ]}
+        />
         <div className="card">
           <div className="card-title">{t('bellstates.pickTitle', 'Choose a Bell State')}</div>
           <div className="mode-grid" id="bellstate-picker" style={{ gridTemplateColumns: 'repeat(4,1fr)', maxWidth: '420px', margin: '0 auto 18px' }}>

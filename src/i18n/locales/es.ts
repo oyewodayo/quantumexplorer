@@ -9,7 +9,16 @@ export default {
     themeToggle: 'Cambiar modo claro / oscuro'
   },
   footer: {
+    subtitle: 'Laboratorio Cuántico Interactivo',
     tagline: 'Una plataforma interactiva para aprender computación cuántica y mecánica cuántica',
+    exploreMap: 'Abrir mapa conceptual',
+    lessons: 'lecciones',
+    labs: 'labs',
+    foundations: 'Fundamentos',
+    phenomena: 'Fenómenos cuánticos',
+    protocols: 'Protocolos y Labs',
+    metaBadge: '20 simulaciones interactivas · EN / FR / ES',
+    backToTop: 'Volver arriba',
     copyright: 'Copyright © {year} Quantum Explorer'
   },
   nav: {
@@ -30,7 +39,10 @@ export default {
     teleport: 'Teleportar',
     superdense: 'Codificación Superdensa',
     noise: 'Ruido',
-    grover: 'Búsqueda de Grover'
+    grover: 'Búsqueda de Grover',
+    chsh: 'Desigualdad de Bell (CHSH)',
+    bb84: 'Cripto Cuántica (BB84)',
+    qec: 'Corrección de Errores'
   },
   qubitTab: {
     classical: 'Clásico',
@@ -171,6 +183,11 @@ export default {
     companionBit: 'Bit acompañante — usado por las puertas de la familia AND/OR/XOR cuando se añaden',
     startBit: 'Bit Inicial',
     circuitWire: 'Cable del Circuito',
+    stepDebugger: 'Depurador paso a paso',
+    exportCode: 'Exportar a Qiskit / OpenQASM',
+    hideCode: 'Ocultar código Qiskit / QASM',
+    copyCode: 'Copiar código',
+    copiedCode: 'Copiado ✓',
     whatsGoingOn: 'Qué está pasando',
     afterRunning: 'Después de ejecutar',
     truthTableStartOutput: 'Tabla de Verdad — bit inicial → salida',
@@ -244,7 +261,71 @@ export default {
     review: 'repasar',
     notAttempted: 'Aún no intentado.',
     quizScoreSummary: '{correct} / {answered} comprobaciones rápidas correctas hasta ahora ({total} conceptos en total).',
-    centerTooltip: '{count} conceptos fundamentales de computación cuántica, desde un solo qubit hasta el entrelazamiento y la interferencia de ondas — haz clic en cualquier tema para explorarlo.'
+    centerTooltip: '{count} conceptos fundamentales de computación cuántica, desde un solo qubit hasta el entrelazamiento y la interferencia de ondas — haz clic en cualquier tema para explorarlo.',
+    eyebrowLab: 'Laboratorio Cuántico Interactivo',
+    lessonsWord: 'lecciones',
+    startWithIntro: 'Empezar con Introducción →',
+    continuePrefix: 'Continuar:',
+    openCircuitLab: 'Abrir labo de Circuitos →',
+    allTopics: 'Todos los temas',
+    viewMap: 'Mapa',
+    viewGrid: 'Cuadrícula',
+    startTrack: 'Iniciar ruta →',
+    continueTrack: 'Continuar ruta →',
+    expandSubtopics: 'Expandir subtemas',
+    collapseSubtopics: 'Contraer subtemas',
+    showingTrackTopics: 'Mostrando {count} temas en la ruta seleccionada',
+    interactiveSimHint: '{count} simulaciones interactivas · haz clic en cualquier tema para abrirlo',
+    openLab: 'Abrir labo →',
+    completedBadge: 'Completado ✓',
+    legendTip: 'Pasa el cursor para previsualizar · haz clic en + para ver subtemas',
+    phaseFoundations: 'Fundamentos',
+    phaseFoundationsSub: 'Bits, qubits, álgebra lineal, puertas y circuitos',
+    phasePhenomena: 'Fenómenos Cuánticos',
+    phasePhenomenaSub: 'Medición, entrelazamiento, túnel, interferencia y experimentos',
+    phaseProtocols: 'Protocolos, Ruido y Algoritmos',
+    phaseProtocolsSub: 'Teleportación, codificación superdensa, QKD, corrección de errores y Grover',
+    labMissionsTitle: 'Misiones Prácticas',
+    questionsToReview: 'Preguntas para repasar',
+    checklistHint: 'Haz clic en cualquier lección para abrir su simulador',
+    masteredBadge: 'Dominado',
+    readBadge: 'Leído',
+    exportJson: 'Exportar progreso (JSON)',
+    importProgress: 'Importar progreso',
+    importSuccess: 'Progreso restaurado correctamente.',
+    tryAgain: 'Intentar de nuevo',
+    nextQuestion: 'Siguiente pregunta →',
+    nextLessonPrefix: 'Siguiente:'
+  },
+  tracks: {
+    intuitive: {
+      name: 'Inicio Intuitivo',
+      badge: 'Principiante · Sin matemáticas pesadas',
+      description: 'Construye intuición física visual antes de pasar a las matrices.'
+    },
+    math: {
+      name: 'Matemáticas y Circuitos',
+      badge: 'Bases · Álgebra lineal',
+      description: 'Domina vectores de estado, notación de Dirac, puertas unitarias y circuitos multi-qubit.'
+    },
+    algorithms: {
+      name: 'Protocolos y Algoritmos',
+      badge: 'Intermedio · Aplicaciones',
+      description: 'Combina entrelazamiento e interferencia en teleportación, BB84, corrección de errores y Grover.'
+    }
+  },
+  labMission: {
+    label: 'Misión práctica',
+    complete: 'Misión completada ✓',
+    hintPrefix: 'Pista:',
+    showHint: 'Ver pista',
+    hideHint: 'Ocultar pista',
+    resetSimulator: 'Reiniciar simulador',
+    nextMission: 'Siguiente misión →'
+  },
+  equationInspector: {
+    eyebrow: 'Ecuación interactiva · Pasa el cursor o haz clic en un símbolo',
+    defaultHint: 'Pasa el cursor o haz clic en un término resaltado arriba para ver su significado físico.'
   },
   mindmap: {
     quantumWorld: 'Mundo Cuántico',

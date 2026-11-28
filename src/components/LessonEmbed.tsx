@@ -226,7 +226,7 @@ function QuickCheck({ lesson }: { lesson: RoadmapLesson }) {
                 style={{ padding: '4px 10px', fontSize: '0.78rem' }}
                 onClick={() => clearQuizQuestion(lesson.id, safeIdx)}
               >
-                Try again
+                {t('roadmap.tryAgain', 'Try again')}
               </button>
             )}
             {safeIdx + 1 < questions.length && (
@@ -236,7 +236,7 @@ function QuickCheck({ lesson }: { lesson: RoadmapLesson }) {
                 style={{ padding: '4px 12px', fontSize: '0.78rem' }}
                 onClick={() => setQIdx(safeIdx + 1)}
               >
-                Next question →
+                {t('roadmap.nextQuestion', 'Next question →')}
               </button>
             )}
           </div>
@@ -320,7 +320,7 @@ export default function LessonEmbed({ id }: { id: string }) {
                   navigateToLesson(nextLesson);
                 }}
               >
-                Next: {t(`lessons.${nextLesson.id}.title`, nextLesson.title)} →
+                {t('roadmap.nextLessonPrefix', 'Next:')} {t(`lessons.${nextLesson.id}.title`, nextLesson.title)} →
               </a>
             )}
           </div>

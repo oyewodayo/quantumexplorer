@@ -49,72 +49,233 @@ header {
 }
 
 /* ─── FOOTER ─────────────────────────────────────────── */
-/* Sits at the bottom of whichever page is currently visible (a sibling of
-   #roadmap-view/.tab-content, not inside either) — mirrors the header's
-   own branding language (.logo-badge, JetBrains Mono small-caps
-   labels) at a smaller scale, rather than being unstyled plain text. */
 .app-footer {
+  position: relative;
+  margin-top: 56px;
+  padding: 40px 28px 26px;
+  background: color-mix(in srgb, var(--surface) 72%, var(--bg));
   border-top: 1px solid var(--border);
-  margin-top: 40px;
-  padding: 28px 24px 22px;
 }
-.app-footer-top {
+.app-footer::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--zero) 55%, transparent) 22%,
+    color-mix(in srgb, var(--mm-phenomena) 50%, transparent) 55%,
+    color-mix(in srgb, var(--mm-protocols) 55%, transparent) 82%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+.app-footer.in-sim {
+  padding-left: calc(var(--dock-clear) + 12px);
+}
+.app-footer-inner {
   max-width: 1080px;
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
 }
-.app-footer-brand {
+.app-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.5fr) repeat(3, minmax(130px, 1fr));
+  gap: 28px 32px;
+  align-items: start;
+}
+.app-footer-brand-col {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12px;
 }
-/* Same badge, scaled down (32px vs. the header's 40px). */
+.app-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  width: fit-content;
+}
 .app-footer-badge {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-footer-brand:hover .app-footer-badge {
+  transform: scale(1.06);
 }
 .app-footer-title {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   color: var(--text);
+  letter-spacing: -0.01em;
+}
+.app-footer-subtitle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--zero);
+  margin-top: 1px;
 }
 .app-footer-tagline {
-  font-size: 0.76rem;
-  color: var(--text3);
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text2);
+  max-width: 330px;
+}
+.app-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-top: 2px;
 }
-.app-footer-link {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.76rem;
-  color: var(--text2);
+.app-footer-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--zero-dim);
+  border: 1px solid color-mix(in srgb, var(--zero) 32%, transparent);
+  color: var(--zero);
+  font-size: 0.78rem;
+  font-weight: 600;
   text-decoration: none;
-  padding: 7px 12px;
-  border: 1px solid var(--border2);
-  border-radius: 7px;
-  transition: all 0.14s;
-  white-space: nowrap;
+  transition: background 0.16s, border-color 0.16s, transform 0.16s, color 0.16s;
+}
+.app-footer-cta:hover {
+  background: var(--zero);
+  border-color: var(--zero);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.app-footer-stat {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.71rem;
+  color: var(--text3);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.app-footer-col-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.app-footer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   flex-shrink: 0;
 }
-.app-footer-link:hover {
-  color: var(--text);
-  border-color: var(--text2);
-  background: var(--surface2);
+.app-footer-dot.dot-blue { background: var(--zero); }
+.app-footer-dot.dot-teal { background: var(--mm-phenomena); }
+.app-footer-dot.dot-gold { background: var(--mm-protocols); }
+.app-footer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.app-footer-navlink {
+  display: inline-block;
+  font-size: 0.82rem;
+  color: var(--text2);
+  text-decoration: none;
+  transition: color 0.14s, transform 0.14s;
+}
+.app-footer-navlink:hover {
+  color: var(--zero);
+  transform: translateX(3px);
+}
+.app-footer-navlink.is-current {
+  color: var(--zero);
+  font-weight: 600;
 }
 .app-footer-bottom {
-  max-width: 1080px;
-  margin: 18px auto 0;
-  padding-top: 14px;
+  margin-top: 28px;
+  padding-top: 16px;
   border-top: 1px solid var(--border);
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.app-footer-copy {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
-  letter-spacing: 0.03em;
-  color: var(--text4);
+  letter-spacing: 0.02em;
+  color: var(--text3);
+}
+.app-footer-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.app-footer-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text3);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-footer-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.16s, color 0.16s, background 0.16s, transform 0.16s;
+}
+.app-footer-top-btn:hover {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+  transform: translateY(-1px);
+}
+@media (max-width: 960px) {
+  .app-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-footer-brand-col {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .app-footer {
+    padding: 32px 18px 22px;
+  }
+  .app-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
 }
 
 /* ─── SIMULATION TAB DOCK ────────────────────────────── */
@@ -268,14 +429,43 @@ header {
   flex-direction: column;
   gap: 0;
 }
+#tab-sidebar .tab.has-chevron .tab-label {
+  padding-right: 6px;
+}
 #tab-sidebar .tab-chevron {
   flex-shrink: 0;
-  margin-right: 11px;
-  font-size: 0.68rem;
-  opacity: 0.75;
+  width: 22px;
+  height: 22px;
+  margin-right: 5px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#tab-sidebar .tab-chevron-icon {
+  display: block;
   transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-#tab-sidebar .tab-group.open .tab-chevron { transform: rotate(90deg); }
+#tab-sidebar .tab:hover .tab-chevron {
+  color: var(--zero);
+  background: color-mix(in srgb, var(--zero) 12%, transparent);
+}
+#tab-sidebar .tab.active .tab-chevron {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.16);
+}
+#tab-sidebar .tab.active .tab-chevron:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+#tab-sidebar .tab-group.open .tab-chevron-icon {
+  transform: rotate(90deg);
+}
 
 #tab-sidebar .tab-subnav-wrap {
   display: grid;

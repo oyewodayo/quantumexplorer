@@ -226,5 +226,23 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     "badge": "🔍",
     "key": "nav.grover",
     "label": "Grover's Search"
+  },
+  {
+    "tab": "chsh",
+    "badge": "S",
+    "key": "nav.chsh",
+    "label": "Bell Inequality (CHSH)"
+  },
+  {
+    "tab": "bb84",
+    "badge": "K",
+    "key": "nav.bb84",
+    "label": "Quantum Crypto (BB84)"
+  },
+  {
+    "tab": "qec",
+    "badge": "✓",
+    "key": "nav.qec",
+    "label": "Error Correction"
   }
 ];

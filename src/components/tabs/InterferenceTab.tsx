@@ -10,6 +10,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 import MathTex from '../MathTex.tsx';
 
 const INTERFERENCE_WAVE_SPEED = 70;
@@ -227,6 +228,25 @@ export default function InterferenceTab() {
           )}
         </p>
       </div>
+      <LabMission
+        missions={[
+          {
+            id: 'interference-fringes',
+            title: 'Build up double-slit fringes',
+            goal: 'In Double slit mode, let at least 40 individual particles land on the screen so the bright and dark interference stripes emerge.',
+            hint: 'Stay on Double slit mode and wait a few seconds while hits accumulate on the detector screen.',
+            check: () => mode === 'double' && hitCount >= 40,
+          },
+          {
+            id: 'interference-which-path',
+            title: 'Erase the fringes with which-path detection',
+            goal: 'Switch to Which-path mode and accumulate at least 20 hits to see how knowing which slit the particle took destroys the pattern.',
+            hint: 'Click "Which-path" in the Setup card on the right and wait for 20 detections.',
+            check: () => mode === 'which-path' && hitCount >= 20,
+          },
+        ]}
+        onReset={resetScreen}
+      />
       <div className="interference-layout">
         <div className="interference-main">
           <div className="ripple-wrap">

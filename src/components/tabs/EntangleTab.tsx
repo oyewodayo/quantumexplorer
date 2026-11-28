@@ -5,6 +5,7 @@ import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import CoinCanvas from '../CoinCanvas.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 
 export default function EntangleTab() {
@@ -19,6 +20,7 @@ export default function EntangleTab() {
   const [note, setNote] = useState('Measuring A instantly<br />determines B');
   const [result, setResult] = useState<{ text: string; color: string }>({ text: '', color: '' });
   const [counts, setCounts] = useState<{ '00': number; '11': number }>({ '00': 0, '11': 0 });
+  const [measuredAOnly, setMeasuredAOnly] = useState(false);
   const [animating, setAnimating] = useState(false);
 
   const coin1Ref = useRef<HTMLCanvasElement | null>(null);
@@ -99,6 +101,7 @@ export default function EntangleTab() {
     setNote('Correlation holds regardless of distance');
 
     setCounts((c) => ({ ...c, [res === 0 ? '00' : '11']: c[res === 0 ? '00' : '11'] + 1 }));
+    setMeasuredAOnly(true);
     setAnimating(false);
   }
 
@@ -133,6 +136,25 @@ export default function EntangleTab() {
         />
       </div>
       <div className="entangle-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'entangle-measure-a',
+              title: 'Measure A and watch B lock in',
+              goal: 'Click "Measure A Only" to collapse Qubit A first and observe Qubit B settle to the exact same value.',
+              hint: 'Use the "Measure A Only" button below the two entangled coins.',
+              check: () => measuredAOnly,
+            },
+            {
+              id: 'entangle-ten-trials',
+              title: 'Verify zero |01⟩ / |10⟩ leakage',
+              goal: 'Run at least 10 entangled measurements and confirm every single trial lands in |00⟩ or |11⟩.',
+              hint: 'Click "Measure Both" or "Measure A Only" until the trial counter reaches 10.',
+              check: () => total >= 10,
+            },
+          ]}
+          onReset={resetEntangle}
+        />
         <div className="card entangle-main-card">
           <img
             className="entangle-banner-img"

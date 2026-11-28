@@ -28,6 +28,9 @@ const TAB_COMPONENTS: Record<string, React.LazyExoticComponent<ComponentType>> =
   superdense: lazy(() => import('./components/tabs/SuperdenseTab.tsx')),
   noise: lazy(() => import('./components/tabs/NoiseTab.tsx')),
   grover: lazy(() => import('./components/tabs/GroverTab.tsx')),
+  chsh: lazy(() => import('./components/tabs/ChshTab.tsx')),
+  bb84: lazy(() => import('./components/tabs/Bb84Tab.tsx')),
+  qec: lazy(() => import('./components/tabs/QecTab.tsx')),
 };
 
 function initModeGridThumbs(): () => void {
@@ -79,14 +82,12 @@ function initModeGridThumbs(): () => void {
 }
 
 export default function App() {
+  const [openedSharedLink] = useState(() => initNavFromURL());
   const [ready, setReady] = useState(false);
-  const [openedSharedLink, setOpenedSharedLink] = useState(false);
   const nav = useNav();
 
   useEffect(() => {
     refreshThemeColors();
-    const shared = initNavFromURL();
-    setOpenedSharedLink(shared);
     initI18n().then(() => {
       syncLocationAndTitle(false);
       setReady(true);

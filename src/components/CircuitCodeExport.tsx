@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toOpenQASM, toQiskitPython, type ExportableGate } from '../core/circuitExport.ts';
+import { useI18n } from '../hooks/useI18n.ts';
 
 interface CircuitCodeExportProps {
   numQubits: 1 | 2 | 3;
@@ -7,6 +8,7 @@ interface CircuitCodeExportProps {
 }
 
 export default function CircuitCodeExport({ numQubits, gates }: CircuitCodeExportProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<'qiskit' | 'qasm'>('qiskit');
   const [copied, setCopied] = useState(false);
@@ -28,7 +30,9 @@ export default function CircuitCodeExport({ numQubits, gates }: CircuitCodeExpor
         style={{ fontSize: '0.78rem', padding: '5px 10px' }}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? 'Hide Qiskit / QASM code' : 'Export to Qiskit / OpenQASM'}
+        {open
+          ? t('circuits.hideCode', 'Hide Qiskit / QASM code')
+          : t('circuits.exportCode', 'Export to Qiskit / OpenQASM')}
       </button>
 
       {open && (
@@ -58,7 +62,7 @@ export default function CircuitCodeExport({ numQubits, gates }: CircuitCodeExpor
               style={{ fontSize: '0.74rem', padding: '3px 10px' }}
               onClick={copyCode}
             >
-              {copied ? 'Copied ✓' : 'Copy code'}
+              {copied ? t('circuits.copiedCode', 'Copied ✓') : t('circuits.copyCode', 'Copy code')}
             </button>
           </div>
           <pre

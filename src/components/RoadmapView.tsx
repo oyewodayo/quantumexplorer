@@ -19,6 +19,7 @@ import {
 } from '../content/roadmapContent.ts';
 import {
   LEARNING_TRACKS,
+  TOTAL_LAB_MISSIONS,
   getQuestionsForLesson,
   getTotalQuizQuestionCount,
   type LearningTrack,
@@ -27,27 +28,31 @@ import { firstSentence } from '../content/text.ts';
 import { layoutMindmap } from '../core/mindmapLayout.ts';
 import ConfirmModal from './ConfirmModal.tsx';
 
-const TOTAL_LAB_MISSIONS = 7;
-
 const EXPANDABLE_TOP_IDS = MINDMAP_TREE.filter((n) => n.children && n.children.length > 0).map((n) => n.id);
 
-const CATEGORY_META: Array<{ id: MindmapCategory; label: string; subtitle: string; color: string }> = [
+const CATEGORY_META: Array<{ id: MindmapCategory; labelKey: string; label: string; subtitleKey: string; subtitle: string; color: string }> = [
   {
     id: 'foundations',
+    labelKey: 'roadmap.phaseFoundations',
     label: 'Foundations',
+    subtitleKey: 'roadmap.phaseFoundationsSub',
     subtitle: 'Bits, qubits, linear algebra, gates, and circuits',
     color: MINDMAP_CATEGORY_COLOR.foundations,
   },
   {
     id: 'phenomena',
+    labelKey: 'roadmap.phasePhenomena',
     label: 'Quantum Phenomena',
+    subtitleKey: 'roadmap.phasePhenomenaSub',
     subtitle: 'Measurement, entanglement, tunneling, interference, and experiments',
     color: MINDMAP_CATEGORY_COLOR.phenomena,
   },
   {
     id: 'protocols',
+    labelKey: 'roadmap.phaseProtocols',
     label: 'Protocols, Noise & Algorithms',
-    subtitle: 'Teleportation, superdense coding, decoherence, and Grover search',
+    subtitleKey: 'roadmap.phaseProtocolsSub',
+    subtitle: 'Teleportation, superdense coding, QKD, error correction, and Grover search',
     color: MINDMAP_CATEGORY_COLOR.protocols,
   },
 ];
@@ -128,6 +133,7 @@ function LearningTracksBar({
   viewStyle: 'map' | 'grid';
   onViewStyleChange: (next: 'map' | 'grid') => void;
 }) {
+  const { t } = useI18n();
   const { completedLessons } = useProgress();
   const activeTrack: LearningTrack | undefined = LEARNING_TRACKS.find((tr) => tr.id === selectedTrackId);
 
@@ -147,7 +153,7 @@ function LearningTracksBar({
             className={`track-pill${selectedTrackId === null ? ' is-active' : ''}`}
             onClick={() => onSelect(null)}
           >
-            <span>All Topics</span>
+            <span>{t('roadmap.allTopics', 'All Topics')}</span>
             <span className="track-pill-count">{MINDMAP_TREE.length}</span>
           </button>
           {LEARNING_TRACKS.map((tr) => {
@@ -162,7 +168,7 @@ function LearningTracksBar({
                 onClick={() => onSelect(active ? null : tr.id)}
               >
                 <span className="track-pill-dot" aria-hidden="true" />
-                <span>{tr.name}</span>
+                <span>{t(`tracks.${tr.id}.name`, tr.name)}</span>
                 <span className="track-pill-count">
                   {done}/{tr.lessonIds.length}
                 </span>
@@ -176,7 +182,7 @@ function LearningTracksBar({
             type="button"
             className={`home-view-btn${viewStyle === 'map' ? ' is-active' : ''}`}
             onClick={() => onViewStyleChange('map')}
-            title="Interactive Concept Map"
+            title={t('roadmap.conceptMap', 'Concept Map')}
           >
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="8" cy="8" r="2.3" stroke="currentColor" strokeWidth="1.5" />
@@ -186,13 +192,13 @@ function LearningTracksBar({
               <circle cx="13.5" cy="12" r="1.5" fill="currentColor" />
               <path d="M4 4.8L6.2 6.8M4 11.2L6.2 9.2M12 4.8L9.8 6.8M12 11.2L9.8 9.2" stroke="currentColor" strokeWidth="1.2" />
             </svg>
-            <span>Map</span>
+            <span>{t('roadmap.viewMap', 'Map')}</span>
           </button>
           <button
             type="button"
             className={`home-view-btn${viewStyle === 'grid' ? ' is-active' : ''}`}
             onClick={() => onViewStyleChange('grid')}
-            title="Structured Topic Grid"
+            title={t('roadmap.viewGrid', 'Grid')}
           >
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
@@ -200,7 +206,7 @@ function LearningTracksBar({
               <rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
               <rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
             </svg>
-            <span>Grid</span>
+            <span>{t('roadmap.viewGrid', 'Grid')}</span>
           </button>
         </div>
       </div>
@@ -211,8 +217,8 @@ function LearningTracksBar({
           style={{ '--track-accent': TRACK_COLORS[activeTrack.id] || 'var(--zero)' } as React.CSSProperties}
         >
           <div className="track-spotlight-main">
-            <div className="track-spotlight-badge">{activeTrack.badge}</div>
-            <div className="track-spotlight-desc">{activeTrack.description}</div>
+            <div className="track-spotlight-badge">{t(`tracks.${activeTrack.id}.badge`, activeTrack.badge)}</div>
+            <div className="track-spotlight-desc">{t(`tracks.${activeTrack.id}.description`, activeTrack.description)}</div>
           </div>
           <div className="track-spotlight-actions">
             {(() => {
@@ -233,8 +239,8 @@ function LearningTracksBar({
               onClick={() => startTrack(activeTrack)}
             >
               {activeTrack.lessonIds.some((id) => completedLessons.includes(id))
-                ? 'Continue track →'
-                : 'Start track →'}
+                ? t('roadmap.continueTrack', 'Continue track →')
+                : t('roadmap.startTrack', 'Start track →')}
             </button>
           </div>
         </div>
@@ -317,15 +323,17 @@ function Mindmap({
       <div className="mindmap-stage-bar">
         <span className="mindmap-stage-hint">
           {highlightTabs
-            ? `Showing ${highlightTabs.size} topics in selected track`
-            : '16 interactive simulations · click any topic to launch'}
+            ? t('roadmap.showingTrackTopics', 'Showing {count} topics in selected track').replace('{count}', String(highlightTabs.size))
+            : t('roadmap.interactiveSimHint', '{count} interactive simulations · click any topic to launch').replace('{count}', String(MINDMAP_TREE.length))}
         </span>
         <button
           type="button"
           className="mindmap-expand-all-btn"
           onClick={toggleAllExpanded}
         >
-          {anyExpanded ? 'Collapse subtopics' : 'Expand subtopics'}
+          {anyExpanded
+            ? t('roadmap.collapseSubtopics', 'Collapse subtopics')
+            : t('roadmap.expandSubtopics', 'Expand subtopics')}
         </button>
       </div>
 
@@ -388,7 +396,7 @@ function Mindmap({
             {t('mindmap.quantumWorld', 'Quantum World')}
           </span>
           <span className="mindmap-center-meta">
-            {completedLessons.length}/{ROADMAP_LESSONS.length} lessons
+            {completedLessons.length}/{ROADMAP_LESSONS.length} {t('roadmap.lessonsWord', 'lessons')}
           </span>
         </div>
 
@@ -465,11 +473,11 @@ function Mindmap({
                   {hovered.node.number ? `${hovered.node.number}. ` : ''}
                   {nodeTitle(hovered.node)}
                 </strong>
-                {hoveredDone && <span className="mindmap-preview-badge">Completed ✓</span>}
+                {hoveredDone && <span className="mindmap-preview-badge">{t('roadmap.completedBadge', 'Completed ✓')}</span>}
               </div>
               {hoveredSummary && <p className="mindmap-preview-desc">{hoveredSummary}</p>}
             </div>
-            <span className="mindmap-preview-action">Open lab →</span>
+            <span className="mindmap-preview-action">{t('roadmap.openLab', 'Open lab →')}</span>
           </div>
         ) : (
           <div className="mindmap-legend">
@@ -477,12 +485,12 @@ function Mindmap({
               {CATEGORY_META.map((cat) => (
                 <span key={cat.id} className="mindmap-legend-item">
                   <span className="mindmap-legend-dot" style={{ background: cat.color }} />
-                  {cat.label}
+                  {t(cat.labelKey, cat.label)}
                 </span>
               ))}
             </div>
             <span className="mindmap-legend-tip">
-              Hover a topic to preview · click <strong>+</strong> to explore subtopics
+              {t('roadmap.legendTip', 'Hover a topic to preview · click + to explore subtopics')}
             </span>
           </div>
         )}
@@ -513,8 +521,8 @@ function TopicGrid({
           <div key={cat.id} className="topic-phase-section">
             <div className="topic-phase-header">
               <span className="topic-phase-dot" style={{ background: cat.color }} />
-              <h2 className="topic-phase-title">{cat.label}</h2>
-              <span className="topic-phase-sub">{cat.subtitle}</span>
+              <h2 className="topic-phase-title">{t(cat.labelKey, cat.label)}</h2>
+              <span className="topic-phase-sub">{t(cat.subtitleKey, cat.subtitle)}</span>
             </div>
             <div className="topic-cards-grid">
               {nodes.map((node) => {
@@ -656,7 +664,7 @@ function ProgressPanel() {
         </div>
 
         <div className="card progress-kpi-card">
-          <div className="card-title">Hands-On Lab Missions</div>
+          <div className="card-title">{t('roadmap.labMissionsTitle', 'Hands-On Lab Missions')}</div>
           <div className="progress-kpi-value">
             {missionCount}
             <span className="progress-kpi-denom">/{TOTAL_LAB_MISSIONS}</span>
@@ -712,7 +720,7 @@ function ProgressPanel() {
           <div className="card-title" style={{ marginBottom: 0 }}>
             {t('roadmap.lessonChecklist', 'Lesson Checklist')}
           </div>
-          <span className="progress-checklist-hint">Click any lesson to open its simulator</span>
+          <span className="progress-checklist-hint">{t('roadmap.checklistHint', 'Click any lesson to open its simulator')}</span>
         </div>
         <div className="roadmap-lesson-checklist" id="roadmap-checklist">
           {ROADMAP_LESSONS.map((l) => {
@@ -738,9 +746,9 @@ function ProgressPanel() {
                   dangerouslySetInnerHTML={{ __html: t(`lessons.${l.id}.title`, l.title) }}
                 />
                 {mastered ? (
-                  <span className="checklist-badge is-mastered">Mastered</span>
+                  <span className="checklist-badge is-mastered">{t('roadmap.masteredBadge', 'Mastered')}</span>
                 ) : done ? (
-                  <span className="checklist-badge is-read">Read</span>
+                  <span className="checklist-badge is-read">{t('roadmap.readBadge', 'Read')}</span>
                 ) : (
                   <span className="checklist-go" aria-hidden="true">→</span>
                 )}
@@ -750,10 +758,10 @@ function ProgressPanel() {
         </div>
         <div className="progress-actions-row">
           <button type="button" className="btn-secondary" onClick={handleExport}>
-            Export progress (JSON)
+            {t('roadmap.exportJson', 'Export progress (JSON)')}
           </button>
           <button type="button" className="btn-secondary" onClick={() => fileInputRef.current?.click()}>
-            Import progress
+            {t('roadmap.importProgress', 'Import progress')}
           </button>
           <input
             ref={fileInputRef}
@@ -825,10 +833,10 @@ export default function RoadmapView() {
 
   const primaryCtaLabel =
     completedLessons.length === 0
-      ? 'Start with Introduction →'
+      ? t('roadmap.startWithIntro', 'Start with Introduction →')
       : nextLesson
-        ? `Continue: ${t(`lessons.${nextLesson.id}.title`, nextLesson.title)} →`
-        : 'Open Circuit Lab →';
+        ? `${t('roadmap.continuePrefix', 'Continue:')} ${t(`lessons.${nextLesson.id}.title`, nextLesson.title)} →`
+        : t('roadmap.openCircuitLab', 'Open Circuit Lab →');
 
   return (
     <section id="roadmap-view" className={active ? 'active' : ''}>
@@ -837,7 +845,10 @@ export default function RoadmapView() {
           <div className="home-header-copy">
             <div className="home-eyebrow">
               <span className="home-eyebrow-dot" aria-hidden="true" />
-              <span>Interactive Quantum Lab · {completedLessons.length}/{ROADMAP_LESSONS.length} lessons</span>
+              <span>
+                {t('roadmap.eyebrowLab', 'Interactive Quantum Lab')} · {completedLessons.length}/{ROADMAP_LESSONS.length}{' '}
+                {t('roadmap.lessonsWord', 'lessons')}
+              </span>
             </div>
             <h1 className="home-title">{t('roadmap.title', 'Quantum Concepts')}</h1>
             <p className="home-subtitle">

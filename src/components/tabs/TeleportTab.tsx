@@ -8,6 +8,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 import MathTex from '../MathTex.tsx';
 
 const TELEPORT_STEP_MS = 750;
@@ -253,6 +254,24 @@ export default function TeleportTab() {
         </p>
       </div>
       <div className="teleport-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'teleport-one',
+              title: 'Teleport |1⟩ to Bob',
+              goal: 'Set Alice’s message qubit to |1⟩ and click Teleport to reconstruct |1⟩ on Bob’s Bloch sphere.',
+              hint: 'Click the |1⟩ preset under Alice’s sphere, then click Teleport.',
+              check: () => bobDescKey === 'match' && bobInfo.label === '|1⟩',
+            },
+            {
+              id: 'teleport-equator',
+              title: 'Teleport a superposition state',
+              goal: 'Set Alice’s qubit to an equator superposition (|+⟩, |-⟩, |i⟩, or |-i⟩) and teleport it with full phase fidelity to Bob.',
+              hint: 'Choose |+⟩ or |i⟩ under Alice’s sphere, then press Teleport and watch Bob’s Z/X corrections restore the exact phase.',
+              check: () => bobDescKey === 'match' && Math.abs(bobBloch.z) < 0.15 && Math.hypot(bobBloch.x, bobBloch.y) > 0.9,
+            },
+          ]}
+        />
         <div className="card">
           <div className="card-title">{t('teleport.definitionTitle', 'What Is Quantum Teleportation?')}</div>
           <p className="bit-explainer">

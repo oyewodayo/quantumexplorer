@@ -68,6 +68,7 @@
   .tab-group { display: contents; }
   .tab-subnav-wrap, .tab-subnav, .tab-chevron { display: none !important; }
   .tab-content { padding: calc(var(--header-h) + var(--tab-strip-h) + 16px) 14px 24px; }
+  .app-footer.in-sim { padding-left: 18px; }
   .gate-grid { grid-template-columns: repeat(2, 1fr); }
   .preset-grid { grid-template-columns: repeat(2, 1fr); }
 }

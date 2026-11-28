@@ -7,6 +7,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
 import LessonEmbed from '../LessonEmbed.tsx';
 import MathTex from '../MathTex.tsx';
+import InteractiveEquation from '../InteractiveEquation.tsx';
 
 export type MathsSection = 'complex' | 'vectors' | 'matrices' | 'statevector' | 'dirac' | 'tensor';
 
@@ -373,8 +374,46 @@ export default function MathsconceptTab() {
             </p>
             <div className="math-formula-block">
               <MathTex display tex="|\psi\rangle = \alpha|0\rangle + \beta|1\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix}" />
-              <MathTex display tex="\text{Bloch form:}\quad |\psi\rangle = \cos\!\left(\frac{\theta}{2}\right)|0\rangle + e^{i\phi}\sin\!\left(\frac{\theta}{2}\right)|1\rangle" />
               <MathTex display tex="P(0) = |\alpha|^2, \qquad P(1) = |\beta|^2" />
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <InteractiveEquation
+                parts={[
+                  { kind: 'static', tex: '|\\psi\\rangle =' },
+                  {
+                    kind: 'term',
+                    term: {
+                      id: 'msv-alpha',
+                      tex: '\\cos\\!\\left(\\frac{\\theta}{2}\\right)',
+                      label: 'Amplitude α',
+                      explanation: 'Real, non-negative amplitude of |0⟩ on the Bloch sphere. Squaring it yields P(0) = cos²(θ/2).',
+                      accent: 'var(--zero)',
+                    },
+                  },
+                  { kind: 'static', tex: '|0\\rangle +' },
+                  {
+                    kind: 'term',
+                    term: {
+                      id: 'msv-phase',
+                      tex: 'e^{i\\phi}',
+                      label: 'Complex phase factor',
+                      explanation: 'Unit-modulus complex number cos(φ) + i sin(φ) encoding the relative phase between |0⟩ and |1⟩.',
+                      accent: 'var(--mm-protocols)',
+                    },
+                  },
+                  {
+                    kind: 'term',
+                    term: {
+                      id: 'msv-beta',
+                      tex: '\\sin\\!\\left(\\frac{\\theta}{2}\\right)',
+                      label: 'Magnitude |β|',
+                      explanation: 'Amplitude magnitude of |1⟩. Automatically satisfies |α|² + |β|² = cos²(θ/2) + sin²(θ/2) = 1.',
+                      accent: 'var(--one)',
+                    },
+                  },
+                  { kind: 'static', tex: '|1\\rangle' },
+                ]}
+              />
             </div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(

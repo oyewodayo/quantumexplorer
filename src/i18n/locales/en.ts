@@ -8,7 +8,16 @@ export default {
     themeToggle: 'Toggle light / dark'
   },
   footer: {
+    subtitle: 'Interactive Quantum Sandbox',
     tagline: 'An interactive platform for learning quantum computing, quantum mechanics & quantum information',
+    exploreMap: 'Open Concept Map',
+    lessons: 'lessons',
+    labs: 'labs',
+    foundations: 'Foundations',
+    phenomena: 'Quantum Phenomena',
+    protocols: 'Protocols & Labs',
+    metaBadge: '20 Interactive Simulations · EN / FR / ES',
+    backToTop: 'Back to top',
     copyright: 'Copyright © {year} Quantum Explorer'
   },
   nav: {
@@ -29,7 +38,10 @@ export default {
     teleport: 'Teleport',
     superdense: 'Superdense Coding',
     noise: 'Noise',
-    grover: 'Grover\'s Search'
+    grover: 'Grover\'s Search',
+    chsh: 'Bell Inequality (CHSH)',
+    bb84: 'Quantum Crypto (BB84)',
+    qec: 'Error Correction'
   },
   qubitTab: {
     classical: 'Classical',
@@ -167,6 +179,11 @@ export default {
     compareHalfAdder: 'Compare',
     gatePalette: 'Gate Palette — click to add',
     circuitWire: 'Circuit Wire',
+    stepDebugger: 'Step debugger',
+    exportCode: 'Export to Qiskit / OpenQASM',
+    hideCode: 'Hide Qiskit / QASM code',
+    copyCode: 'Copy code',
+    copiedCode: 'Copied ✓',
     whatsGoingOn: 'What\'s going on',
     oneQubit: '1 Qubit',
     twoQubits: '2 Qubits',
@@ -253,7 +270,71 @@ export default {
     review: 'review',
     notAttempted: 'Not attempted yet.',
     quizScoreSummary: '{correct} / {answered} quick checks correct so far ({total} concepts total).',
-    centerTooltip: '{count} core quantum computing concepts, from a single qubit to entanglement and wave interference — click any topic to explore it.'
+    centerTooltip: '{count} core quantum computing concepts, from a single qubit to entanglement and wave interference — click any topic to explore it.',
+    eyebrowLab: 'Interactive Quantum Lab',
+    lessonsWord: 'lessons',
+    startWithIntro: 'Start with Introduction →',
+    continuePrefix: 'Continue:',
+    openCircuitLab: 'Open Circuit Lab →',
+    allTopics: 'All Topics',
+    viewMap: 'Map',
+    viewGrid: 'Grid',
+    startTrack: 'Start track →',
+    continueTrack: 'Continue track →',
+    expandSubtopics: 'Expand subtopics',
+    collapseSubtopics: 'Collapse subtopics',
+    showingTrackTopics: 'Showing {count} topics in selected track',
+    interactiveSimHint: '{count} interactive simulations · click any topic to launch',
+    openLab: 'Open lab →',
+    completedBadge: 'Completed ✓',
+    legendTip: 'Hover a topic to preview · click + to explore subtopics',
+    phaseFoundations: 'Foundations',
+    phaseFoundationsSub: 'Bits, qubits, linear algebra, gates, and circuits',
+    phasePhenomena: 'Quantum Phenomena',
+    phasePhenomenaSub: 'Measurement, entanglement, tunneling, interference, and experiments',
+    phaseProtocols: 'Protocols, Noise & Algorithms',
+    phaseProtocolsSub: 'Teleportation, superdense coding, QKD, error correction, and Grover search',
+    labMissionsTitle: 'Hands-On Lab Missions',
+    questionsToReview: 'Questions to Review',
+    checklistHint: 'Click any lesson to open its simulator',
+    masteredBadge: 'Mastered',
+    readBadge: 'Read',
+    exportJson: 'Export progress (JSON)',
+    importProgress: 'Import progress',
+    importSuccess: 'Progress restored successfully.',
+    tryAgain: 'Try again',
+    nextQuestion: 'Next question →',
+    nextLessonPrefix: 'Next:'
+  },
+  tracks: {
+    intuitive: {
+      name: 'Intuitive Starter',
+      badge: 'Beginner · No heavy math',
+      description: 'Build physical intuition visually before diving into matrices.'
+    },
+    math: {
+      name: 'Math & Circuits',
+      badge: 'Foundations · Linear algebra',
+      description: 'Master state vectors, Dirac notation, unitary gates, and multi-qubit circuits.'
+    },
+    algorithms: {
+      name: 'Protocols & Algorithms',
+      badge: 'Intermediate · Applications',
+      description: 'Combine entanglement and interference into teleportation, QKD, error correction, and Grover search.'
+    }
+  },
+  labMission: {
+    label: 'Lab Mission',
+    complete: 'Mission Complete ✓',
+    hintPrefix: 'Hint:',
+    showHint: 'Show hint',
+    hideHint: 'Hide hint',
+    resetSimulator: 'Reset simulator',
+    nextMission: 'Next mission →'
+  },
+  equationInspector: {
+    eyebrow: 'Interactive Equation · Hover or click any term',
+    defaultHint: 'Hover or click a highlighted symbol above to inspect its physical meaning.'
   },
   mindmap: {
     quantumWorld: 'Quantum World',

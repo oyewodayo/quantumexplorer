@@ -7,6 +7,7 @@ import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 
 export type GroverMode = 'n4' | 'n8';
 
@@ -302,6 +303,25 @@ export default function GroverTab() {
         </p>
       </div>
       <div className="superdense-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'grover-n4-found',
+              title: 'Exact 1-query search (N = 4)',
+              goal: 'Pick any marked item in N = 4 mode and run Search to find it with 100% probability in a single oracle query.',
+              hint: 'Keep N = 4 selected, pick a target (e.g. 10), and press Search.',
+              check: () => mode === 'n4' && foundSet && foundVal === target,
+            },
+            {
+              id: 'grover-n8-found',
+              title: '2-iteration peak search (N = 8)',
+              goal: 'Switch to N = 8 (3 qubits) and run Search to amplify your target to ~94.5% probability after 2 Grover iterations.',
+              hint: 'Click "N = 8 (2 iterations)" at the top of the card, pick a 3-bit target, and press Search.',
+              check: () => mode === 'n8' && foundSet && foundVal === target,
+            },
+          ]}
+          onReset={resetGrover}
+        />
         <div className="card">
           <div className="card-title">{t('grover.definitionTitle', "What Is Grover's Search?")}</div>
           <p className="bit-explainer">

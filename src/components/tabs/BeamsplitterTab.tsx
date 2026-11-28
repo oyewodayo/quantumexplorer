@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
-import BeamSplitter3D, { type BeamSplitter3DHandle } from '../three/BeamSplitter3D.tsx';
+import type { BeamSplitter3DHandle } from '../three/BeamSplitter3D.tsx';
+
+const BeamSplitter3D = lazy(() => import('../three/BeamSplitter3D.tsx'));
 
 export default function BeamsplitterTab() {
   const { t } = useI18n();
@@ -84,7 +86,9 @@ export default function BeamsplitterTab() {
       </div>
       <div className="beamsplitter-layout">
         <div className="beamsplitter-canvas-card">
-          <BeamSplitter3D ref={sceneRef} />
+          <Suspense fallback={<div style={{ height: 340, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)' }}>Loading 3D optics bench…</div>}>
+            <BeamSplitter3D ref={sceneRef} />
+          </Suspense>
           <div className="beamsplitter-actions">
             <button className="btn-run" id="btn-fire-photon" disabled={animating} onClick={firePhoton}>
               {t('beamsplitter.firePhoton', 'Fire photon')}

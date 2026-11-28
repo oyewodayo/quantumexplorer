@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import MathTex from '../MathTex.tsx';
-import SternGerlach3D, { type SternGerlach3DHandle } from '../three/SternGerlach3D.tsx';
+import type { SternGerlach3DHandle } from '../three/SternGerlach3D.tsx';
+
+const SternGerlach3D = lazy(() => import('../three/SternGerlach3D.tsx'));
 
 function sgProbUp(theta: number): number {
   return Math.cos(theta / 2) ** 2;
@@ -159,7 +161,9 @@ export default function SterngerlachTab() {
       </div>
       <div className="sterngerlach-layout">
         <div className="sterngerlach-canvas-card">
-          <SternGerlach3D ref={sceneRef} theta={theta} magnetCount={magnetCount} axis2={axis2} />
+          <Suspense fallback={<div style={{ height: 340, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)' }}>Loading 3D magnet apparatus…</div>}>
+            <SternGerlach3D ref={sceneRef} theta={theta} magnetCount={magnetCount} axis2={axis2} />
+          </Suspense>
           <div className="sterngerlach-actions">
             <button className="btn-run" id="btn-fire-atom" disabled={animating} onClick={fireSGAtom}>
               {t('sterngerlach.fireAtom', 'Fire atom')}

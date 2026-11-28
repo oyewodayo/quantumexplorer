@@ -7,6 +7,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 
 const TUNNEL_SUBSTEPS = 12;
 const TUNNEL_MAX_STEPS = 3200;
@@ -254,6 +255,25 @@ export default function TunnelTab() {
         </p>
       </div>
       <div className="tunnel-layout">
+        <LabMission
+          missions={[
+            {
+              id: 'tunnel-high-trans',
+              title: 'Tunnel through with ≥25% transmission',
+              goal: 'Lower the barrier height V₀ or narrow its width w, then let a wave packet finish with at least 25% transmitted.',
+              hint: 'Set V₀ around 0.80×E – 1.00×E and width w ≤ 10, then watch the packet cross the barrier.',
+              check: () => history.some((run) => run.transPct >= 25),
+            },
+            {
+              id: 'tunnel-suppress',
+              title: 'Suppress tunneling below 5%',
+              goal: 'Raise or widen the barrier until a completed run transmits 5% or less — demonstrating exponential decay.',
+              hint: 'Drag V₀ above 1.80×E or widen w past 22 and wait for the run to complete.',
+              check: () => history.some((run) => run.transPct <= 5),
+            },
+          ]}
+          onReset={() => firePacket(100, 14)}
+        />
         <div className="tunnel-canvas-card">
           <canvas
             id="tunnel-canvas"

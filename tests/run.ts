@@ -10,7 +10,10 @@ import { layoutMindmap } from '../src/core/mindmapLayout.ts';
 import { MINDMAP_TREE, ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
 import { EXTRA_QUIZ_QUESTIONS, getQuestionsForLesson, LEARNING_TRACKS } from '../src/content/learningData.ts';
 import { ROUTES, getRouteByPath, tabToPath } from '../src/state/routes.ts';
-import { toOpenQASM, toQiskitPython } from '../src/core/circuitExport.ts';
+import { toOpenQASM, toQiskitPython, encodeCircuitParam, decodeCircuitParam } from '../src/core/circuitExport.ts';
+import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
+import { runBb84Session } from '../src/core/bb84.ts';
+import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity } from '../src/core/qec.ts';
 import {
   answerQuizQuestion,
   clearQuizQuestion,
@@ -543,6 +546,56 @@ check('LaTeX state formulas use proper fractions and never slash division', () =
   ghz.applyCNOT(1, 2);
   assert.strictEqual(ghz.getLatexFormula(), '|\\psi\\rangle = \\frac{|000\\rangle + |111\\rangle}{\\sqrt{2}}');
   assert.ok(!ghz.getLatexFormula().includes('/'));
+});
+
+check('Circuit URL sharing: encodes and decodes 1Q, 2Q, 3Q, and legacy parameters', () => {
+  const encoded2q = encodeCircuitParam('2q', [
+    { type: 'single', qubit: 0, key: 'H' },
+    { type: 'cnot', control: 0, target: 1 },
+  ]);
+  assert.strictEqual(encoded2q, '2q:H0,CX0-1');
+  const decoded2q = decodeCircuitParam(encoded2q);
+  assert.strictEqual(decoded2q?.mode, '2q');
+  assert.strictEqual(decoded2q?.gates.length, 2);
+
+  const encoded3q = encodeCircuitParam('3q', [
+    { type: 'single', qubit: 0, key: 'X' },
+    { type: 'toffoli', control1: 0, control2: 1, target: 2 },
+  ]);
+  const decoded3q = decodeCircuitParam(encoded3q);
+  assert.strictEqual(decoded3q?.mode, '3q');
+  assert.strictEqual(decoded3q?.gates[1].type, 'toffoli');
+
+  const legacy = decodeCircuitParam('H,X,T');
+  assert.strictEqual(legacy?.mode, '1q');
+  assert.strictEqual(legacy?.gates.length, 3);
+});
+
+check('CHSH Bell Inequality: reaches Tsirelson bound 2√2 at optimal 45° angles', () => {
+  approxEqual(chshCorrelation(0, 45), Math.SQRT1_2, 1e-9, 'E(0,45)');
+  approxEqual(chshExpectation(0, 90, 45, 135), TSIRELSON_BOUND, 1e-9, 'Tsirelson S');
+  approxEqual(chshExpectation(0, 90, 0, 90), 2, 1e-9, 'Aligned S = 2');
+});
+
+check('BB84 QKD: zero QBER without Eve, ~25% QBER under full intercept-resend', () => {
+  const clean = runBb84Session(200, 0);
+  assert.strictEqual(clean.errorCount, 0);
+  assert.strictEqual(clean.qber, 0);
+  const attacked = runBb84Session(1200, 1);
+  assert.ok(attacked.qber > 0.18 && attacked.qber < 0.32, `expected ~25% QBER, got ${(attacked.qber * 100).toFixed(1)}%`);
+});
+
+check('3-Qubit Bit-Flip QEC: detects and recovers every single-qubit X flip with 100% fidelity', () => {
+  const encoded = encodeLogicalQubit(Math.PI / 3, Math.PI / 4);
+  for (const q of [0, 1, 2] as const) {
+    const flipped = injectBitFlip(encoded, q);
+    const syn = measureSyndrome(flipped);
+    assert.strictEqual(syn.diagnosedQubit, q, `should diagnose flip on Q${q}`);
+    const recovered = applyRecovery(flipped, syn.diagnosedQubit);
+    approxEqual(stateFidelity(encoded, recovered), 1, 1e-9, `fidelity after recovering Q${q}`);
+  }
+  const cleanSyn = measureSyndrome(encoded);
+  assert.strictEqual(cleanSyn.diagnosedQubit, null);
 });
 
 console.log(`\n${passed} check(s) passed.`);

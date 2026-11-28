@@ -33,10 +33,11 @@ export default function Sidebar() {
   const tabLink = (item: SidebarItem, chevron: boolean) => {
     const done = isTabCompleted(item.tab, completedLessons);
     const active = nav.tab === item.tab;
+    const isOpen = nav.openGroup === item.tab;
     return (
       <a
         href={tabToPath(item.tab)}
-        className={`tab${active ? ' active' : ''}${done ? ' is-done' : ''}`}
+        className={`tab${active ? ' active' : ''}${done ? ' is-done' : ''}${chevron ? ' has-chevron' : ''}`}
         data-tab={item.tab}
         style={{ textDecoration: 'none' }}
         onClick={(e) => openTab(item, e)}
@@ -47,13 +48,39 @@ export default function Sidebar() {
         {chevron && (
           <span
             className="tab-chevron"
+            role="button"
+            tabIndex={0}
+            aria-label={isOpen ? 'Collapse subtopics' : 'Expand subtopics'}
+            aria-expanded={isOpen}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setNav({ openGroup: nav.openGroup === item.tab ? null : item.tab });
+              setNav({ openGroup: isOpen ? null : item.tab });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                setNav({ openGroup: isOpen ? null : item.tab });
+              }
             }}
           >
-            ▸
+            <svg
+              className="tab-chevron-icon"
+              viewBox="0 0 16 16"
+              width="13"
+              height="13"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 3.75L10.25 8L6 12.25"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
         )}
       </a>

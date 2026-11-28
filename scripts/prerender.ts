@@ -42,7 +42,7 @@ function buildRouteBody(route: RouteMeta): string {
     (r) => `<li><a href="/${r.slug}">${escapeHtml(r.title.replace(/\s*·\s*Quantum Explorer$/, ''))}</a></li>`
   ).join('\n');
 
-  return `<main style="max-width:760px;margin:40px auto;padding:0 16px;font-family:system-ui,sans-serif">
+  return `<main class="seo-fallback" style="max-width:760px;margin:40px auto;padding:0 16px;font-family:system-ui,sans-serif">
         <p><a href="/">← Quantum Explorer Home</a></p>
         <h1>${escapeHtml(heading)}</h1>
         <p>${escapeHtml(route.description)}</p>
