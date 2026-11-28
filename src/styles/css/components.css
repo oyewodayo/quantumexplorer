@@ -7,23 +7,21 @@
 /* ─── COMPARE HEADER ─────────────────────────────────── */
 .compare-header {
   text-align: center;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 .compare-title {
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.48rem, 2.2vw, 1.88rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
   color: var(--text);
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 .compare-subtitle {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   color: var(--text2);
-  /* Long subtitles (Stern-Gerlach's, Beam Splitter's, ...) would otherwise
-     stretch edge-to-edge on a wide viewport with no #tab-sidebar submenu
-     open to narrow things — capped to a comfortable reading measure and
-     centered under the (usually much shorter) title instead. */
-  max-width: 640px;
+  line-height: 1.55;
+  max-width: 620px;
   margin: 0 auto;
 }
 
@@ -64,60 +62,77 @@
 /* ─── COLUMN LABELS ──────────────────────────────────── */
 .col-label {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 11px;
   margin-bottom: 18px;
 }
 .col-badge {
   font-family: 'JetBrains Mono', monospace;
   font-size: var(--text-xs);
-  font-weight: var(--fw-medium);
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: var(--surface2);
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--surface);
   border: 1px solid var(--border2);
   color: var(--text2);
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
 }
 .quantum-badge {
-  border-color: var(--zero);
+  border-color: color-mix(in srgb, var(--zero) 48%, var(--border));
   color: var(--zero);
   background: var(--zero-dim);
 }
-.col-desc { font-size: var(--text-sm); color: var(--text2); }
+.col-desc { font-size: var(--text-sm); color: var(--text2); line-height: 1.45; }
 
 /* ─── CLASSICAL DISPLAY ──────────────────────────────── */
-/* Reused by the Bits tab's classical-bit display, Gates tab's classical
-   AND/OR/etc. output, and Circuits tab's classical wire output. */
-.classical-display-wrap { margin-bottom: 16px; }
+.classical-display-wrap { margin-bottom: 18px; }
 
 .classical-display {
   font-family: 'JetBrains Mono', monospace;
   font-size: var(--text-display);
-  font-weight: 300;
+  font-weight: 400;
   text-align: center;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 18px 0 12px;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--bulb-on) 12%, transparent) 0%, transparent 62%),
+    var(--surface);
+  border: 1px solid color-mix(in srgb, var(--bulb-on) 36%, var(--border));
+  border-radius: 16px;
+  padding: 22px 0 16px;
   line-height: 1;
   letter-spacing: -0.04em;
   user-select: none;
-  box-shadow: var(--shadow-sm);
-  transition: background 0.28s, border-color 0.28s, box-shadow 0.28s;
+  box-shadow:
+    0 8px 26px color-mix(in srgb, var(--bulb-on) 12%, transparent),
+    var(--shadow-sm);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.25s ease, transform 0.22s ease;
 }
 
-.classical-display.is-zero { color: var(--text2); }
+.classical-display.is-zero {
+  color: var(--text3);
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.classical-display--interactive { cursor: pointer; }
+.classical-display--interactive:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--zero) 42%, var(--border2));
+}
+.classical-display--interactive:active { transform: scale(0.985); }
 
 .classical-label {
   font-size: var(--text-xs);
+  font-weight: 600;
   text-align: center;
   color: var(--text3);
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-top: 7px;
+  margin-top: 9px;
 }
 
 /* ─── TOGGLE SWITCH ──────────────────────────────────── */
@@ -131,43 +146,40 @@
 .bit-label {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.95rem;
-  color: var(--text2);
-  min-width: 12px;
+  font-weight: 600;
+  color: var(--text3);
+  min-width: 14px;
   text-align: center;
-  transition: color 0.14s;
+  transition: color 0.18s, transform 0.18s;
 }
-.bit-label.active { color: var(--text); }
+.bit-label.active { color: var(--text); transform: scale(1.1); }
 
 .toggle-switch { cursor: pointer; display: block; }
 .toggle-switch:has(input:disabled) { cursor: not-allowed; opacity: 0.6; }
 .toggle-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 
-/* Bulb-switch (item 1) — the same track/thumb mechanic as before (thumb
-   slides via translateX on :checked), but the thumb itself now reads as a
-   lightbulb: a round glass (the thumb, ::after adds a small screw base)
-   that's dim/unlit off and glows warm amber (--bulb-on/--bulb-glow) on —
-   a literal visualization of the 0/1 it's switching, not just an abstract
-   pill. Every existing .toggle-switch usage (Classical Bit, Quantum
-   Gates' classical inputs, Classical Circuit) gets this for free since
-   none of them touch this markup directly. */
 .toggle-track {
   position: relative;
   display: block;
-  width: 68px;
-  height: 32px;
+  width: 72px;
+  height: 34px;
   background: var(--surface2);
-  border: 1px solid var(--border2);
-  border-radius: 4px;
-  transition: background 0.2s, border-color 0.2s;
+  border: 1.5px solid var(--border2);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.toggle-switch:hover .toggle-track {
+  border-color: var(--text3);
 }
 .toggle-thumb {
   position: absolute;
-  top: 3px; left: 3px;
-  width: 22px; height: 22px;
+  top: 4px; left: 4px;
+  width: 23px; height: 23px;
   background: var(--text3);
   border-radius: 50%;
-  box-shadow: none;
-  transition: transform 0.22s cubic-bezier(0.4,0,0.2,1), background 0.25s, box-shadow 0.25s;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1), background 0.25s, box-shadow 0.25s;
 }
 .toggle-thumb::after {
   content: '';
@@ -179,11 +191,15 @@
   border-radius: 0 0 2px 2px;
   transition: background 0.25s;
 }
-.toggle-switch input:checked ~ .toggle-track { border-color: var(--bulb-on); }
+.toggle-switch input:checked ~ .toggle-track {
+  border-color: var(--bulb-on);
+  background: color-mix(in srgb, var(--bulb-on) 14%, var(--surface2));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--bulb-on) 22%, transparent);
+}
 .toggle-switch input:checked ~ .toggle-track .toggle-thumb {
   transform: translateX(38px);
   background: var(--bulb-on);
-  box-shadow: 0 0 10px 3px var(--bulb-glow), 0 0 2px var(--bulb-on);
+  box-shadow: 0 0 12px 3px var(--bulb-glow), 0 0 2px var(--bulb-on);
 }
 .toggle-switch input:checked ~ .toggle-track .toggle-thumb::after {
   background: var(--bulb-on);
@@ -222,15 +238,15 @@
 }
 
 /* ─── CARDS ──────────────────────────────────────────── */
-.right-panel { display: flex; flex-direction: column; gap: 10px; }
+.right-panel { display: flex; flex-direction: column; gap: 12px; }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 13px 15px;
+  border-radius: 14px;
+  padding: 16px 18px;
   box-shadow: var(--shadow-sm);
-  transition: background 0.28s, border-color 0.28s, box-shadow 0.28s;
+  transition: background 0.24s ease, border-color 0.22s ease, box-shadow 0.24s ease, transform 0.22s ease;
 }
 .quantum-list {
     list-style: none;
@@ -243,8 +259,9 @@
     padding-left: 11px;
 }
 
-.intro_cards:hover{
-  background: var(--accent-dim);
+.intro_cards:hover {
+  border-color: color-mix(in srgb, var(--zero) 38%, var(--border2));
+  box-shadow: var(--shadow-md);
 }
 
 /* .card-title and .section-label (further below) were two names for the
@@ -288,16 +305,16 @@
 
 /* ─── EXPLAINER CARD (dynamic plain-language commentary) ─── */
 .explainer-card {
-  background: var(--accent-dim);
-  border-color: var(--border2);
+  background: color-mix(in srgb, var(--zero) 4.5%, var(--surface));
+  border-color: color-mix(in srgb, var(--zero) 22%, var(--border));
 }
 .explainer-card .card-title {
-  color: var(--text2);
+  color: var(--zero);
 }
 .explainer-card .bit-explainer {
-  border-left-color: var(--zero);
+  border-left: 2.5px solid var(--zero);
   color: var(--text);
-  transition: opacity 0.15s;
+  transition: opacity 0.18s ease;
 }
 
 /* ─── STEP HISTORY (item 3) ──────────────────────────── */
@@ -366,24 +383,30 @@
 
 .track {
   flex: 1;
-  height: 4px;
-  background: var(--border);
-  border-radius: 2px;
+  height: 7px;
+  background: var(--surface2);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 999px;
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  border-radius: 2px;
-  transition: width 0.36s cubic-bezier(0.4,0,0.2,1);
+  border-radius: 999px;
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.zero-fill { background: var(--zero); }
-.one-fill  { background: var(--one);  }
+.zero-fill {
+  background: linear-gradient(90deg, var(--zero), color-mix(in srgb, var(--zero) 72%, #60A5FA));
+}
+.one-fill {
+  background: linear-gradient(90deg, var(--one), color-mix(in srgb, var(--one) 78%, #F9A8D4));
+}
 
 .pct {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text2);
-  min-width: 34px;
+  min-width: 36px;
   text-align: right;
 }
 
@@ -391,11 +414,8 @@
 .preset-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 7px;
 }
-/* For a 4-button preset grid (|0⟩ |1⟩ / |+⟩ |-⟩) — the default 3-column
-   track leaves a lone 4th button stranded on its own row instead of a
-   clean 2x2. */
 .preset-grid--2col {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -405,33 +425,35 @@
   border: 1px solid var(--border);
   color: var(--text2);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.92rem;
-  padding: 9px 6px;
-  border-radius: 7px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 9px 8px;
+  border-radius: 9px;
   cursor: pointer;
-  transition: all 0.13s;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
 }
-.preset-btn:hover {
+.preset-btn:not(.mode-btn):hover {
   border-color: var(--zero);
   color: var(--zero);
   background: var(--zero-dim);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--zero) 14%, transparent);
 }
-.preset-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.preset-btn:not(.mode-btn):active { transform: translateY(0) scale(0.97); }
+.preset-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 
-/* Marks whichever preset (if any) matches the sphere's current theta/phi
-   — kept in sync from updateQubitUI()/updateQubit2UI() via
-   highlightMatchingPreset() in qubit-tab.js, so it tracks drags and the
-   Try me auto-cycle exactly like a manual preset click. */
-.preset-btn.is-active {
+.preset-btn:not(.mode-btn).is-active,
+.preset-btn:not(.mode-btn).active {
   border-color: var(--zero);
   color: var(--zero);
-  background: color-mix(in srgb, var(--zero) 14%, var(--surface2));
+  background: color-mix(in srgb, var(--zero) 13%, var(--surface));
   font-weight: 600;
 }
-.preset-btn.is-active:hover { border-color: var(--zero); color: var(--zero); }
+.preset-btn:not(.mode-btn).is-active:hover,
+.preset-btn:not(.mode-btn).active:hover { border-color: var(--zero); color: var(--zero); }
 
 /* ─── SLIDERS ────────────────────────────────────────── */
-.slider-group { display: flex; flex-direction: column; gap: 10px; }
+.slider-group { display: flex; flex-direction: column; gap: 11px; }
 
 .slider-row {
   display: flex;
@@ -450,53 +472,70 @@
 .slider-val {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
-  min-width: 34px;
+  min-width: 36px;
   text-align: right;
 }
 
 input[type="range"] {
   flex: 1;
   -webkit-appearance: none;
-  height: 3px;
+  height: 5px;
   background: var(--border2);
-  border-radius: 2px;
+  border-radius: 999px;
   outline: none;
   cursor: pointer;
+  transition: background 0.15s;
 }
+input[type="range"]:hover { background: color-mix(in srgb, var(--zero) 35%, var(--border2)); }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 13px; height: 13px;
+  width: 15px; height: 15px;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--zero);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 5px color-mix(in srgb, var(--zero) 45%, transparent);
   cursor: pointer;
-  transition: width 0.1s, height 0.1s;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
 }
-input[type="range"]::-webkit-slider-thumb:hover { width: 16px; height: 16px; }
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 5px var(--zero-dim), 0 2px 8px color-mix(in srgb, var(--zero) 45%, transparent);
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 7px var(--zero-dim);
+}
 input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ─── MUTED TEXT ─────────────────────────────────────── */
 .muted-text { color: var(--text3); font-size: 0.88rem; }
 
 /* ─── BTN SECONDARY ──────────────────────────────────── */
-/* item 4 — each button family gets its own accent + bold weight instead
-   of sharing one neutral surface/border palette (--action-secondary is
-   indigo: Clear/Reset/Copy-link/utility actions). */
 .btn-secondary {
-  background: none;
-  border: 1px solid var(--action-secondary);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--action-secondary) 65%, var(--border));
   color: var(--action-secondary);
-  padding: 8px 14px;
-  border-radius: 6px;
+  padding: 8px 15px;
+  border-radius: 9px;
   cursor: pointer;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.86rem;
-  font-weight: 700;
-  transition: all 0.13s;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
 }
-.btn-secondary:hover { background: var(--action-secondary-dim); border-color: var(--action-secondary); color: var(--action-secondary); }
-.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-secondary:disabled:hover { background: none; border-color: var(--action-secondary); color: var(--action-secondary); }
+.btn-secondary:hover {
+  background: var(--action-secondary-dim);
+  border-color: var(--action-secondary);
+  color: var(--action-secondary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--action-secondary) 18%, transparent);
+}
+.btn-secondary:active { transform: translateY(0) scale(0.97); }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary:disabled:hover { background: var(--surface); border-color: var(--action-secondary); color: var(--action-secondary); }
 
 /* ─── CONFIRM MODAL ──────────────────────────────────── */
 /* Custom replacement for the browser's native confirm() popup — see
@@ -575,31 +614,27 @@ input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-secondary.is-done:hover { border-color: var(--success); color: var(--success); }
 
 /* ─── BTN RUN ────────────────────────────────────────── */
-/* Used by every "run the simulation" action — Circuits' Run button,
-   Tunnel's Play/Pause, Beam Splitter's Fire photon, and the tour's own
-   Next/Done button. item 4 — teal --action-run accent, its own identity
-   distinct from --btn-secondary's indigo and --btn-measure's rose. */
 .btn-run {
   background: var(--action-run-dim);
   border: 1px solid var(--action-run);
   color: var(--action-run);
   padding: 9px 19px;
-  border-radius: 7px;
+  border-radius: 9px;
   cursor: pointer;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.91rem;
+  font-size: 0.89rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  transition: all 0.15s;
+  letter-spacing: 0.02em;
+  transition: filter 0.15s ease, box-shadow 0.18s ease, background 0.16s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.btn-run:hover { filter: brightness(1.12); box-shadow: 0 0 12px var(--action-run); }
+.btn-run:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--action-run) 30%, transparent);
+}
+.btn-run:active { transform: translateY(0) scale(0.97); }
 
 /* ─── SECTION LABEL ──────────────────────────────────── */
-/* The small uppercase eyebrow ("Gate Palette", "Output State", etc.)
-   used above nearly every control group across every tab — same rule as
-   .card-title above (also see .text-eyebrow, the utility-class version
-   of this same role for markup that isn't literally a section label or
-   card title). */
 .section-label {
   font-size: var(--text-xs);
   font-weight: var(--fw-semibold);
@@ -609,36 +644,26 @@ input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 /* ─── SEGMENTED MODE CONTROL ─────────────────────────── */
-/* Segmented control (Concepts/Roadmap, 1 Qubit/2 Qubits, mode
-   switches, etc.) — a single pill-shaped envelope with borderless
-   segments, rather than a row of separate outlined buttons. Each usage
-   sets its own grid-template-columns inline (defaults to one column /
-   vertical stack, as Interference's Double/Single/Which-path uses). */
 .mode-grid {
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 3px;
+  gap: 4px;
   background: var(--surface2);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 3px;
-  box-shadow: var(--shadow-sm);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-/* The active segment's highlight — a single element that slides/resizes
-   to the active button's position instead of each button drawing its
-   own background, so switching segments animates like a native
-   iOS/macOS segmented control. Positioned by initModeGridThumbs() in
-   core/dom-utils.js. */
 .mode-grid-thumb {
   position: absolute;
   top: 0;
   left: 0;
   background: var(--surface);
-  border-radius: 7px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.25s cubic-bezier(0.4,0,0.2,1), width 0.25s, height 0.25s;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), var(--shadow-sm);
+  transition: transform 0.28s cubic-bezier(0.34, 1.25, 0.64, 1), width 0.24s ease, height 0.24s ease;
   z-index: 0;
   pointer-events: none;
 }
@@ -651,17 +676,24 @@ input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
   z-index: 1;
   border: none;
   background: transparent;
-  border-radius: 7px;
-  padding: 10px 10px;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.87rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.mode-btn:hover {
+  transform: none;
+  box-shadow: none;
 }
 .mode-btn:not(.active):hover { color: var(--text); background: var(--accent-dim); }
-.mode-btn.active { font-weight: 700; }
+.mode-btn.active {
+  font-weight: 700;
+  color: var(--zero);
+  background: transparent;
+  border: none;
+}
 
-/* ─── SPACING UTILITY ────────────────────────────────── */
-/* The one inline-style pattern repeated often enough (10+ places) across
-   index.html to be worth a class instead — deliberately not a general
-   spacing-scale system (.mt-4/.mt-8/...), since nothing else recurs
-   nearly as often; most spacing in this app is still one-off and stays
-   inline on purpose. */
 .mt-14 { margin-top: 14px; }
-.mode-btn.active { color: var(--zero); }

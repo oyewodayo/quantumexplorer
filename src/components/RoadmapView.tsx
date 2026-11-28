@@ -8,9 +8,14 @@ import {
   exportProgressJSON,
   importProgressJSON,
 } from '../state/progress.ts';
-import { showBlochTooltip, hideBlochTooltip } from '../core/blochRenderer.ts';
 import {
-  ROADMAP_LESSONS, MINDMAP_TREE, MINDMAP_NODE_TITLE_KEYS, MINDMAP_LEVEL1_COLORS, type MindmapNode,
+  ROADMAP_LESSONS,
+  MINDMAP_TREE,
+  MINDMAP_NODE_TITLE_KEYS,
+  MINDMAP_NODE_CATEGORY,
+  MINDMAP_CATEGORY_COLOR,
+  type MindmapCategory,
+  type MindmapNode,
 } from '../content/roadmapContent.ts';
 import {
   LEARNING_TRACKS,
@@ -23,6 +28,35 @@ import { layoutMindmap } from '../core/mindmapLayout.ts';
 import ConfirmModal from './ConfirmModal.tsx';
 
 const TOTAL_LAB_MISSIONS = 7;
+
+const EXPANDABLE_TOP_IDS = MINDMAP_TREE.filter((n) => n.children && n.children.length > 0).map((n) => n.id);
+
+const CATEGORY_META: Array<{ id: MindmapCategory; label: string; subtitle: string; color: string }> = [
+  {
+    id: 'foundations',
+    label: 'Foundations',
+    subtitle: 'Bits, qubits, linear algebra, gates, and circuits',
+    color: MINDMAP_CATEGORY_COLOR.foundations,
+  },
+  {
+    id: 'phenomena',
+    label: 'Quantum Phenomena',
+    subtitle: 'Measurement, entanglement, tunneling, interference, and experiments',
+    color: MINDMAP_CATEGORY_COLOR.phenomena,
+  },
+  {
+    id: 'protocols',
+    label: 'Protocols, Noise & Algorithms',
+    subtitle: 'Teleportation, superdense coding, decoherence, and Grover search',
+    color: MINDMAP_CATEGORY_COLOR.protocols,
+  },
+];
+
+const TRACK_COLORS: Record<string, string> = {
+  intuitive: 'var(--mm-phenomena)',
+  math: 'var(--mm-foundations)',
+  algorithms: 'var(--mm-protocols)',
+};
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,12 +71,62 @@ function useNodeTitle() {
   };
 }
 
+function getLessonSummary(
+  node: MindmapNode,
+  t: (key: string, fallback?: string) => string,
+): string {
+  const direct = ROADMAP_LESSONS.find((l) => l.id === node.id);
+  if (direct) return firstSentence(t(`lessons.${direct.id}.body`, direct.body));
+  if (node.id === 'introduction') {
+    return t(
+      'intro.subtitle',
+      'New to quantum computing? Start here — no physics or programming background needed.',
+    );
+  }
+  if (node.id === 'mathsconcept') {
+    return t(
+      'maths.subtitle',
+      'The mathematical language behind qubits — complex numbers, vectors, matrices, state vectors, Dirac notation, and tensor products.',
+    );
+  }
+  if (node.tab) {
+    const tabLesson = ROADMAP_LESSONS.find((l) => l.tab === node.tab);
+    if (tabLesson) return firstSentence(t(`lessons.${tabLesson.id}.body`, tabLesson.body));
+  }
+  return '';
+}
+
+function flattenLeaves(children: MindmapNode[]): MindmapNode[] {
+  const out: MindmapNode[] = [];
+  for (const child of children) {
+    if (child.children && child.children.length > 0) {
+      out.push(...flattenLeaves(child.children));
+    } else {
+      out.push(child);
+    }
+  }
+  return out;
+}
+
+function isNodeCompleted(node: MindmapNode, completedLessons: string[]): boolean {
+  if (completedLessons.includes(node.id)) return true;
+  if (node.id === 'mathsconcept') {
+    const mathIds = ['maths-complex', 'maths-vectors', 'maths-matrices', 'maths-statevector', 'maths-dirac', 'maths-tensor'];
+    return mathIds.every((id) => completedLessons.includes(id));
+  }
+  return false;
+}
+
 function LearningTracksBar({
   selectedTrackId,
   onSelect,
+  viewStyle,
+  onViewStyleChange,
 }: {
   selectedTrackId: string | null;
   onSelect: (id: string | null) => void;
+  viewStyle: 'map' | 'grid';
+  onViewStyleChange: (next: 'map' | 'grid') => void;
 }) {
   const { completedLessons } = useProgress();
   const activeTrack: LearningTrack | undefined = LEARNING_TRACKS.find((tr) => tr.id === selectedTrackId);
@@ -55,73 +139,124 @@ function LearningTracksBar({
   };
 
   return (
-    <div style={{ maxWidth: 820, margin: '0 auto 14px', padding: '0 12px' }}>
-      <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className={`preset-btn${selectedTrackId === null ? ' active' : ''}`}
-          style={{ fontSize: '0.78rem', padding: '4px 11px' }}
-          onClick={() => onSelect(null)}
-        >
-          All Topics
-        </button>
-        {LEARNING_TRACKS.map((tr) => {
-          const done = tr.lessonIds.filter((id) => completedLessons.includes(id)).length;
-          return (
-            <button
-              key={tr.id}
-              type="button"
-              className={`preset-btn${selectedTrackId === tr.id ? ' active' : ''}`}
-              style={{ fontSize: '0.78rem', padding: '4px 11px' }}
-              onClick={() => onSelect(selectedTrackId === tr.id ? null : tr.id)}
-            >
-              {tr.name} · {done}/{tr.lessonIds.length}
-            </button>
-          );
-        })}
-      </div>
-      {activeTrack && (
-        <div
-          className="card"
-          style={{
-            marginTop: 10,
-            padding: '10px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--zero)', fontWeight: 600 }}>
-              {activeTrack.badge}
-            </div>
-            <div style={{ fontSize: '0.86rem', color: 'var(--text2)', marginTop: 2 }}>
-              {activeTrack.description}
-            </div>
-          </div>
+    <div className="home-tracks-wrap">
+      <div className="home-toolbar-row">
+        <div className="home-tracks-pills" role="group" aria-label="Learning tracks">
           <button
             type="button"
-            className="btn-run"
-            style={{ padding: '6px 14px', fontSize: '0.82rem', flexShrink: 0 }}
-            onClick={() => startTrack(activeTrack)}
+            className={`track-pill${selectedTrackId === null ? ' is-active' : ''}`}
+            onClick={() => onSelect(null)}
           >
-            Continue track →
+            <span>All Topics</span>
+            <span className="track-pill-count">{MINDMAP_TREE.length}</span>
           </button>
+          {LEARNING_TRACKS.map((tr) => {
+            const done = tr.lessonIds.filter((id) => completedLessons.includes(id)).length;
+            const active = selectedTrackId === tr.id;
+            return (
+              <button
+                key={tr.id}
+                type="button"
+                className={`track-pill${active ? ' is-active' : ''}`}
+                style={{ '--track-accent': TRACK_COLORS[tr.id] || 'var(--zero)' } as React.CSSProperties}
+                onClick={() => onSelect(active ? null : tr.id)}
+              >
+                <span className="track-pill-dot" aria-hidden="true" />
+                <span>{tr.name}</span>
+                <span className="track-pill-count">
+                  {done}/{tr.lessonIds.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="home-view-switch" role="group" aria-label="Concept layout view">
+          <button
+            type="button"
+            className={`home-view-btn${viewStyle === 'map' ? ' is-active' : ''}`}
+            onClick={() => onViewStyleChange('map')}
+            title="Interactive Concept Map"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.3" stroke="currentColor" strokeWidth="1.5" />
+              <circle cx="2.5" cy="4" r="1.5" fill="currentColor" />
+              <circle cx="2.5" cy="12" r="1.5" fill="currentColor" />
+              <circle cx="13.5" cy="4" r="1.5" fill="currentColor" />
+              <circle cx="13.5" cy="12" r="1.5" fill="currentColor" />
+              <path d="M4 4.8L6.2 6.8M4 11.2L6.2 9.2M12 4.8L9.8 6.8M12 11.2L9.8 9.2" stroke="currentColor" strokeWidth="1.2" />
+            </svg>
+            <span>Map</span>
+          </button>
+          <button
+            type="button"
+            className={`home-view-btn${viewStyle === 'grid' ? ' is-active' : ''}`}
+            onClick={() => onViewStyleChange('grid')}
+            title="Structured Topic Grid"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+              <rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+              <rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+              <rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
+            <span>Grid</span>
+          </button>
+        </div>
+      </div>
+
+      {activeTrack && (
+        <div
+          className="track-spotlight"
+          style={{ '--track-accent': TRACK_COLORS[activeTrack.id] || 'var(--zero)' } as React.CSSProperties}
+        >
+          <div className="track-spotlight-main">
+            <div className="track-spotlight-badge">{activeTrack.badge}</div>
+            <div className="track-spotlight-desc">{activeTrack.description}</div>
+          </div>
+          <div className="track-spotlight-actions">
+            {(() => {
+              const done = activeTrack.lessonIds.filter((id) => completedLessons.includes(id)).length;
+              const pct = Math.round((100 * done) / activeTrack.lessonIds.length);
+              return (
+                <div className="track-spotlight-progress">
+                  <div className="track-mini-bar">
+                    <div className="track-mini-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span>{done}/{activeTrack.lessonIds.length}</span>
+                </div>
+              );
+            })()}
+            <button
+              type="button"
+              className="btn-run track-spotlight-cta"
+              onClick={() => startTrack(activeTrack)}
+            >
+              {activeTrack.lessonIds.some((id) => completedLessons.includes(id))
+                ? 'Continue track →'
+                : 'Start track →'}
+            </button>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function Mindmap({ visible, highlightTabs }: { visible: boolean; highlightTabs: Set<string> | null }) {
+function Mindmap({
+  visible,
+  highlightTabs,
+}: {
+  visible: boolean;
+  highlightTabs: Set<string> | null;
+}) {
   const { t } = useI18n();
   const { completedLessons } = useProgress();
   const nodeTitle = useNodeTitle();
   const ref = useRef<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const [size, setSize] = useState({ w: 900, h: 420 });
+  const [hovered, setHovered] = useState<{ node: MindmapNode; rootId: string; color: string } | null>(null);
+  const [size, setSize] = useState({ w: 1080, h: 460 });
   const reduceMotion = useMemo(prefersReducedMotion, []);
 
   const layout = useMemo(() => layoutMindmap({ ...size, expanded }), [size, expanded]);
@@ -134,15 +269,21 @@ function Mindmap({ visible, highlightTabs }: { visible: boolean; highlightTabs: 
       el.style.maxHeight = '';
       const rect = el.getBoundingClientRect();
       setSize((prev) => {
-        const next = { w: rect.width || 900, h: rect.height || 420 };
+        const next = { w: rect.width || 1080, h: Math.max(440, rect.height || 460) };
         return prev.w === next.w && prev.h === next.h ? prev : next;
       });
     };
     measure();
     let timer: ReturnType<typeof setTimeout>;
-    const onResize = () => { clearTimeout(timer); timer = setTimeout(measure, 150); };
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = setTimeout(measure, 140);
+    };
     window.addEventListener('resize', onResize);
-    return () => { clearTimeout(timer); window.removeEventListener('resize', onResize); };
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
+    };
   }, [visible, expanded]);
 
   useLayoutEffect(() => {
@@ -154,110 +295,279 @@ function Mindmap({ visible, highlightTabs }: { visible: boolean; highlightTabs: 
     }
   }, [layout, size.h, visible]);
 
-  const toggle = (id: string) => setExpanded((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
-  const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement | null;
-    const hit = target?.closest<HTMLElement>('[data-tooltip]');
-    if (hit && hit.dataset.tooltip) showBlochTooltip(hit.dataset.tooltip, e.clientX, e.clientY);
-    else hideBlochTooltip();
+  const anyExpanded = expanded.size > 0;
+  const toggleAllExpanded = () => {
+    if (anyExpanded) setExpanded(new Set());
+    else setExpanded(new Set(EXPANDABLE_TOP_IDS));
   };
 
-  const centerTip = t('roadmap.centerTooltip', '{count} core quantum computing concepts, from a single qubit to entanglement and wave interference — click any topic to explore it.')
-    .replace('{count}', String(ROADMAP_LESSONS.length));
+  const hoveredSummary = hovered ? getLessonSummary(hovered.node, t) : '';
+  const hoveredDone = hovered ? isNodeCompleted(hovered.node, completedLessons) : false;
 
   return (
-    <div className="roadmap-mindmap" id="roadmap-mindmap" ref={ref} onMouseMove={onMouseMove} onMouseLeave={hideBlochTooltip}>
-      <svg>
-        {layout.branches.map((b) => (
-          <g key={b.key}>
-            <path d={b.d} fill={b.color} opacity="0.92" />
-            {!reduceMotion && (
-              <>
-                <path id={`mindmap-branch-path-${b.key}`} d={b.center} fill="none" stroke="none" />
-                {[0, 0.5].map((phase) => {
-                  const dur = Math.max(1.2, b.dist / 120);
-                  return (
-                    <circle key={phase} r="2.6" fill={b.color} style={{ filter: `drop-shadow(0 0 3px ${b.color})` }}>
-                      <animateMotion dur={`${dur.toFixed(2)}s`} begin={`${(-phase * dur).toFixed(2)}s`} repeatCount="indefinite">
-                        <mpath href={`#mindmap-branch-path-${b.key}`} />
-                      </animateMotion>
-                    </circle>
-                  );
-                })}
-              </>
-            )}
-          </g>
-        ))}
-      </svg>
-      <div className="mindmap-center" data-tooltip={centerTip} style={{ left: layout.cx, top: layout.cy }}>
-        {t('mindmap.quantumWorld', 'Quantum World')}
+    <div className="mindmap-stage">
+      <div className="mindmap-stage-bar">
+        <span className="mindmap-stage-hint">
+          {highlightTabs
+            ? `Showing ${highlightTabs.size} topics in selected track`
+            : '16 interactive simulations · click any topic to launch'}
+        </span>
+        <button
+          type="button"
+          className="mindmap-expand-all-btn"
+          onClick={toggleAllExpanded}
+        >
+          {anyExpanded ? 'Collapse subtopics' : 'Expand subtopics'}
+        </button>
       </div>
-      {layout.nodes.map(({ node, x, y, depth, color }) => {
-        const lesson = node.tab ? ROADMAP_LESSONS.find((l) => l.id === node.id) : null;
-        const done = lesson ? completedLessons.includes(lesson.id) : false;
-        const dimmed = highlightTabs !== null && node.tab ? !highlightTabs.has(node.tab) : false;
-        const title = nodeTitle(node);
-        const label = node.number ? `${node.number}. ${title}` : title;
-        const tip = lesson
-          ? `${label}${done ? ` — ${t('roadmap.read', 'read')}` : ''}: ${firstSentence(t(`lessons.${lesson.id}.body`, lesson.body))}`
-          : label;
-        const cls = ['mindmap-node'];
-        if (depth > 0) cls.push('mindmap-node--sub');
-        if (done) cls.push('is-done');
-        if (!node.tab) cls.push('mindmap-node--static');
-        return (
-          <button
-            key={node.id}
-            className={cls.join(' ')}
-            data-tooltip={tip}
-            style={{
-              left: x,
-              top: y,
-              opacity: dimmed ? 0.36 : 1,
-              '--branch-color': color,
-            } as React.CSSProperties}
-            onClick={() => node.tab && goToNode(node.id)}
-          >
-            {label}
-            {done && <> <span className="mindmap-done-mark">✓</span></>}
-            {node.children && (
-              <span
-                className="mindmap-toggle"
-                onClick={(e) => { e.stopPropagation(); toggle(node.id); }}
-              >
-                {expanded.has(node.id) ? '−' : '+'}
-              </span>
-            )}
-          </button>
-        );
-      })}
+
+      <div
+        className="roadmap-mindmap"
+        id="roadmap-mindmap"
+        ref={ref}
+        onMouseLeave={() => setHovered(null)}
+      >
+        <svg aria-hidden="true">
+          <g className="mindmap-hub-orbit" transform={`translate(${layout.cx}, ${layout.cy})`}>
+            <ellipse rx="116" ry="44" fill="none" stroke="var(--mm-protocols)" strokeWidth="1" strokeDasharray="3 5" opacity="0.48" />
+            <ellipse rx="132" ry="56" fill="none" stroke="var(--zero)" strokeWidth="1" opacity="0.18" />
+          </g>
+
+          {layout.branches.map((b) => {
+            const trackDimmed = highlightTabs !== null && b.tab ? !highlightTabs.has(b.tab) : false;
+            const hoverActive = hovered !== null && hovered.rootId === b.rootId;
+            const hoverDimmed = hovered !== null && hovered.rootId !== b.rootId;
+            const opacity = trackDimmed ? 0.14 : hoverActive ? 0.98 : hoverDimmed ? 0.26 : 0.68;
+            const showPulse = !reduceMotion && !trackDimmed && (!hovered || hoverActive);
+
+            return (
+              <g key={b.key} style={{ transition: 'opacity 0.18s ease', opacity }}>
+                <path d={b.d} fill={b.color} />
+                {showPulse && (
+                  <>
+                    <path id={`mindmap-branch-path-${b.key}`} d={b.center} fill="none" stroke="none" />
+                    {[0, 0.52].map((phase) => {
+                      const dur = Math.max(1.8, b.dist / 95);
+                      return (
+                        <circle
+                          key={phase}
+                          r={hoverActive ? '3.1' : '2.2'}
+                          fill={b.color}
+                          style={{ filter: `drop-shadow(0 0 4px ${b.color})` }}
+                        >
+                          <animateMotion
+                            dur={`${dur.toFixed(2)}s`}
+                            begin={`${(-phase * dur).toFixed(2)}s`}
+                            repeatCount="indefinite"
+                          >
+                            <mpath href={`#mindmap-branch-path-${b.key}`} />
+                          </animateMotion>
+                        </circle>
+                      );
+                    })}
+                  </>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+
+        <div
+          className="mindmap-center"
+          style={{ left: layout.cx, top: layout.cy }}
+        >
+          <span className="mindmap-center-title">
+            {t('mindmap.quantumWorld', 'Quantum World')}
+          </span>
+          <span className="mindmap-center-meta">
+            {completedLessons.length}/{ROADMAP_LESSONS.length} lessons
+          </span>
+        </div>
+
+        {layout.nodes.map(({ node, rootId, x, y, depth, color }) => {
+          const done = isNodeCompleted(node, completedLessons);
+          const trackDimmed = highlightTabs !== null && node.tab ? !highlightTabs.has(node.tab) : false;
+          const isHoveredBranch = hovered?.rootId === rootId;
+          const hoverDimmed = hovered !== null && !isHoveredBranch;
+          const title = nodeTitle(node);
+          const isOpen = expanded.has(node.id);
+
+          const cls = ['mindmap-node'];
+          if (depth > 0) cls.push('mindmap-node--sub');
+          if (done) cls.push('is-done');
+          if (!node.tab) cls.push('mindmap-node--static');
+          if (isHoveredBranch && hovered?.node.id === node.id) cls.push('is-hovered');
+
+          const opacity = trackDimmed ? 0.28 : hoverDimmed ? 0.55 : 1;
+
+          return (
+            <button
+              key={node.id}
+              type="button"
+              className={cls.join(' ')}
+              style={{
+                left: x,
+                top: y,
+                opacity,
+                '--branch-color': color,
+              } as React.CSSProperties}
+              onMouseEnter={() => setHovered({ node, rootId, color })}
+              onFocus={() => setHovered({ node, rootId, color })}
+              onClick={() => node.tab && goToNode(node.id)}
+            >
+              {node.number !== undefined && (
+                <span className="mindmap-num">{String(node.number).padStart(2, '0')}</span>
+              )}
+              <span className="mindmap-label">{title}</span>
+              {done && <span className="mindmap-done-mark" aria-label="Completed">✓</span>}
+              {node.children && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={isOpen ? `Collapse ${title} subtopics` : `Expand ${title} subtopics`}
+                  aria-expanded={isOpen}
+                  className={`mindmap-toggle${isOpen ? ' is-open' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggle(node.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggle(node.id);
+                    }
+                  }}
+                >
+                  {isOpen ? '−' : '+'}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mindmap-stage-footer" aria-live="polite">
+        {hovered ? (
+          <div className="mindmap-preview">
+            <span className="mindmap-preview-dot" style={{ background: hovered.color }} />
+            <div className="mindmap-preview-copy">
+              <div className="mindmap-preview-head">
+                <strong className="mindmap-preview-title">
+                  {hovered.node.number ? `${hovered.node.number}. ` : ''}
+                  {nodeTitle(hovered.node)}
+                </strong>
+                {hoveredDone && <span className="mindmap-preview-badge">Completed ✓</span>}
+              </div>
+              {hoveredSummary && <p className="mindmap-preview-desc">{hoveredSummary}</p>}
+            </div>
+            <span className="mindmap-preview-action">Open lab →</span>
+          </div>
+        ) : (
+          <div className="mindmap-legend">
+            <div className="mindmap-legend-items">
+              {CATEGORY_META.map((cat) => (
+                <span key={cat.id} className="mindmap-legend-item">
+                  <span className="mindmap-legend-dot" style={{ background: cat.color }} />
+                  {cat.label}
+                </span>
+              ))}
+            </div>
+            <span className="mindmap-legend-tip">
+              Hover a topic to preview · click <strong>+</strong> to explore subtopics
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function MindmapFallback() {
+function TopicGrid({
+  highlightTabs,
+  fallbackOnly = false,
+}: {
+  highlightTabs: Set<string> | null;
+  fallbackOnly?: boolean;
+}) {
   const { t } = useI18n();
   const { completedLessons } = useProgress();
   const nodeTitle = useNodeTitle();
-  const navigable = MINDMAP_TREE.filter((n) => n.tab).sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+
   return (
-    <div className="roadmap-mindmap-fallback" id="roadmap-mindmap-fallback">
-      {navigable.map((node) => {
-        const done = completedLessons.includes(node.id);
+    <div
+      className={fallbackOnly ? 'roadmap-mindmap-fallback' : 'home-topic-grid-wrap'}
+      id={fallbackOnly ? 'roadmap-mindmap-fallback' : undefined}
+    >
+      {CATEGORY_META.map((cat) => {
+        const nodes = MINDMAP_TREE.filter((n) => MINDMAP_NODE_CATEGORY[n.id] === cat.id);
         return (
-          <button
-            key={node.id}
-            className={`mindmap-fallback-item${done ? ' is-done' : ''}`}
-            style={{ '--branch-color': MINDMAP_LEVEL1_COLORS[node.id] } as React.CSSProperties}
-            onClick={() => goToNode(node.id)}
-          >
-            {node.number}. {nodeTitle(node)}{done ? ` — ${t('roadmap.read', 'read')}` : ''}
-          </button>
+          <div key={cat.id} className="topic-phase-section">
+            <div className="topic-phase-header">
+              <span className="topic-phase-dot" style={{ background: cat.color }} />
+              <h2 className="topic-phase-title">{cat.label}</h2>
+              <span className="topic-phase-sub">{cat.subtitle}</span>
+            </div>
+            <div className="topic-cards-grid">
+              {nodes.map((node) => {
+                const done = isNodeCompleted(node, completedLessons);
+                const dimmed = highlightTabs !== null && node.tab ? !highlightTabs.has(node.tab) : false;
+                const title = nodeTitle(node);
+                const summary = getLessonSummary(node, t);
+                const subtopics = node.children ? flattenLeaves(node.children) : [];
+
+                return (
+                  <div
+                    key={node.id}
+                    className={`topic-card${done ? ' is-done' : ''}${dimmed ? ' is-dimmed' : ''}`}
+                    style={{ '--branch-color': cat.color } as React.CSSProperties}
+                  >
+                    <button
+                      type="button"
+                      className="topic-card-main"
+                      onClick={() => node.tab && goToNode(node.id)}
+                    >
+                      <div className="topic-card-top">
+                        <span className="topic-card-num">
+                          {node.number !== undefined ? String(node.number).padStart(2, '0') : '··'}
+                        </span>
+                        <span className="topic-card-title">{title}</span>
+                        {done ? (
+                          <span className="topic-card-status is-done">✓</span>
+                        ) : (
+                          <span className="topic-card-arrow" aria-hidden="true">→</span>
+                        )}
+                      </div>
+                      {summary && <p className="topic-card-desc">{summary}</p>}
+                    </button>
+
+                    {subtopics.length > 0 && (
+                      <div className="topic-card-chips">
+                        {subtopics.map((child) => (
+                          <button
+                            key={child.id}
+                            type="button"
+                            className="topic-sub-chip"
+                            onClick={() => goToNode(child.id)}
+                          >
+                            {nodeTitle(child)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         );
       })}
     </div>
@@ -277,7 +587,7 @@ function ProgressPanel() {
 
   const totalQuestions = useMemo(
     () => getTotalQuizQuestionCount(ROADMAP_LESSONS.map((l) => l.id)),
-    []
+    [],
   );
 
   let answeredTotal = 0;
@@ -298,7 +608,9 @@ function ProgressPanel() {
     if (hasMiss) missedLessons.push({ lessonId: lesson.id, title: lesson.title, tab: lesson.tab });
   });
 
-  const missionPct = Math.round((100 * Math.min(completedMissions.length, TOTAL_LAB_MISSIONS)) / TOTAL_LAB_MISSIONS);
+  const missionCount = Math.min(completedMissions.length, TOTAL_LAB_MISSIONS);
+  const missionPct = Math.round((100 * missionCount) / TOTAL_LAB_MISSIONS);
+  const quizPct = answeredTotal > 0 ? Math.round((100 * correctTotal) / answeredTotal) : 0;
 
   function handleExport() {
     const blob = new Blob([exportProgressJSON()], { type: 'application/json' });
@@ -324,82 +636,119 @@ function ProgressPanel() {
 
   return (
     <div id="roadmap-progress-panel" className="roadmap-panel">
-      <div className="card">
-        <div className="card-title">{t('roadmap.lessonsCompleted', 'Lessons Completed')}</div>
-        <div className="progress-row">
-          <div className="track">
-            <div className={`fill${doneLessons === 0 ? ' zero-fill' : ''}`} id="roadmap-progress-fill" style={{ width: `${pct}%` }} />
+      <div className="progress-kpi-grid">
+        <div className="card progress-kpi-card">
+          <div className="card-title">{t('roadmap.lessonsCompleted', 'Lessons Completed')}</div>
+          <div className="progress-kpi-value" id="roadmap-progress-pct">
+            {doneLessons}
+            <span className="progress-kpi-denom">/{totalLessons}</span>
           </div>
-          <span className="pct" id="roadmap-progress-pct">{doneLessons}/{totalLessons}</span>
+          <div className="progress-row">
+            <div className="track">
+              <div
+                className={`fill${doneLessons === 0 ? ' zero-fill' : ''}`}
+                id="roadmap-progress-fill"
+                style={{ width: `${pct}%`, background: 'var(--zero)' }}
+              />
+            </div>
+            <span className="pct">{pct}%</span>
+          </div>
+        </div>
+
+        <div className="card progress-kpi-card">
+          <div className="card-title">Hands-On Lab Missions</div>
+          <div className="progress-kpi-value">
+            {missionCount}
+            <span className="progress-kpi-denom">/{TOTAL_LAB_MISSIONS}</span>
+          </div>
+          <div className="progress-row">
+            <div className="track">
+              <div
+                className="fill"
+                style={{ width: `${missionPct}%`, background: 'var(--mm-phenomena)' }}
+              />
+            </div>
+            <span className="pct">{missionPct}%</span>
+          </div>
+        </div>
+
+        <div className="card progress-kpi-card">
+          <div className="card-title">{t('roadmap.quickCheckScore', 'Quiz Mastery')}</div>
+          <div className="progress-kpi-value">
+            {answeredTotal === 0 ? '—' : `${correctTotal}`}
+            {answeredTotal > 0 && <span className="progress-kpi-denom">/{answeredTotal}</span>}
+          </div>
+          <p className="progress-kpi-sub" id="roadmap-quiz-score-text">
+            {answeredTotal === 0
+              ? `${totalQuestions} questions across all concepts`
+              : `${quizPct}% accuracy · ${totalQuestions} total questions`}
+          </p>
         </div>
       </div>
 
-      <div className="card" style={{ marginTop: 12 }}>
-        <div className="card-title">Hands-On Lab Missions</div>
-        <div className="progress-row">
-          <div className="track">
-            <div className={`fill${completedMissions.length === 0 ? ' zero-fill' : ''}`} style={{ width: `${missionPct}%` }} />
+      {missedLessons.length > 0 && (
+        <div className="card" style={{ marginTop: 14 }}>
+          <div className="card-title">Questions to Review</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {missedLessons.map((m) => (
+              <button
+                key={m.lessonId}
+                type="button"
+                className="track-pill"
+                onClick={() => {
+                  setAppMode('sim');
+                  switchToTab(m.tab);
+                }}
+              >
+                Review {m.title} →
+              </button>
+            ))}
           </div>
-          <span className="pct">{completedMissions.length}/{TOTAL_LAB_MISSIONS}</span>
         </div>
-        <p className="bit-explainer" style={{ marginTop: 6 }}>
-          Solve live challenges inside the Bits &amp; Qubits, Gates, and Circuits simulators to earn mastery.
-        </p>
-      </div>
+      )}
 
-      <div className="card" style={{ marginTop: 12 }}>
-        <div className="card-title">{t('roadmap.quickCheckScore', 'Quiz Mastery')}</div>
-        <p className="bit-explainer" id="roadmap-quiz-score-text">
-          {answeredTotal === 0
-            ? t('roadmap.notAttempted', 'Not attempted yet.')
-            : `${correctTotal} / ${answeredTotal} answered correctly (${totalQuestions} questions across all concepts).`}
-        </p>
-        {missedLessons.length > 0 && (
-          <div style={{ marginTop: 10 }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>
-              Questions to review:
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {missedLessons.map((m) => (
-                <button
-                  key={m.lessonId}
-                  type="button"
-                  className="preset-btn"
-                  style={{ fontSize: '0.78rem', padding: '4px 10px' }}
-                  onClick={() => {
-                    setAppMode('sim');
-                    switchToTab(m.tab);
-                  }}
-                >
-                  Review {m.title} →
-                </button>
-              ))}
-            </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="progress-checklist-header">
+          <div className="card-title" style={{ marginBottom: 0 }}>
+            {t('roadmap.lessonChecklist', 'Lesson Checklist')}
           </div>
-        )}
-      </div>
-
-      <div className="card" style={{ marginTop: 12 }}>
-        <div className="card-title">{t('roadmap.lessonChecklist', 'Lesson Checklist')}</div>
+          <span className="progress-checklist-hint">Click any lesson to open its simulator</span>
+        </div>
         <div className="roadmap-lesson-checklist" id="roadmap-checklist">
           {ROADMAP_LESSONS.map((l) => {
+            const done = completedLessons.includes(l.id);
             const qs = getQuestionsForLesson(l.id);
             const ans = quizHistory[l.id] ?? {};
             const mastered = qs.length > 0 && qs.every((q, i) => ans[i] === q.correct);
             return (
-              <label className="roadmap-checklist-row" key={l.id}>
-                <input type="checkbox" disabled checked={completedLessons.includes(l.id)} readOnly />
-                <span dangerouslySetInnerHTML={{ __html: t(`lessons.${l.id}.title`, l.title) }} />
-                {mastered && (
-                  <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: '#059669', fontWeight: 600 }}>
-                    Mastered
-                  </span>
+              <button
+                type="button"
+                className={`roadmap-checklist-row${done ? ' is-done' : ''}`}
+                key={l.id}
+                onClick={() => {
+                  setAppMode('sim');
+                  switchToTab(l.tab);
+                }}
+              >
+                <span className={`checklist-check${done ? ' is-done' : ''}`} aria-hidden="true">
+                  {done ? '✓' : ''}
+                </span>
+                <span
+                  className="checklist-title"
+                  dangerouslySetInnerHTML={{ __html: t(`lessons.${l.id}.title`, l.title) }}
+                />
+                {mastered ? (
+                  <span className="checklist-badge is-mastered">Mastered</span>
+                ) : done ? (
+                  <span className="checklist-badge is-read">Read</span>
+                ) : (
+                  <span className="checklist-go" aria-hidden="true">→</span>
                 )}
-              </label>
+              </button>
             );
           })}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="progress-actions-row">
           <button type="button" className="btn-secondary" onClick={handleExport}>
             Export progress (JSON)
           </button>
@@ -418,7 +767,7 @@ function ProgressPanel() {
           </button>
         </div>
         {importMsg && (
-          <p className="bit-explainer" style={{ marginTop: 8 }}>
+          <p className="bit-explainer" style={{ marginTop: 10 }}>
             {importMsg}
           </p>
         )}
@@ -427,10 +776,16 @@ function ProgressPanel() {
       {confirming && (
         <ConfirmModal
           title={t('roadmap.resetConfirmTitle', 'Reset all progress?')}
-          message={t('roadmap.resetConfirmMessage', 'This clears every lesson\'s "read" status, quiz answers, and lab missions. This can\'t be undone.')}
+          message={t(
+            'roadmap.resetConfirmMessage',
+            'This clears every lesson\'s "read" status, quiz answers, and lab missions. This can\'t be undone.',
+          )}
           confirmLabel={t('roadmap.resetProgress', 'Reset progress')}
           danger
-          onConfirm={() => { resetProgress(); setConfirming(false); }}
+          onConfirm={() => {
+            resetProgress();
+            setConfirming(false);
+          }}
           onCancel={() => setConfirming(false)}
         />
       )}
@@ -441,7 +796,9 @@ function ProgressPanel() {
 export default function RoadmapView() {
   const { t } = useI18n();
   const nav = useNav();
+  const { completedLessons } = useProgress();
   const [subMode, setSubMode] = useState<'map' | 'progress'>('map');
+  const [viewStyle, setViewStyle] = useState<'map' | 'grid'>('map');
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const active = nav.mode === 'roadmap';
 
@@ -450,30 +807,101 @@ export default function RoadmapView() {
     return tr ? new Set(tr.tabs) : null;
   }, [selectedTrackId]);
 
+  const nextLesson = useMemo(
+    () => ROADMAP_LESSONS.find((l) => !completedLessons.includes(l.id)) ?? null,
+    [completedLessons],
+  );
+
+  const handlePrimaryCta = () => {
+    if (completedLessons.length === 0) {
+      goToNode('introduction');
+    } else if (nextLesson) {
+      setAppMode('sim');
+      switchToTab(nextLesson.tab);
+    } else {
+      goToNode('circuit');
+    }
+  };
+
+  const primaryCtaLabel =
+    completedLessons.length === 0
+      ? 'Start with Introduction →'
+      : nextLesson
+        ? `Continue: ${t(`lessons.${nextLesson.id}.title`, nextLesson.title)} →`
+        : 'Open Circuit Lab →';
+
   return (
     <section id="roadmap-view" className={active ? 'active' : ''}>
       <div className={`roadmap-hero${subMode === 'map' ? ' roadmap-hero--full' : ''}`} id="roadmap-hero">
-        <div className="compare-header">
-          <h1 className="compare-title">{t('roadmap.title', 'Quantum Concepts')}</h1>
-          <p className="compare-subtitle">{t('roadmap.subtitle', 'Click any concept to open its simulation')}</p>
+        <div className="home-header">
+          <div className="home-header-copy">
+            <div className="home-eyebrow">
+              <span className="home-eyebrow-dot" aria-hidden="true" />
+              <span>Interactive Quantum Lab · {completedLessons.length}/{ROADMAP_LESSONS.length} lessons</span>
+            </div>
+            <h1 className="home-title">{t('roadmap.title', 'Quantum Concepts')}</h1>
+            <p className="home-subtitle">
+              {t('roadmap.subtitle', 'Click any concept to open its simulation')}
+            </p>
+          </div>
+
+          <div className="home-header-actions">
+            <button type="button" className="home-primary-cta" onClick={handlePrimaryCta}>
+              {primaryCtaLabel}
+            </button>
+          </div>
         </div>
-        <div className="mode-grid roadmap-mode-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', maxWidth: 480, margin: '0 auto 16px' }}>
-          <button className={`preset-btn mode-btn${subMode === 'map' ? ' active' : ''}`} onClick={() => setSubMode('map')}>
-            {t('roadmap.conceptMap', 'Concept Map')}
-          </button>
-          <button className="preset-btn mode-btn" onClick={() => { setAppMode('sim'); switchToTab('important-concepts'); }}>
-            {t('nav.importantConcepts', 'Important Concepts')}
-          </button>
-          <button className={`preset-btn mode-btn${subMode === 'progress' ? ' active' : ''}`} onClick={() => setSubMode('progress')}>
-            {t('roadmap.myProgress', 'My Progress')}
-          </button>
+
+        <div className="home-nav-row">
+          <div className="mode-grid roadmap-mode-grid">
+            <button
+              type="button"
+              className={`preset-btn mode-btn${subMode === 'map' ? ' active' : ''}`}
+              onClick={() => setSubMode('map')}
+            >
+              {t('roadmap.conceptMap', 'Concept Map')}
+            </button>
+            <button
+              type="button"
+              className="preset-btn mode-btn"
+              onClick={() => {
+                setAppMode('sim');
+                switchToTab('important-concepts');
+              }}
+            >
+              {t('nav.importantConcepts', 'Important Concepts')}
+            </button>
+            <button
+              type="button"
+              className={`preset-btn mode-btn${subMode === 'progress' ? ' active' : ''}`}
+              onClick={() => setSubMode('progress')}
+            >
+              {t('roadmap.myProgress', 'My Progress')}
+            </button>
+          </div>
         </div>
+
         {subMode === 'map' && (
-          <LearningTracksBar selectedTrackId={selectedTrackId} onSelect={setSelectedTrackId} />
+          <LearningTracksBar
+            selectedTrackId={selectedTrackId}
+            onSelect={setSelectedTrackId}
+            viewStyle={viewStyle}
+            onViewStyleChange={setViewStyle}
+          />
         )}
-        {subMode === 'map' && <Mindmap visible={active} highlightTabs={highlightTabs} />}
-        {subMode === 'map' && <MindmapFallback />}
+
+        {subMode === 'map' && viewStyle === 'map' && (
+          <>
+            <Mindmap visible={active} highlightTabs={highlightTabs} />
+            <TopicGrid highlightTabs={highlightTabs} fallbackOnly />
+          </>
+        )}
+
+        {subMode === 'map' && viewStyle === 'grid' && (
+          <TopicGrid highlightTabs={highlightTabs} />
+        )}
       </div>
+
       {subMode === 'progress' && <ProgressPanel />}
     </section>
   );

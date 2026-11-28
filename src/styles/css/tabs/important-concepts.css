@@ -31,8 +31,8 @@
 }
 .concept-search-input {
   width: 100%;
-  padding: 11px 40px;
-  border-radius: 10px;
+  padding: 11px 42px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -45,7 +45,7 @@
 .concept-search-input:focus {
   outline: none;
   border-color: var(--zero);
-  box-shadow: 0 0 0 3px var(--zero-dim);
+  box-shadow: 0 0 0 4px var(--zero-dim), var(--shadow-sm);
 }
 /* The browser's own native clear-x (WebKit's search-cancel-button, Edge's
    clear-button) is styled inconsistently across browsers and sits under
@@ -89,7 +89,9 @@
   position: fixed;
   inset: 0;
   z-index: 400;
-  background: rgba(0,0,0,0.6);
+  background: rgba(0, 0, 0, 0.54);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;

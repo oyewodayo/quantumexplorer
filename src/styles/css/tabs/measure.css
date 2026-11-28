@@ -47,20 +47,25 @@
    button family rather than sharing .btn-run's/.btn-secondary's colors. */
 .btn-measure {
   background: var(--action-measure-dim);
-  border: 1px solid var(--action-measure);
+  border: 1.5px solid var(--action-measure);
   color: var(--action-measure);
-  padding: 12px 20px;
-  border-radius: 10px;
+  padding: 12px 22px;
+  border-radius: 12px;
   cursor: pointer;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.9rem;
   font-weight: 700;
-  letter-spacing: 0.13em;
-  transition: all 0.16s;
+  letter-spacing: 0.12em;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--action-measure) 16%, transparent);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.16s ease, box-shadow 0.18s ease, background 0.16s ease;
   white-space: nowrap;
 }
-.btn-measure:hover { filter: brightness(1.1); box-shadow: 0 0 18px var(--action-measure); }
-.btn-measure:active { transform: scale(0.98); }
+.btn-measure:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--action-measure) 36%, transparent);
+}
+.btn-measure:active { transform: translateY(0) scale(0.96); }
 .btn-measure.pulsing { animation: gate-btn-pulse 0.42s ease-out; }
 
 .measure-result {

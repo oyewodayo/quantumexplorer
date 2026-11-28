@@ -1,7 +1,9 @@
 import { useI18n } from '../hooks/useI18n.ts';
 import { useNav } from '../hooks/useNav.ts';
+import { useProgress } from '../hooks/useProgress.ts';
 import { setNav, switchToTab, applySub } from '../state/nav.ts';
 import { tabToPath } from '../state/routes.ts';
+import { ROADMAP_LESSONS } from '../content/roadmapContent.ts';
 import { SIDEBAR_ITEMS, type SidebarItem, type TabSubMode } from './sidebarItems.ts';
 
 const subIsActive = (mode: TabSubMode, current: TabSubMode = {}) => {
@@ -9,9 +11,16 @@ const subIsActive = (mode: TabSubMode, current: TabSubMode = {}) => {
   return keys.length > 0 && keys.every((k) => mode[k] === current[k]);
 };
 
+function isTabCompleted(tab: string, completedLessons: string[]): boolean {
+  const lessons = ROADMAP_LESSONS.filter((l) => l.tab === tab);
+  if (lessons.length === 0) return false;
+  return lessons.every((l) => completedLessons.includes(l.id));
+}
+
 export default function Sidebar() {
   const { t } = useI18n();
   const nav = useNav();
+  const { completedLessons } = useProgress();
 
   const openTab = (item: SidebarItem, e: React.MouseEvent<HTMLAnchorElement>) => {
     // Allow Ctrl/Cmd/Shift-click or middle-click to open route in a new tab natively
@@ -21,30 +30,35 @@ export default function Sidebar() {
     if (item.subs) setNav({ openGroup: item.tab });
   };
 
-  const tabLink = (item: SidebarItem, chevron: boolean) => (
-    <a
-      href={tabToPath(item.tab)}
-      className={`tab${nav.tab === item.tab ? ' active' : ''}`}
-      data-tab={item.tab}
-      style={{ textDecoration: 'none' }}
-      onClick={(e) => openTab(item, e)}
-    >
-      <span className="tab-badge">{item.badge}</span>
-      <span className="tab-label">{t(item.key, item.label)}</span>
-      {chevron && (
-        <span
-          className="tab-chevron"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setNav({ openGroup: nav.openGroup === item.tab ? null : item.tab });
-          }}
-        >
-          ▸
-        </span>
-      )}
-    </a>
-  );
+  const tabLink = (item: SidebarItem, chevron: boolean) => {
+    const done = isTabCompleted(item.tab, completedLessons);
+    const active = nav.tab === item.tab;
+    return (
+      <a
+        href={tabToPath(item.tab)}
+        className={`tab${active ? ' active' : ''}${done ? ' is-done' : ''}`}
+        data-tab={item.tab}
+        style={{ textDecoration: 'none' }}
+        onClick={(e) => openTab(item, e)}
+      >
+        <span className="tab-badge">{item.badge}</span>
+        <span className="tab-label">{t(item.key, item.label)}</span>
+        {done && !chevron && <span className="tab-done-dot" aria-label="Completed" />}
+        {chevron && (
+          <span
+            className="tab-chevron"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setNav({ openGroup: nav.openGroup === item.tab ? null : item.tab });
+            }}
+          >
+            ▸
+          </span>
+        )}
+      </a>
+    );
+  };
 
   return (
     <aside id="tab-sidebar" style={{ display: nav.mode === 'sim' ? undefined : 'none' }} aria-label="Simulation navigation">
@@ -53,17 +67,20 @@ export default function Sidebar() {
         return (
           <div key={item.tab} className={`tab-group${nav.openGroup === item.tab ? ' open' : ''}`}>
             {tabLink(item, true)}
-            <div className="tab-subnav">
-              {item.subs.map((sub) => (
-                <button
-                  key={sub.key}
-                  className={`tab-sub${subIsActive(sub.mode, nav.sub[item.tab]) ? ' active' : ''}`}
-                  data-tab={item.tab}
-                  onClick={() => { switchToTab(item.tab); applySub(sub.mode); }}
-                >
-                  {t(sub.key, sub.label)}
-                </button>
-              ))}
+            <div className="tab-subnav-wrap">
+              <div className="tab-subnav">
+                {item.subs.map((sub) => (
+                  <button
+                    key={sub.key}
+                    type="button"
+                    className={`tab-sub${subIsActive(sub.mode, nav.sub[item.tab]) ? ' active' : ''}`}
+                    data-tab={item.tab}
+                    onClick={() => { switchToTab(item.tab); applySub(sub.mode); }}
+                  >
+                    {t(sub.key, sub.label)}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         );

@@ -1,17 +1,16 @@
-/* Home page: the Roadmap view wrapper, the "My Progress" checklist/quiz-
-   score readout, and the mind-map itself (plus its narrow-screen
-   fallback list). Depends on: base.css, components.css (.preset-btn,
-   used inside .roadmap-quiz-options). */
+/* Home page: the Roadmap view wrapper, hero strip, learning tracks bar,
+   interactive Concept Map stage, structured Topic Grid, and My Progress
+   dashboard. Depends on: base.css, components.css. */
 
 /* ─── ROADMAP VIEW ───────────────────────────────────── */
 /* Deliberately its own selector, never .tab-content — switchToTab()
-   (js/app.js) sweeps every .tab-content on every simulation tab switch,
-   and this view must never be caught by that sweep. */
+   sweeps every .tab-content on simulation tab switch, and this view
+   must never be caught by that sweep. */
 #roadmap-view {
   display: none;
-  padding: calc(var(--header-h) + 28px) 24px 40px;
+  padding: calc(var(--header-h) + 16px) 24px 36px;
   min-height: 100vh;
-  max-width: 1080px;
+  max-width: 1220px;
   margin: 0 auto;
 }
 #roadmap-view.active { display: block; animation: tab-fade-in 0.22s ease; }
@@ -19,28 +18,877 @@
   #roadmap-view.active { animation: none; }
 }
 
-.roadmap-panel { display: block; }
-
-.roadmap-lesson-checklist {
+.roadmap-hero {
   display: flex;
   flex-direction: column;
+}
+.roadmap-hero.roadmap-hero--full {
+  min-height: calc(100vh - var(--header-h) - 16px);
+}
+
+/* ─── HOME HEADER & CTA ─────────────────────────────── */
+.home-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.home-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--zero);
+  background: var(--zero-dim);
+  border: 1px solid color-mix(in srgb, var(--zero) 28%, transparent);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+.home-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zero);
+  box-shadow: 0 0 8px var(--zero);
+}
+.home-title {
+  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text);
+}
+.home-subtitle {
+  font-size: 0.9rem;
+  color: var(--text2);
+  line-height: 1.45;
+}
+.home-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.home-primary-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--zero);
+  background: var(--zero);
+  color: #fff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--zero) 30%, transparent);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+.home-primary-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--zero) 40%, transparent);
+}
+.home-primary-cta:focus-visible {
+  outline: 2px solid var(--zero);
+  outline-offset: 3px;
+}
+
+/* ─── NAVIGATION SEGMENTED CONTROL ──────────────────── */
+.home-nav-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+/* Higher specificity than .mode-grid in components.css (loaded after roadmap.css) */
+#roadmap-view .mode-grid.roadmap-mode-grid {
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  width: auto;
+  max-width: 100%;
+  border-radius: 11px;
+  padding: 4px;
+  gap: 4px;
+}
+#roadmap-view .mode-grid.roadmap-mode-grid .mode-btn {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 7px 18px;
+  border-radius: 8px;
+}
+
+/* ─── LEARNING TRACKS & VIEW SWITCH TOOLBAR ─────────── */
+.home-tracks-wrap {
+  margin-bottom: 14px;
+}
+.home-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home-tracks-pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.track-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.12s;
+}
+.track-pill:hover {
+  border-color: var(--track-accent, var(--zero));
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.track-pill.is-active {
+  background: color-mix(in srgb, var(--track-accent, var(--zero)) 13%, var(--surface));
+  border-color: var(--track-accent, var(--zero));
+  color: var(--text);
+  font-weight: 600;
+}
+.track-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--track-accent, var(--zero));
+  flex-shrink: 0;
+}
+.track-pill-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text3);
+  background: var(--surface2);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.track-pill.is-active .track-pill-count {
+  color: var(--track-accent, var(--zero));
+  background: color-mix(in srgb, var(--track-accent, var(--zero)) 14%, var(--surface));
+}
+
+.home-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.home-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.home-view-btn:hover {
+  color: var(--text);
+}
+.home-view-btn.is-active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Track spotlight card */
+.track-spotlight {
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--track-accent, var(--zero)) 35%, var(--border));
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.track-spotlight-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--track-accent, var(--zero));
+}
+.track-spotlight-desc {
+  font-size: 0.86rem;
+  color: var(--text2);
+  margin-top: 2px;
+}
+.track-spotlight-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.track-spotlight-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--text2);
+}
+.track-mini-bar {
+  width: 72px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.track-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--track-accent, var(--zero));
+  transition: width 0.3s ease;
+}
+.track-spotlight-cta {
+  padding: 7px 14px;
+  font-size: 0.82rem;
+}
+
+/* ─── MINDMAP STAGE CANVAS ──────────────────────────── */
+.mindmap-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--mm-protocols) 7%, transparent) 0%, transparent 52%),
+    radial-gradient(circle at 22% 30%, color-mix(in srgb, var(--zero) 5%, transparent) 0%, transparent 45%),
+    radial-gradient(var(--border) 1px, transparent 1px),
+    var(--surface);
+  background-size: 100% 100%, 100% 100%, 24px 24px, 100% 100%;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.mindmap-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 85%, var(--bg));
+}
+.mindmap-stage-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.73rem;
+  color: var(--text3);
+}
+.mindmap-expand-all-btn {
+  padding: 4px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
+}
+.mindmap-expand-all-btn:hover {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+}
+
+.roadmap-mindmap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 460px;
+  max-height: 860px;
+}
+.roadmap-mindmap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+.roadmap-mindmap svg path { stroke: none; }
+
+.mindmap-center {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  min-width: 192px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--zero) 65%, var(--text));
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+  text-align: center;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--zero) 9%, transparent),
+    var(--shadow-md);
+}
+.mindmap-center-title {
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+.mindmap-center-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--text3);
+  letter-spacing: 0.04em;
+}
+
+.mindmap-node {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--branch-color, var(--border2)) 58%, var(--border));
+  border-radius: 999px;
+  padding: 6px 13px 6px 8px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.16s ease,
+    background 0.15s ease,
+    opacity 0.18s ease,
+    box-shadow 0.16s ease,
+    border-color 0.15s ease;
+}
+.mindmap-node:hover,
+.mindmap-node.is-hovered {
+  z-index: 4;
+  transform: translate(-50%, -50%) translateY(-2px);
+  border-color: var(--branch-color, var(--zero));
+  background: color-mix(in srgb, var(--branch-color, var(--zero)) 7%, var(--surface));
+  box-shadow:
+    0 6px 18px color-mix(in srgb, var(--branch-color, var(--zero)) 22%, transparent),
+    var(--shadow-sm);
+}
+.mindmap-node:focus-visible {
+  outline: 2px solid var(--branch-color, var(--zero));
+  outline-offset: 2px;
+}
+
+.mindmap-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--branch-color, var(--text2));
+  background: color-mix(in srgb, var(--branch-color, var(--zero)) 12%, var(--surface2));
+}
+.mindmap-label {
+  line-height: 1.2;
+}
+
+.mindmap-node.is-done {
+  background: color-mix(in srgb, var(--success) 12%, var(--surface));
+  border-color: var(--success);
+}
+.mindmap-node.is-done .mindmap-num {
+  background: color-mix(in srgb, var(--success) 18%, var(--surface));
+  color: var(--success);
+}
+.mindmap-done-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.mindmap-node--sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-width: 1px;
+  padding: 4px 11px;
+}
+.mindmap-node--static { cursor: default; }
+.mindmap-node--static:hover {
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.mindmap-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--branch-color, var(--zero)) 16%, var(--surface2));
+  border: 1px solid color-mix(in srgb, var(--branch-color, var(--zero)) 48%, transparent);
+  color: var(--branch-color, var(--zero));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: background 0.14s, color 0.14s, transform 0.14s;
+}
+.mindmap-toggle:hover,
+.mindmap-toggle.is-open {
+  background: var(--branch-color, var(--zero));
+  color: #fff;
+}
+
+/* ─── MINDMAP STAGE FOOTER / LIVE INSPECTOR ─────────── */
+.mindmap-stage-footer {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
+}
+.mindmap-legend {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mindmap-legend-items {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.mindmap-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text2);
+}
+.mindmap-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.mindmap-legend-tip {
+  font-size: 0.76rem;
+  color: var(--text3);
+}
+.mindmap-legend-tip strong {
+  color: var(--text2);
+  font-weight: 600;
+}
+
+.mindmap-preview {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mindmap-preview-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.mindmap-preview-copy {
+  flex: 1;
+  min-width: 0;
+}
+.mindmap-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mindmap-preview-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.mindmap-preview-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--success);
+  background: var(--success-dim);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.mindmap-preview-desc {
+  font-size: 0.8rem;
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.mindmap-preview-action {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--zero);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ─── STRUCTURED TOPIC GRID (desktop toggle & mobile fallback) ─── */
+.roadmap-mindmap-fallback {
+  display: none;
+}
+.home-topic-grid-wrap,
+.roadmap-mindmap-fallback {
+  flex-direction: column;
+  gap: 24px;
+}
+.home-topic-grid-wrap {
+  display: flex;
+}
+.topic-phase-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.topic-phase-header {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.topic-phase-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  align-self: center;
+}
+.topic-phase-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.topic-phase-sub {
+  font-size: 0.82rem;
+  color: var(--text3);
+}
+.topic-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 12px;
+}
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--branch-color, var(--zero));
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.18s ease;
+  overflow: hidden;
+}
+.topic-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--branch-color, var(--zero)) 50%, var(--border2));
+  box-shadow: var(--shadow-md);
+}
+.topic-card.is-done {
+  border-top-color: var(--success);
+}
+.topic-card.is-dimmed {
+  opacity: 0.34;
+}
+.topic-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 15px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.topic-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topic-card-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--branch-color, var(--zero));
+  background: color-mix(in srgb, var(--branch-color, var(--zero)) 12%, var(--surface2));
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.topic-card-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+}
+.topic-card-arrow {
+  color: var(--text3);
+  font-size: 0.88rem;
+  transition: transform 0.14s, color 0.14s;
+}
+.topic-card:hover .topic-card-arrow {
+  transform: translateX(3px);
+  color: var(--branch-color, var(--zero));
+}
+.topic-card-status.is-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.topic-card-desc {
+  font-size: 0.81rem;
+  color: var(--text2);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.topic-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 15px 12px;
+}
+.topic-sub-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text2);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.73rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.13s, color 0.13s, background 0.13s;
+}
+.topic-sub-chip:hover {
+  border-color: var(--branch-color, var(--zero));
+  color: var(--branch-color, var(--zero));
+  background: color-mix(in srgb, var(--branch-color, var(--zero)) 10%, var(--surface));
+}
+
+/* ─── PROGRESS DASHBOARD ────────────────────────────── */
+.roadmap-panel {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.progress-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.progress-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.progress-kpi-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.65rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.1;
+}
+.progress-kpi-denom {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--text3);
+  margin-left: 2px;
+}
+.progress-kpi-sub {
+  font-size: 0.78rem;
+  color: var(--text2);
+  line-height: 1.4;
+}
+.progress-row { display: flex; align-items: center; gap: 10px; }
+
+.progress-checklist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.progress-checklist-hint {
+  font-size: 0.76rem;
+  color: var(--text3);
+}
+.roadmap-lesson-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 8px;
   margin-top: 14px;
 }
 .roadmap-checklist-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 0.9rem;
-  color: var(--text2);
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, transform 0.12s;
 }
-.roadmap-checklist-row input[type="checkbox"] {
-  width: 15px; height: 15px;
-  accent-color: var(--zero);
+.roadmap-checklist-row:hover {
+  border-color: var(--zero);
+  background: color-mix(in srgb, var(--zero) 6%, var(--surface));
+  transform: translateY(-1px);
+}
+.roadmap-checklist-row.is-done {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
+}
+.checklist-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  background: var(--surface);
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.checklist-check.is-done {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+}
+.checklist-title {
+  flex: 1;
+  min-width: 0;
+}
+.checklist-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.checklist-badge.is-mastered {
+  color: var(--success);
+  background: var(--success-dim);
+}
+.checklist-badge.is-read {
+  color: var(--zero);
+  background: var(--zero-dim);
+}
+.checklist-go {
+  color: var(--text3);
+  font-size: 0.82rem;
+}
+.progress-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+  align-items: center;
 }
 
-.progress-row { display: flex; align-items: center; gap: 10px; }
-
+/* ─── LESSON-EMBEDDED QUICK CHECK (reused inside LessonEmbed) ─── */
 .roadmap-quiz-options {
   display: flex;
   flex-direction: column;
@@ -51,8 +899,6 @@
   text-align: left;
   padding: 10px 14px;
 }
-/* Per-answer feedback for each lesson's embedded Quick check (reads
-   ROADMAP_QUIZ, see roadmap.js). */
 .roadmap-quiz-options .quiz-correct {
   border-color: var(--zero);
   color: var(--zero);
@@ -62,7 +908,6 @@
 .roadmap-quiz-options .quiz-incorrect {
   border-color: var(--one);
   color: var(--one);
-  
   background: var(--one-dim);
   opacity: 1;
 }
@@ -70,8 +915,6 @@
   cursor: default;
   opacity: 0.55;
 }
-
-/* Lesson-embedded Quick check */
 .roadmap-quickcheck {
   margin-top: 14px;
   padding-top: 12px;
@@ -91,183 +934,28 @@
   line-height: 1.5;
 }
 
-/* ─── ROADMAP MIND-MAP (home page) ───────────────────── */
-/* Wraps the heading + mind-map so both can be vertically centered as one
-   block filling the initial viewport — the min-height cancels out
-   exactly against #roadmap-view's own top padding,
-   calc(var(--header-h) + 28px), so the hero's bottom edge lands on the
-   viewport's bottom edge. */
-.roadmap-hero {
-  display: flex;
-  flex-direction: column;
+/* ─── RESPONSIVE ────────────────────────────────────── */
+@media (max-width: 880px) {
+  .mindmap-stage { display: none; }
+  .home-view-switch { display: none; }
+  .roadmap-mindmap-fallback { display: flex; }
+  .roadmap-hero.roadmap-hero--full { min-height: 0; }
+  .progress-kpi-grid { grid-template-columns: 1fr; }
 }
-.roadmap-hero.roadmap-hero--full {
-  min-height: calc(100vh - var(--header-h) - 28px);
-  justify-content: center;
-}
-
-/* Geometry (node/curve positions) is computed in JS — see
-   renderRoadmapMindmap() in roadmap.js — since it depends on the
-   container's actual measured size. This block is purely visual. */
-.roadmap-mindmap {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 340px;
-  max-height: 860px;
-  margin-bottom: 26px;
-}
-.roadmap-mindmap svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 0;
-}
-/* Branch shapes are filled tapered wedges (thick at the trunk end,
-   narrow at the tip), one per parent→child connection — built and
-   colored per-branch in JS (see taperedBranch() in renderRoadmapMindmap),
-   not stroked lines, so no generic path styling here beyond a soft edge. */
-.roadmap-mindmap svg path { stroke: none; }
-.mindmap-center {
-  position: absolute;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-  min-width: 200px;
-  height: 64px;
-  padding: 0 30px;
-  border-radius: 999px;
-  border: 2.5px solid var(--text);
-  background: var(--surface);
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  text-align: center;
-  font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: 0.01em;
-  box-shadow: var(--shadow-md);
-}
-/* Level1/level2 branch nodes render as clean pill chips — a thin
-   all-around border in the branch's own color (--branch-color, set
-   inline in renderNode()), rather than the plain-text-over-an-underline
-   look this used to have. The label itself needs an opaque backdrop
-   (matching the page, not a card surface, since it sits directly on the
-   hero) and to stack above the SVG layer — otherwise a branch line
-   passing under a node's anchor point shows straight through the gaps
-   in the text instead of stopping at the label. */
-.mindmap-node {
-  position: absolute;
-  z-index: 1;
-  transform: translate(-50%, -50%);
-  background: var(--bg);
-  border: 1.5px solid var(--branch-color, var(--border2));
-  border-radius: 999px;
-  padding: 7px 15px;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: var(--shadow-sm);
-  transition: background 0.13s, opacity 0.13s, box-shadow 0.13s, border-color 0.13s;
-}
-.mindmap-node:hover { background: var(--surface2); box-shadow: var(--shadow-md); }
-/* Read state needs to stay legible against every branch color, not just
-   whichever ones happen to contrast well with a faint green wash — the
-   border switches to a solid success-green (overriding --branch-color)
-   and the checkmark below is a second, background-independent signal.
-   Background uses color-mix() rather than --success-dim's translucent
-   rgba: --success-dim lets the branch line underneath show straight
-   through (the same bleed-through bug as a fully transparent background,
-   just fainter), where this mix is a fully opaque color and actually
-   blocks it. */
-.mindmap-node.is-done {
-  background: color-mix(in srgb, var(--success) 15%, var(--bg));
-  border-color: var(--success);
-}
-.mindmap-done-mark {
-  color: var(--success);
-  font-weight: 700;
-  margin-left: 2px;
-}
-
-/* Sub-branch nodes (Qubit/Gates/Circuits' children and grandchildren) —
-   visually subordinate to the 10 top-level branches: smaller, thinner
-   border, and a touch dimmer, so the tree reads as nested rather than
-   as equally-weighted siblings. */
-.mindmap-node--sub {
-  font-size: 0.92rem;
-  font-weight: 500;
-  border-width: 1px;
-  padding: 5px 12px;
-  opacity: 0.88;
-}
-/* Non-navigable nodes (Introduction, and every collapse/expand-only
-   sub-branch) — no [data-lesson-tryit], so no "this leads somewhere"
-   affordance on hover. */
-.mindmap-node--static { cursor: default; }
-.mindmap-node--static:hover { background: transparent; }
-
-/* Expand/collapse toggle for a branch with children — nested inside its
-   parent's own button (see renderNode() in roadmap.js) but handled by a
-   separate [data-mindmap-toggle] listener so it never also triggers the
-   parent's navigation. A fixed blue regardless of the parent's own
-   branch color, matching the source diagram's toggle affordance being a
-   consistent UI element rather than color-coded per branch. */
-.mindmap-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 17px;
-  height: 17px;
-  margin-left: 8px;
-  border-radius: 50%;
-  background: #3B5BDB;
-  color: #fff;
-  font-size: 0.82rem;
-  line-height: 1;
-  vertical-align: middle;
-  transition: filter 0.13s;
-}
-.mindmap-toggle:hover { filter: brightness(1.15); }
-
-/* Plain vertical list standing in for the mind-map below 760px, where its
-   absolutely-positioned nodes have no room — see renderMindmapFallback()
-   in roadmap.js. Hidden on wider screens, where the mind-map itself
-   covers the same "click a concept" job. */
-.roadmap-mindmap-fallback {
-  display: none;
-}
-.mindmap-fallback-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--branch-color, var(--border));
-  border-radius: 9px;
-  padding: 12px 16px;
-  margin-bottom: 8px;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.92rem;
-  color: var(--text2);
-  cursor: pointer;
-  transition: border-color 0.13s, color 0.13s, background 0.13s;
-}
-.mindmap-fallback-item:hover { border-color: var(--border2); color: var(--text); }
-.mindmap-fallback-item.is-done {
-  border-color: var(--success);
-  color: var(--success);
-  background: var(--success-dim);
-}
-
-@media (max-width: 760px) {
-  .roadmap-mindmap { display: none; }
-  .roadmap-mindmap-fallback { display: block; }
-  .roadmap-hero.roadmap-hero--full { min-height: 0; justify-content: flex-start; }
+@media (max-width: 600px) {
+  #roadmap-view { padding: calc(var(--header-h) + 14px) 14px 32px; }
+  #roadmap-view .mode-grid.roadmap-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+  #roadmap-view .mode-grid.roadmap-mode-grid .mode-btn {
+    font-size: 0.76rem;
+    padding: 8px 6px;
+    white-space: normal;
+  }
+  .home-primary-cta {
+    width: 100%;
+    justify-content: center;
+  }
 }

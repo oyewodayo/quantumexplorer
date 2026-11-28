@@ -23,10 +23,9 @@
   --shadow-md:    0 6px 20px rgba(0,0,0,0.45);
   --header-shadow: 0 1px 0 var(--border), 0 2px 20px rgba(0,0,0,0.35);
 
-  /* Functional — |0⟩ CERN blue (Pantone 286C, lightened for dark backgrounds),
-     |1⟩ pink — only used for probability UI */
-  --zero:         #5B8DEF;
-  --zero-dim:     rgba(91, 141, 239, 0.14);
+  /* Functional — |0⟩ blue (#2373F4), |1⟩ pink */
+  --zero:         #2373F4;
+  --zero-dim:     rgba(35, 115, 244, 0.15);
   --one:          #F472B6;
   --one-dim:      rgba(244, 114, 182, 0.14);
   --success:      #34D399;
@@ -34,21 +33,23 @@
   --danger:       #F87171;
   --danger-dim:   rgba(248, 113, 113, 0.14);
 
-  /* Per-button-family accent colors (item 4) — gives .btn-run/.btn-secondary/
-     .btn-measure their own identity instead of sharing one neutral
-     surface/border palette. --key-term/--bulb-on share one amber hue
-     (item 2's emphasized terms and item 1's lit bulb are the same "this
-     is the highlight" idea) rather than each getting its own arbitrary
-     color. */
+  /* Per-button-family accent colors */
   --action-run:       #2DD4BF;
   --action-run-dim:   rgba(45, 212, 191, 0.14);
-  --action-secondary: #818CF8;
-  --action-secondary-dim: rgba(129, 140, 248, 0.14);
+  --action-secondary: #F5B942;
+  --action-secondary-dim: rgba(245, 185, 66, 0.14);
   --action-measure:   #FB7185;
   --action-measure-dim: rgba(251, 113, 133, 0.14);
   --key-term:         #FBBF24;
   --bulb-on:          #FBBF24;
   --bulb-glow:         rgba(251, 191, 36, 0.55);
+
+  /* Home concept-map semantic branch palette (dark theme: blue · teal · gold) */
+  --mm-foundations:   #2373F4;
+  --mm-phenomena:     #2DD4BF;
+  --mm-protocols:     #F5B942;
+  --mm-sub:           #FACC15;
+  --mm-sub2:          #D99B1C;
 
   /* Bloch sphere — resolved by JS via refreshThemeColors() */
   --bloch-arrow:       rgba(255,255,255,0.92);
@@ -56,7 +57,7 @@
   --bloch-sphere-ring: rgba(255,255,255,0.18);
   --bloch-grid:        rgba(255,255,255,0.13);
   --bloch-grid-back:   rgba(255,255,255,0.04);
-  --bloch-axis-z:      #5B8DEF;
+  --bloch-axis-z:      #2373F4;
   --bloch-axis-other:  rgba(200,200,200,0.28);
   --bloch-proj:        rgba(255,255,255,0.18);
   --bloch-tip:         rgba(255,255,255,0.88);
@@ -130,8 +131,8 @@
   --shadow-md:    0 8px 24px rgba(20,20,30,0.08), 0 2px 6px rgba(20,20,30,0.05);
   --header-shadow: 0 1px 0 var(--border), 0 2px 16px rgba(20,20,30,0.04);
 
-  --zero:         #0033A0;
-  --zero-dim:     rgba(0, 51, 160, 0.11);
+  --zero:         #2373F4;
+  --zero-dim:     rgba(35, 115, 244, 0.11);
   --one:          #BE185D;
   --one-dim:      rgba(190, 24, 93, 0.11);
   --success:      #059669;
@@ -141,20 +142,27 @@
 
   --action-run:       #0F766E;
   --action-run-dim:   rgba(15, 118, 110, 0.11);
-  --action-secondary: #4F46E5;
-  --action-secondary-dim: rgba(79, 70, 229, 0.10);
+  --action-secondary: #B4760A;
+  --action-secondary-dim: rgba(180, 118, 10, 0.11);
   --action-measure:   #E11D48;
   --action-measure-dim: rgba(225, 29, 72, 0.10);
   --key-term:         #B45309;
   --bulb-on:          #F59E0B;
   --bulb-glow:         rgba(245, 158, 11, 0.45);
 
+  /* Home concept-map semantic branch palette (light theme: blue · teal · gold) */
+  --mm-foundations:   #2373F4;
+  --mm-phenomena:     #0F766E;
+  --mm-protocols:     #C2820A;
+  --mm-sub:           #D49A1A;
+  --mm-sub2:          #9E6906;
+
   --bloch-arrow:       rgba(10,10,10,0.88);
   --bloch-sphere-bg:   rgba(0,0,0,0.015);
   --bloch-sphere-ring: rgba(0,0,0,0.20);
   --bloch-grid:        rgba(0,0,0,0.13);
   --bloch-grid-back:   rgba(0,0,0,0.04);
-  --bloch-axis-z:      #0033A0;
+  --bloch-axis-z:      #2373F4;
   --bloch-axis-other:  rgba(60,60,60,0.32);
   --bloch-proj:        rgba(0,0,0,0.18);
   --bloch-tip:         rgba(10,10,10,0.88);
@@ -167,7 +175,7 @@
    this app is aimed at students new to quantum computing, and the dense
    label/badge text throughout (originally sized for a compact dashboard)
    was too small to comfortably read at the default 16px root. */
-html { font-size: 18px; }
+html { font-size: 18px; scroll-behavior: smooth; }
 
 body {
   background: var(--bg);

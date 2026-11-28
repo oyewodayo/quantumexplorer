@@ -417,7 +417,21 @@ export default function QubitTab() {
               </span>
             </div>
             <div className="classical-display-wrap">
-              <div className={`classical-display${classicalBit === 0 ? ' is-zero' : ''}`} id="classical-display">
+              <div
+                className={`classical-display classical-display--interactive${classicalBit === 0 ? ' is-zero' : ''}`}
+                id="classical-display"
+                role="button"
+                tabIndex={0}
+                aria-label={`Current classical bit is ${classicalBit}. Click to flip.`}
+                title="Click to flip bit"
+                onClick={() => !classicalRunning && setClassicalBit((b) => (b === 1 ? 0 : 1))}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && !classicalRunning) {
+                    e.preventDefault();
+                    setClassicalBit((b) => (b === 1 ? 0 : 1));
+                  }
+                }}
+              >
                 {classicalBit}
               </div>
               <div className="classical-label">{t('qubitTab.currentBit', 'Current bit')}</div>

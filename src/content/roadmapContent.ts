@@ -240,26 +240,53 @@ export const MINDMAP_TREE: MindmapNode[] = [
   { id: 'grover',       number: 16, title: 'Grover\'s Search',         side: 'right', tab: 'grover' }
 ];
 
-export const MINDMAP_LEVEL1_COLORS: Record<string, string> = {
-  introduction: '#4281a4',
-  qubit:        '#4281a4',
-  mathsconcept: '#242265',
-  gates:        '#242265',
-  measure:      '#4281a4',
-  entangle:     '#4281a4',
-  circuit:      '#242265',
-  bellstates:   '#4281a4',
-  tunnel:       '#4281a4',
-  interference: '#242265',
-  beamsplitter: '#4281a4',
-  sterngerlach: '#242265',
-  teleport:     '#4281a4',
-  superdense:   '#242265',
-  noise:        '#4281a4',
-  grover:       '#242265'
+export type MindmapCategory = 'foundations' | 'phenomena' | 'protocols';
+
+export const MINDMAP_NODE_CATEGORY: Record<string, MindmapCategory> = {
+  introduction: 'foundations',
+  qubit:        'foundations',
+  mathsconcept: 'foundations',
+  gates:        'foundations',
+  circuit:      'foundations',
+  bellstates:   'phenomena',
+  measure:      'phenomena',
+  entangle:     'phenomena',
+  tunnel:       'phenomena',
+  interference: 'phenomena',
+  beamsplitter: 'phenomena',
+  sterngerlach: 'phenomena',
+  teleport:     'protocols',
+  superdense:   'protocols',
+  noise:        'protocols',
+  grover:       'protocols'
 };
-export const MINDMAP_LEVEL2_COLOR = '#aa5f82';
-export const MINDMAP_LEVEL3_COLOR = '#6c4f77';
+
+export const MINDMAP_CATEGORY_COLOR: Record<MindmapCategory, string> = {
+  foundations: 'var(--mm-foundations)',
+  phenomena:   'var(--mm-phenomena)',
+  protocols:   'var(--mm-protocols)'
+};
+
+export const MINDMAP_LEVEL1_COLORS: Record<string, string> = {
+  introduction: MINDMAP_CATEGORY_COLOR.foundations,
+  qubit:        MINDMAP_CATEGORY_COLOR.foundations,
+  mathsconcept: MINDMAP_CATEGORY_COLOR.foundations,
+  gates:        MINDMAP_CATEGORY_COLOR.foundations,
+  circuit:      MINDMAP_CATEGORY_COLOR.foundations,
+  bellstates:   MINDMAP_CATEGORY_COLOR.phenomena,
+  measure:      MINDMAP_CATEGORY_COLOR.phenomena,
+  entangle:     MINDMAP_CATEGORY_COLOR.phenomena,
+  tunnel:       MINDMAP_CATEGORY_COLOR.phenomena,
+  interference: MINDMAP_CATEGORY_COLOR.phenomena,
+  beamsplitter: MINDMAP_CATEGORY_COLOR.phenomena,
+  sterngerlach: MINDMAP_CATEGORY_COLOR.phenomena,
+  teleport:     MINDMAP_CATEGORY_COLOR.protocols,
+  superdense:   MINDMAP_CATEGORY_COLOR.protocols,
+  noise:        MINDMAP_CATEGORY_COLOR.protocols,
+  grover:       MINDMAP_CATEGORY_COLOR.protocols
+};
+export const MINDMAP_LEVEL2_COLOR = 'var(--mm-sub)';
+export const MINDMAP_LEVEL3_COLOR = 'var(--mm-sub2)';
 
 /** Flat id -> node lookup across the whole tree, children included. */
 export const MINDMAP_NODE_BY_ID: Record<string, MindmapNode> = (function flatten(nodes: MindmapNode[], map: Record<string, MindmapNode> = {}) {

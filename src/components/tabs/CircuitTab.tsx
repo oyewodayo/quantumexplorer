@@ -22,7 +22,7 @@ import CircuitCodeExport from '../CircuitCodeExport.tsx';
 
 const SLOT_COUNT = 8;
 const CIRCUIT_MULTIQUBIT_MAX_STEPS = 10;
-const CNOT_HIST_COLOR = '#5B8DEF';
+const CNOT_HIST_COLOR = '#2373F4';
 const TOFFOLI_HIST_COLOR = '#34D399';
 const CIRCUIT2_KETS = ['00', '01', '10', '11'];
 const CIRCUIT3_KETS = ['000', '001', '010', '011', '100', '101', '110', '111'];

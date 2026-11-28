@@ -8,7 +8,9 @@ header {
   position: fixed;
   top: 0; left: 0; right: 0;
   height: var(--header-h);
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--header-shadow);
   display: flex;
   align-items: center;
@@ -24,7 +26,12 @@ header {
   display: flex;
   align-items: center;
 }
-.logo a { display: block; }
+.logo a {
+  display: block;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.logo a:hover { transform: scale(1.06); }
+.logo a:active { transform: scale(0.96); }
 /* The Quantum Explorer badge (icons/quantum-explorer.svg), rounded like an
    app icon. */
 .logo-badge {
@@ -124,50 +131,42 @@ header {
    used). */
 #tab-sidebar {
   position: fixed;
-  left: 18px;
-  /* Pinned to the top (not vertically centered) precisely so Introduction
-     — the first pill — sits at a fixed, predictable spot no matter how
-     many subnav groups below it are expanded. Centering + a max-height
-     cap was tried first, but centering math re-derives the box's
-     position from its own (post-cap) height on every layout change,
-     which in practice still left the top pill scrolled out of view with
-     no visible scrollbar to hint at why. top+bottom instead gives the
-     box a height implicitly (viewport minus these two offsets), which
-     both bounds it AND keeps its top edge anchored. */
-  top: calc(var(--header-h) + 20px);
-  bottom: 20px;
+  left: 14px;
+  top: calc(var(--header-h) + 16px);
+  bottom: 16px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 7px;
   z-index: 90;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Visible (not auto-hiding) on purpose — with 15 tabs plus expandable
-     subnavs, the dock can run taller than the viewport, and a hidden
-     scrollbar left no visible cue that there was more to scroll to (see
-     the top-anchoring comment above, which worked around the symptom
-     without fixing the actual cause). Thin and theme-colored rather than
-     the browser's bare default, so it still reads as designed. */
   scrollbar-width: thin;
-  scrollbar-color: var(--border2) transparent;
-  padding: 4px 6px 4px 2px;
+  scrollbar-color: transparent transparent;
+  padding: 4px 8px 10px 4px;
+  transition: scrollbar-color 0.2s ease;
 }
-#tab-sidebar::-webkit-scrollbar { width: 7px; }
+#tab-sidebar:hover {
+  scrollbar-color: var(--border2) transparent;
+}
+#tab-sidebar::-webkit-scrollbar { width: 4px; }
 #tab-sidebar::-webkit-scrollbar-track { background: transparent; }
 #tab-sidebar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+#tab-sidebar:hover::-webkit-scrollbar-thumb {
   background: var(--border2);
-  border-radius: 4px;
 }
 #tab-sidebar::-webkit-scrollbar-thumb:hover { background: var(--text3); }
 #tab-sidebar::before {
   content: '';
   position: absolute;
-  left: 17px;
-  top: 18px;
-  bottom: 18px;
-  width: 2px;
-  background: var(--border2);
+  left: 22px;
+  top: 20px;
+  bottom: 24px;
+  width: 1.5px;
+  background: linear-gradient(180deg, transparent, var(--border2) 6%, var(--border2) 94%, transparent);
   z-index: -1;
 }
 
@@ -175,8 +174,8 @@ header {
   position: relative;
   display: flex;
   align-items: center;
-  height: 42px;
-  padding: 0;
+  height: 40px;
+  padding: 0 4px 0 3px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -184,95 +183,150 @@ header {
   white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+  transition:
+    background 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    color 0.18s ease,
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s ease;
 }
 #tab-sidebar .tab:hover {
-  border-color: var(--border2);
+  border-color: color-mix(in srgb, var(--zero) 42%, var(--border2));
   color: var(--text);
-  background: var(--surface2);
-  transform: translateX(3px);
+  background: color-mix(in srgb, var(--zero) 5%, var(--surface));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--zero) 12%, transparent), var(--shadow-sm);
+  transform: translateX(4px);
+}
+#tab-sidebar .tab:active {
+  transform: translateX(2px) scale(0.97);
 }
 #tab-sidebar .tab.active {
   background: var(--zero);
   border-color: var(--zero);
   color: #fff;
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--zero) 34%, transparent);
+  transform: translateX(3px);
 }
 #tab-sidebar .tab:focus-visible { outline: 2px solid var(--zero); outline-offset: 2px; }
 
 #tab-sidebar .tab-badge {
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--surface2);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  color: var(--text2);
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+#tab-sidebar .tab:hover .tab-badge {
+  background: var(--zero-dim);
+  color: var(--zero);
+}
+#tab-sidebar .tab.active .tab-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+#tab-sidebar .tab.is-done:not(.active) .tab-badge {
+  background: var(--success-dim);
+  color: var(--success);
 }
 #tab-sidebar .tab-label {
-  padding-right: 16px;
+  padding-right: 13px;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.87rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+}
+#tab-sidebar .tab.active .tab-label {
+  font-weight: 600;
+}
+#tab-sidebar .tab-done-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  margin-right: 10px;
+  margin-left: -4px;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--success) 55%, transparent);
+}
+#tab-sidebar .tab.active .tab-done-dot {
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
 }
 
 /* ─── SIDEBAR SUBNAV ─────────────────────────────────── */
-/* A .tab-group wraps a top-level pill that has real sub-destinations
-   (Bits & Qubits, Maths Concept, Gates) plus its .tab-subnav list.
-   Collapsed by default; the chevron toggles .open without navigating,
-   while clicking the pill itself still navigates AND opens its own
-   group — same split as the mind-map's toggle-vs-node click handling in
-   roadmap.js (goToLessonSimulation vs the [data-mindmap-toggle] check). */
 #tab-sidebar .tab-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
 }
 #tab-sidebar .tab-chevron {
   flex-shrink: 0;
-  margin-right: 14px;
-  font-size: 0.7rem;
-  opacity: 0.7;
-  transition: transform 0.18s;
+  margin-right: 11px;
+  font-size: 0.68rem;
+  opacity: 0.75;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 #tab-sidebar .tab-group.open .tab-chevron { transform: rotate(90deg); }
 
-#tab-sidebar .tab-subnav {
-  display: none;
-  flex-direction: column;
-  gap: 5px;
-  margin-left: 20px;
-  padding-left: 12px;
-  border-left: 1px solid var(--border2);
+#tab-sidebar .tab-subnav-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, margin-top 0.24s ease;
 }
-#tab-sidebar .tab-group.open .tab-subnav { display: flex; }
+#tab-sidebar .tab-group.open .tab-subnav-wrap {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 6px;
+}
+
+#tab-sidebar .tab-subnav {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 19px;
+  padding: 2px 0 2px 12px;
+  border-left: 1.5px solid color-mix(in srgb, var(--zero) 28%, var(--border2));
+}
 
 #tab-sidebar .tab-sub {
   height: 30px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 999px;
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   color: var(--text2);
   font-family: 'Space Grotesk', sans-serif;
   font-size: 0.8rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.18s, border-color 0.18s, color 0.18s;
+  white-space: nowrap;
+  transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.16s ease;
 }
 #tab-sidebar .tab-sub:hover {
-  border-color: var(--border2);
+  border-color: var(--border);
   color: var(--text);
-  background: var(--surface2);
+  background: var(--surface);
+  transform: translateX(3px);
 }
+#tab-sidebar .tab-sub:active { transform: translateX(1px) scale(0.97); }
 #tab-sidebar .tab-sub.active {
   background: var(--zero);
   border-color: var(--zero);
   color: #fff;
+  font-weight: 600;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--zero) 28%, transparent);
 }
 #tab-sidebar .tab-sub:focus-visible { outline: 2px solid var(--zero); outline-offset: 2px; }
 
@@ -293,64 +347,73 @@ header {
 }
 
 .theme-toggle {
-  width: 32px; height: 32px;
-  border-radius: 7px;
-  border: 1px solid var(--border2);
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text2);
   cursor: pointer;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.14s;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s, color 0.16s, background 0.16s, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   flex-shrink: 0;
 }
-.theme-toggle:hover { border-color: var(--text2); color: var(--text); background: var(--surface2); }
+.theme-toggle:hover {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+  transform: translateY(-1px);
+}
+.theme-toggle:active { transform: scale(0.94); }
+#theme-icon {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-toggle:hover #theme-icon { transform: rotate(22deg) scale(1.1); }
 
 .lang-select {
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid var(--border2);
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text2);
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.78rem;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s, color 0.16s, background 0.16s;
 }
-.lang-select:hover { border-color: var(--text2); color: var(--text); background: var(--surface2); }
+.lang-select:hover { border-color: var(--zero); color: var(--text); background: var(--surface2); }
 
-/* Header Concepts/Roadmap switch — sits between the logo and
-   .header-right, so it stays visible regardless of which mode is active. */
+/* Header Concepts/Roadmap switch */
 .app-mode-grid { max-width: 260px; white-space: nowrap; flex-shrink: 0; }
 
 /* ─── TAB CONTENT ────────────────────────────────────── */
 .tab-content {
   display: none;
-  /* Left padding clears the #tab-sidebar dock (only ever visible together
-     with this element — both are Concepts-mode-only) rather than the
-     ordinary 24px side padding used everywhere else. */
-  padding: calc(var(--header-h) + 28px) 24px 40px var(--dock-clear);
+  padding: calc(var(--header-h) + 28px) 28px 48px var(--dock-clear);
   min-height: 100vh;
 }
-.tab-content.active { display: block; animation: tab-fade-in 0.22s ease; }
+.tab-content.active {
+  display: block;
+  animation: tab-fade-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 @keyframes tab-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tab-content.active { animation: none; }
 }
 
-/* Lesson + quick-check, appended at the bottom of each concept's own
-   simulation tab (see #lesson-embed-<tab> in index.html and
-   renderEmbeddedLessons() in roadmap.js) — a visual break from the
-   simulation above it, rather than another .card in the same flow. */
 .lesson-embed {
-  max-width: 720px;
-  margin: 40px auto 0;
-  padding-top: 24px;
+  max-width: 780px;
+  margin: 44px auto 0;
+  padding-top: 26px;
   border-top: 1px solid var(--border);
 }

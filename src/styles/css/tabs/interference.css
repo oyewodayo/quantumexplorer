@@ -16,11 +16,11 @@
 
 .interference-main {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: 16px;
+  padding: 16px;
   box-shadow: var(--shadow-md);
   transition: background 0.28s, border-color 0.28s, box-shadow 0.28s;
 }

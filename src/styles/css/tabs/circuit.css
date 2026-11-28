@@ -24,16 +24,22 @@
 
 .circuit-gate-btn {
   padding: 9px 14px;
-  border-radius: 7px;
-  border: 1px solid;
+  border-radius: 9px;
+  border: 1.5px solid;
   cursor: pointer;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.9rem;
   font-weight: 600;
-  background: var(--surface2) var(--sheen-metal);
-  transition: transform 0.11s, box-shadow 0.11s;
+  background: color-mix(in srgb, currentColor 8%, var(--surface));
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background 0.16s ease;
 }
-.circuit-gate-btn:hover { transform: scale(1.07); box-shadow: 0 0 13px currentColor; }
+.circuit-gate-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+  background: color-mix(in srgb, currentColor 15%, var(--surface));
+  box-shadow: 0 6px 16px color-mix(in srgb, currentColor 28%, transparent);
+}
+.circuit-gate-btn:active { transform: scale(0.95); }
 .classical-gate-btn.active-gate {
   background: var(--zero);
   border-color: var(--zero);
@@ -211,8 +217,8 @@
   gap: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 15px 13px;
+  border-radius: 14px;
+  padding: 16px 15px;
   box-shadow: var(--shadow-sm);
 }
 .wire-ket {
@@ -474,11 +480,11 @@
 .circuit-output-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   box-shadow: var(--shadow-md);
 }

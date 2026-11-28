@@ -25,7 +25,7 @@ export interface RotationGateDef {
 export const INV2 = 1 / Math.SQRT2;
 export const GATES: Record<GateKey, GateDef> = {
   H: {
-    name: 'H', formalName: 'Hadamard gate', color: '#60A5FA', desc: 'The Coin Spinner',
+    name: 'H', formalName: 'Hadamard gate', color: '#2373F4', desc: 'The Coin Spinner',
     explain: 'Picture flicking a coin into the air with so much spin it never lands — that\'s what Hadamard does to a definite qubit. It takes a state that "knows" what it is and throws it into a perfect, dizzy 50/50 blur of |0⟩ and |1⟩. Flick it again and — oddly — the spin cancels out and it lands back exactly where it started.',
     matrix: [
       [{ r: INV2, i: 0 }, { r:  INV2, i: 0 }],
@@ -43,7 +43,7 @@ export const GATES: Record<GateKey, GateDef> = {
     matrixStr: [['0', '1'], ['1', '0']]
   },
   Y: {
-    name: 'Y', formalName: 'Pauli-Y gate', color: '#A78BFA', desc: 'The Cartwheel',
+    name: 'Y', formalName: 'Pauli-Y gate', color: '#EAB308', desc: 'The Cartwheel',
     explain: 'Y does everything X does — flips the bit completely — but adds a twist mid-flip, like a coin doing a cartwheel instead of a simple flop. That extra twist is a phase change, invisible in the probability bars but very real: it changes how this qubit will interact with the next gate down the line.',
     matrix: [
       [{ r: 0, i:  0 }, { r: 0, i: -1 }],
@@ -61,7 +61,7 @@ export const GATES: Record<GateKey, GateDef> = {
     matrixStr: [['1', '0'], ['0', '-1']]
   },
   S: {
-    name: 'S', formalName: 'Phase gate (√Z)', color: '#34D399', desc: 'The Quarter Turn',
+    name: 'S', formalName: 'Phase gate (√Z)', color: '#14B8A6', desc: 'The Quarter Turn',
     explain: 'Think of a compass needle sitting on the equator of the sphere — S rotates it a crisp quarter turn (90°) around the vertical axis. Like Z, it\'s invisible to the probability bars; it only reveals itself once the state gets mixed with another gate.',
     matrix: [
       [{ r: 1, i: 0 }, { r: 0, i: 0 }],
@@ -70,7 +70,7 @@ export const GATES: Record<GateKey, GateDef> = {
     matrixStr: [['1', '0'], ['0', 'i']]
   },
   T: {
-    name: 'T', formalName: 'T gate (√S)', color: '#FBBF24', desc: 'The Whisper Nudge',
+    name: 'T', formalName: 'T gate (√S)', color: '#EA8A1A', desc: 'The Whisper Nudge',
     explain: 'T is S\'s quieter sibling — an eighth-turn (45°) instead of a quarter. It\'s the smallest standard nudge available, the kind of fine adjustment you\'d use to dial in a telescope rather than swing a door. Chain enough of these together and you can build almost any rotation.',
     matrix: [
       [{ r: 1, i: 0 }, { r: 0, i: 0 }],
@@ -83,7 +83,7 @@ export const GATES: Record<GateKey, GateDef> = {
 // ─── ROTATION GATES ───────────────────────────────────────────────────
 export const ROTATION_GATES: Record<RotationAxis, RotationGateDef> = {
   X: { label: 'Rx', formalName: 'X-axis rotation', color: '#F472B6', desc: 'Rotate around the X axis' },
-  Y: { label: 'Ry', formalName: 'Y-axis rotation', color: '#A78BFA', desc: 'Rotate around the Y axis' },
+  Y: { label: 'Ry', formalName: 'Y-axis rotation', color: '#EAB308', desc: 'Rotate around the Y axis' },
   Z: { label: 'Rz', formalName: 'Z-axis rotation', color: '#94A3B8', desc: 'Rotate around the Z axis' }
 };
 

@@ -70,10 +70,15 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 10px 0;
+  padding: 11px 0;
   background: var(--surface2);
-  border: 1px solid var(--border2);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  transition: border-color 0.2s, transform 0.18s ease, box-shadow 0.2s;
+}
+.teleport-bit-chip:hover {
+  border-color: var(--border2);
+  transform: translateY(-1px);
 }
 .teleport-bit-label {
   font-size: 0.72rem;

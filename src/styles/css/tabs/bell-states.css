@@ -10,14 +10,9 @@
    (.entangle-stats). */
 
 .bellstates-layout {
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
-  /* Decorative-only accent for the Run animation's "entangled" look
-     (bell-states-tab.js's .entangled/.bellstate-entangle-link) — scoped
-     here rather than a base.css variable since nothing outside this tab
-     uses it, same reasoning as the CNOT_HIST_COLOR/TOFFOLI_HIST_COLOR
-     fixed hex constants in circuit-multiqubit-tab.js. */
-  --bell-entangle: #A78BFA;
+  --bell-entangle: var(--mm-protocols);
 }
 
 /* Neutral fill/ket color for |01⟩/|10⟩ rows — neither the all-zeros nor
@@ -159,16 +154,24 @@
   font-size: 1.05rem;
   font-weight: 700;
   padding: 14px 0;
-  border-radius: 8px;
-  border: 1px solid var(--border2);
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
   background: var(--surface2);
   color: var(--text);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background 0.16s, border-color 0.16s, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s;
 }
-.bell-family-cell:hover { border-color: var(--zero); transform: translateY(-1px); }
+.bell-family-cell:hover {
+  border-color: var(--zero);
+  background: var(--zero-dim);
+  color: var(--zero);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--zero) 18%, transparent);
+}
+.bell-family-cell:active { transform: scale(0.96); }
 .bell-family-cell.active {
   background: var(--zero);
   border-color: var(--zero);
   color: #fff;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--zero) 32%, transparent);
 }

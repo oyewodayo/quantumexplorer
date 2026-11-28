@@ -3,30 +3,34 @@
    Depends on: ../base.css, ../components.css (.card, .card-title,
    .bit-explainer, .section-label, .btn-secondary). */
 
-.intro-layout { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.intro-layout { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 
 .intro-glossary-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: 14px;
+  margin: 16px 0;
+}
+.intro-glossary-grid .card {
+  transition: box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
+}
+.intro-glossary-grid .card:hover {
+  border-color: color-mix(in srgb, var(--zero) 42%, var(--border2));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--zero) 10%, transparent), var(--shadow-sm);
+  transform: translateY(-2px);
 }
 @media (max-width: 640px) {
   .intro-glossary-grid { grid-template-columns: 1fr; }
 }
 
-/* Important Concepts glossary cards only — a slight lift + shadow on
-   hover invites browsing this reference page. Scoped to #tab-important-concepts
-   rather than .intro-glossary-grid .card generally, since Introduction's
-   own glossary cards share the exact same grid/card markup and are
-   deliberately left static. z-index lifts the hovered card above its
-   neighbors so the 2% scale-up doesn't render underneath the next card
-   in the grid. */
 #tab-important-concepts .intro-glossary-grid .card {
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
+  transition: box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
 }
 #tab-important-concepts .intro-glossary-grid .card:hover {
-  box-shadow: var(--shadow-md);
-  transform: scale(1.02);
+  border-color: var(--zero);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--zero) 14%, transparent), var(--shadow-md);
+  transform: translateY(-3px) scale(1.01);
   position: relative;
   z-index: 1;
 }
@@ -39,9 +43,15 @@
   gap: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 16px;
+  border-radius: 13px;
+  padding: 13px 16px;
   box-shadow: var(--shadow-sm);
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.intro-path-item:hover {
+  border-color: color-mix(in srgb, var(--zero) 45%, var(--border2));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--zero) 11%, transparent), var(--shadow-sm);
+  transform: translateX(4px);
 }
 .intro-path-num {
   flex-shrink: 0;
@@ -52,10 +62,16 @@
   align-items: center;
   justify-content: center;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  background: var(--accent-dim);
-  color: var(--text2);
+  background: var(--zero-dim);
+  color: var(--zero);
+  transition: background 0.18s, color 0.18s, transform 0.2s;
+}
+.intro-path-item:hover .intro-path-num {
+  background: var(--zero);
+  color: #fff;
+  transform: scale(1.08);
 }
 .intro-path-body { flex: 1; min-width: 0; }
 .intro-path-title { font-weight: 600; font-size: 1rem; margin-bottom: 2px; }
