@@ -73,7 +73,7 @@ export default function Sidebar() {
                   <button
                     key={sub.key}
                     type="button"
-                    className={`tab-sub${subIsActive(sub.mode, nav.sub[item.tab]) ? ' active' : ''}`}
+                    className={`tab-sub${nav.tab === item.tab && subIsActive(sub.mode, nav.sub[item.tab]) ? ' active' : ''}`}
                     data-tab={item.tab}
                     onClick={() => { switchToTab(item.tab); applySub(sub.mode); }}
                   >

@@ -114,4 +114,58 @@ export class TwoQubitState {
     }
     return `|ψ⟩ = ${out || '0'}`;
   }
+
+  getLatexFormula(): string {
+    const kets = ['00', '01', '10', '11'];
+    const active = kets
+      .map((k, i) => ({ ket: k, a: this.amps[i] }))
+      .filter(({ a }) => C.mag(a) > 0.0005);
+    if (active.length === 0) return '|\\psi\\rangle = 0';
+
+    const invS2 = Math.SQRT1_2;
+    const allRealInvS2 =
+      active.length >= 2 &&
+      active.every(({ a }) => Math.abs(a.i) < 0.001 && Math.abs(Math.abs(a.r) - invS2) < 0.002);
+    if (allRealInvS2) {
+      const num = active
+        .map(({ ket, a }, idx) => {
+          const neg = a.r < 0;
+          if (idx === 0) return `${neg ? '-' : ''}|${ket}\\rangle`;
+          return `${neg ? ' - ' : ' + '}|${ket}\\rangle`;
+        })
+        .join('');
+      return `|\\psi\\rangle = \\frac{${num}}{\\sqrt{2}}`;
+    }
+
+    const fmtMag = (v: number) => {
+      const abs = Math.abs(v);
+      if (Math.abs(abs - 1) < 0.002) return '';
+      if (Math.abs(abs - invS2) < 0.002) return '\\frac{1}{\\sqrt{2}}';
+      if (Math.abs(abs - 0.5) < 0.002) return '\\frac{1}{2}';
+      return `${Math.round(abs * 1000) / 1000}`;
+    };
+
+    let out = '';
+    for (const { ket, a } of active) {
+      const isReal = Math.abs(a.i) < 0.001;
+      const isImag = Math.abs(a.r) < 0.001;
+      let neg = false;
+      let coef = '';
+      if (isReal) {
+        neg = a.r < 0;
+        coef = fmtMag(a.r);
+      } else if (isImag) {
+        neg = a.i < 0;
+        coef = `${fmtMag(a.i)}i`;
+      } else {
+        const re = Math.round(a.r * 100) / 100;
+        const im = Math.round(a.i * 100) / 100;
+        coef = `(${re}${im >= 0 ? '+' : ''}${im}i)`;
+      }
+      const term = `${coef}|${ket}\\rangle`;
+      if (out === '') out = (neg ? '-' : '') + term;
+      else out += (neg ? ' - ' : ' + ') + term;
+    }
+    return `|\\psi\\rangle = ${out}`;
+  }
 }

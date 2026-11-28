@@ -10,6 +10,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex from '../MathTex.tsx';
 
 const INTERFERENCE_WAVE_SPEED = 70;
 const INTERFERENCE_DT = 0.045;
@@ -338,16 +339,12 @@ export default function InterferenceTab() {
             ),
           }}
         />
-        <div
-          className="formula"
-          style={{ marginTop: '12px' }}
-          dangerouslySetInnerHTML={{
-            __html: t(
-              'interference.formula',
-              'I(y) = |A<sub>1</sub>(y) + A<sub>2</sub>(y)|² = |A<sub>1</sub>|² + |A<sub>2</sub>|² + 2|A<sub>1</sub>||A<sub>2</sub>|cos φ(y)'
-            ),
-          }}
-        />
+        <div className="math-formula-block">
+          <MathTex
+            display
+            tex="I(y) = \bigl|A_1(y) + A_2(y)\bigr|^2 = |A_1|^2 + |A_2|^2 + 2|A_1||A_2|\cos\phi(y)"
+          />
+        </div>
         <p
           className="bit-explainer"
           style={{ marginTop: '12px' }}

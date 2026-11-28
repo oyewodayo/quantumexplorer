@@ -433,7 +433,7 @@ export default function MathsconceptTab() {
                   <div className="card">
                     <div className="card-title">{t('maths.currentState', 'Current State')}</div>
                     <div className="formula" id="sv-classical-formula">
-                      State = |{classicalSVState}⟩
+                      <MathTex tex={`\\text{State} = |${classicalSVState}\\rangle`} />
                     </div>
                   </div>
                   <div className="card" style={{ marginTop: '10px' }}>

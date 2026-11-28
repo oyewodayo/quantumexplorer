@@ -7,6 +7,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import CoinCanvas from '../CoinCanvas.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex from '../MathTex.tsx';
 
 const OPENERS = [
   'The universe rolled its dice —',
@@ -109,9 +110,15 @@ export default function MeasureTab() {
     pulseElement(measureBtnRef.current, 'pulsing');
 
     const opener = OPENERS[Math.floor(Math.random() * OPENERS.length)];
-    setExplainer(
-      `${opener} <strong style="color:${color}">|${outcome}⟩</strong>. A split second ago the odds were ${before0}% / ${before1}%, and both were equally real possibilities — not "secretly already |${outcome}⟩ and we just didn't know." The click is what forced a choice; the superposition is gone for good. Want to see it happen again? You'll need to re-prepare the exact same state from scratch.`
-    );
+    if (before0 === 100 || before1 === 100) {
+      setExplainer(
+        `Result: <strong style="color:${color}">|${outcome}⟩</strong> — guaranteed every time. Because this qubit was already prepared in the definite basis eigenstate |${outcome}⟩ (100% probability), measuring it in the computational basis produces no randomness and leaves the state unchanged. Pick |+⟩ or |-⟩ to observe true quantum collapse.`
+      );
+    } else {
+      setExplainer(
+        `${opener} <strong style="color:${color}">|${outcome}⟩</strong>. A split second ago the odds were ${before0}% for |0⟩ and ${before1}% for |1⟩, and both were real quantum possibilities — not "secretly already |${outcome}⟩ and we just didn't know." Measurement forced a definite outcome and collapsed the superposition. To see the probabilities again, prepare a fresh copy of the state.`
+      );
+    }
     setBusy(false);
   }
 
@@ -162,7 +169,7 @@ export default function MeasureTab() {
           <div className="measure-state-col">
             <div className="card-title">{t('measure.quantumState', 'Quantum State')}</div>
             <div className="formula" id="formula-measure">
-              {qubit.getFormula()}
+              <MathTex tex={qubit.getLatexFormula()} />
             </div>
             <div className="vertical-bars">
               {([[0, p0, 'zero'], [1, p1, 'one']] as const).map(([k, p, tone]) => (
@@ -223,13 +230,12 @@ export default function MeasureTab() {
               "This isn't just an app simplification — it's one of the axioms of quantum mechanics. Measuring a qubit |ψ⟩ = α|0⟩ + β|1⟩ returns 0 with probability |α|² and 1 with probability |β|² (the Born rule), and immediately afterward the state has collapsed to whichever outcome came up — the other possibility is simply gone, not just hidden."
             )}
           </p>
-          <div
-            className="formula"
-            style={{ marginTop: 10 }}
-            dangerouslySetInnerHTML={{
-              __html: t('measure.postulateFormula', 'P(0) = |α|² &nbsp;&nbsp; P(1) = |β|² &nbsp;&nbsp; α|0⟩ + β|1⟩ → |0⟩ or |1⟩'),
-            }}
-          />
+          <div className="math-formula-block">
+            <MathTex
+              display
+              tex="P(0) = |\alpha|^2, \qquad P(1) = |\beta|^2, \qquad \alpha|0\rangle + \beta|1\rangle \xrightarrow{\text{measure}} |0\rangle \text{ or } |1\rangle"
+            />
+          </div>
           <p className="bit-explainer" style={{ marginTop: 10 }}>
             {t(
               'measure.postulateBody2',

@@ -7,6 +7,7 @@ import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
+import MathTex from '../MathTex.tsx';
 
 const CLASSICAL_TRYME_FLIPS = 5;
 const CLASSICAL_TRYME_INTERVAL_MS = 2600;
@@ -603,7 +604,7 @@ export default function QubitTab() {
                   <div className="card">
                     <div className="card-title">{t('common.stateVector', 'State Vector')}</div>
                     <div className="formula" id="formula-main">
-                      {qubitMain.getFormula()}
+                      <MathTex tex={qubitMain.getLatexFormula()} />
                     </div>
                     <div className="prob-rows">
                       <div className="prob-row">
@@ -792,7 +793,7 @@ export default function QubitTab() {
                 ))}
               </div>
               <div className="formula" id="formula-2q-a" style={{ marginTop: '10px', textAlign: 'center' }}>
-                {qubit2A.getFormula()}
+                <MathTex tex={qubit2A.getLatexFormula()} />
               </div>
             </div>
             <div className="compare-divider">
@@ -834,7 +835,7 @@ export default function QubitTab() {
                 ))}
               </div>
               <div className="formula" id="formula-2q-b" style={{ marginTop: '10px', textAlign: 'center' }}>
-                {qubit2B.getFormula()}
+                <MathTex tex={qubit2B.getLatexFormula()} />
               </div>
             </div>
           </div>
@@ -953,7 +954,7 @@ export default function QubitTab() {
                   ))}
                 </div>
                 <div className="formula" id={`formula-3q-${letter}`} style={{ marginTop: '10px', textAlign: 'center' }}>
-                  {qObj.getFormula()}
+                  <MathTex tex={qObj.getLatexFormula()} />
                 </div>
               </div>
             ))}

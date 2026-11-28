@@ -22,7 +22,7 @@ import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission, { type MissionDef } from '../LabMission.tsx';
-import MathTex, { cellToLatex } from '../MathTex.tsx';
+import MathTex, { cellToLatex, complexToLatex } from '../MathTex.tsx';
 
 const GATES_TRYME_INTERVAL_MS = 2800;
 
@@ -41,14 +41,31 @@ interface GateHistoryEntry {
   explain: string;
 }
 
-function formatKetOutput(c0: Complex, c1: Complex): string {
-  const parts: string[] = [];
-  [c0, c1].forEach((c, k) => {
-    if (C.mag(c) <= 0.0005) return;
-    const coef = C.fmt(c);
-    parts.push(coef === '1' ? `|${k}⟩` : `(${coef})|${k}⟩`);
-  });
-  return parts.length ? parts.join(' + ') : '0';
+function formatKetOutputLatex(c0: Complex, c1: Complex): string {
+  const entries = [c0, c1]
+    .map((c, k) => ({ c, k }))
+    .filter(({ c }) => C.mag(c) > 0.0005);
+  if (entries.length === 0) return '0';
+
+  const invS2 = Math.SQRT1_2;
+  if (
+    entries.length === 2 &&
+    entries.every(({ c }) => Math.abs(c.i) < 0.001 && Math.abs(Math.abs(c.r) - invS2) < 0.002)
+  ) {
+    const sign = entries[1].c.r < 0 ? '-' : '+';
+    const lead = entries[0].c.r < 0 ? '-' : '';
+    return `\\frac{${lead}|0\\rangle ${sign} |1\\rangle}{\\sqrt{2}}`;
+  }
+
+  let out = '';
+  for (const { c, k } of entries) {
+    const { tex, isNegReal, needsParens } = complexToLatex(c);
+    const coef = tex === '1' ? '' : needsParens ? `(${tex})` : tex;
+    const term = `${coef}|${k}\\rangle`;
+    if (out === '') out = (isNegReal ? '-' : '') + term;
+    else out += (isNegReal ? ' - ' : ' + ') + term;
+  }
+  return out;
 }
 
 export default function GatesTab() {
@@ -87,7 +104,7 @@ export default function GatesTab() {
   const cOut = cGate.inputs === 1 ? cGate.fn(gcInputA) : cGate.fn(gcInputA, gcInputB);
 
   const quantumTruthRows = useMemo(() => {
-    const rows: Array<{ key: string; name: string; color: string; input: number; output: string }> = [];
+    const rows: Array<{ key: string; name: string; color: string; input: number; outputTex: string }> = [];
     (Object.keys(GATES) as GateKey[]).forEach((key) => {
       const gate = GATES[key];
       [0, 1].forEach((basis) => {
@@ -98,7 +115,7 @@ export default function GatesTab() {
           name: gate.name,
           color: gate.color,
           input: basis,
-          output: formatKetOutput(c0, c1),
+          outputTex: formatKetOutputLatex(c0, c1),
         });
       });
     });
@@ -603,8 +620,12 @@ export default function GatesTab() {
                   {quantumTruthRows.map((r) => (
                     <tr key={r.key}>
                       <td style={{ color: r.color, fontWeight: 700 }}>{r.name}</td>
-                      <td>|{r.input}⟩</td>
-                      <td>{r.output}</td>
+                      <td>
+                        <MathTex tex={`|${r.input}\\rangle`} />
+                      </td>
+                      <td>
+                        <MathTex tex={r.outputTex} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -670,8 +691,12 @@ export default function GatesTab() {
                 {quantumTruthRows.map((r) => (
                   <tr key={r.key}>
                     <td style={{ color: r.color, fontWeight: 700 }}>{r.name}</td>
-                    <td>|{r.input}⟩</td>
-                    <td>{r.output}</td>
+                    <td>
+                      <MathTex tex={`|${r.input}\\rangle`} />
+                    </td>
+                    <td>
+                      <MathTex tex={r.outputTex} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

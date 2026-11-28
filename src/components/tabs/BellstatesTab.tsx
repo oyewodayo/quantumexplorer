@@ -3,28 +3,39 @@ import { delay } from '../../core/pulse.ts';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 
 export type BellStateKey = 'phiplus' | 'phiminus' | 'psiplus' | 'psiminus';
 
 interface BellStateDef {
   symbol: string;
+  symbolTex: string;
   ketA: string;
   ketB: string;
   correlation: 'same' | 'opposite';
   formula: string;
+  latex: string;
   needsXA: boolean;
   needsXB: boolean;
 }
 
 const BELL_STATES: Record<BellStateKey, BellStateDef> = {
-  phiplus:  { symbol: 'Φ⁺', ketA: '00', ketB: '11', correlation: 'same',
-              formula: '|Φ⁺⟩ = (|00⟩ + |11⟩) / √2', needsXA: false, needsXB: false },
-  phiminus: { symbol: 'Φ⁻', ketA: '00', ketB: '11', correlation: 'same',
-              formula: '|Φ⁻⟩ = (|00⟩ − |11⟩) / √2', needsXA: true,  needsXB: false },
-  psiplus:  { symbol: 'Ψ⁺', ketA: '01', ketB: '10', correlation: 'opposite',
-              formula: '|Ψ⁺⟩ = (|01⟩ + |10⟩) / √2', needsXA: false, needsXB: true },
-  psiminus: { symbol: 'Ψ⁻', ketA: '01', ketB: '10', correlation: 'opposite',
-              formula: '|Ψ⁻⟩ = (|01⟩ − |10⟩) / √2', needsXA: true,  needsXB: true },
+  phiplus:  { symbol: 'Φ⁺', symbolTex: '|\\Phi^+\\rangle', ketA: '00', ketB: '11', correlation: 'same',
+              formula: '|Φ⁺⟩ = (|00⟩ + |11⟩) / √2',
+              latex: '|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}',
+              needsXA: false, needsXB: false },
+  phiminus: { symbol: 'Φ⁻', symbolTex: '|\\Phi^-\\rangle', ketA: '00', ketB: '11', correlation: 'same',
+              formula: '|Φ⁻⟩ = (|00⟩ − |11⟩) / √2',
+              latex: '|\\Phi^-\\rangle = \\frac{|00\\rangle - |11\\rangle}{\\sqrt{2}}',
+              needsXA: true,  needsXB: false },
+  psiplus:  { symbol: 'Ψ⁺', symbolTex: '|\\Psi^+\\rangle', ketA: '01', ketB: '10', correlation: 'opposite',
+              formula: '|Ψ⁺⟩ = (|01⟩ + |10⟩) / √2',
+              latex: '|\\Psi^+\\rangle = \\frac{|01\\rangle + |10\\rangle}{\\sqrt{2}}',
+              needsXA: false, needsXB: true },
+  psiminus: { symbol: 'Ψ⁻', symbolTex: '|\\Psi^-\\rangle', ketA: '01', ketB: '10', correlation: 'opposite',
+              formula: '|Ψ⁻⟩ = (|01⟩ − |10⟩) / √2',
+              latex: '|\\Psi^-\\rangle = \\frac{|01\\rangle - |10\\rangle}{\\sqrt{2}}',
+              needsXA: true,  needsXB: true },
 };
 
 const BELL_RECIPE_FALLBACK: Record<BellStateKey, string> = {
@@ -113,15 +124,15 @@ export default function BellstatesTab() {
     setTokenA((prev) => ({ ...prev, x: 220 }));
     setTokenB((prev) => ({ ...prev, x: 220 }));
     await delay(BELL_ANIM_STEP_MS);
-    setTokenA((prev) => ({ ...prev, superposed: true, label: '0∕1' }));
+    setTokenA((prev) => ({ ...prev, superposed: true, label: s.needsXA ? '|−⟩' : '|+⟩' }));
     setNarration(t('bellstates.animSuperpose', 'H puts qubit A into a genuine superposition — no longer a definite 0 or 1, both at once.'));
     await delay(BELL_ANIM_STEP_MS);
 
     setTokenA((prev) => ({ ...prev, x: 320 }));
     setTokenB((prev) => ({ ...prev, x: 320 }));
     await delay(BELL_ANIM_STEP_MS);
-    setTokenA((prev) => ({ ...prev, entangled: true }));
-    setTokenB((prev) => ({ ...prev, superposed: true, entangled: true, label: '0∕1' }));
+    setTokenA((prev) => ({ ...prev, entangled: true, label: s.symbol }));
+    setTokenB((prev) => ({ ...prev, superposed: true, entangled: true, label: s.symbol }));
     setNarration(t('bellstates.animEntangle', "CNOT entangles B with A — B is now correlated with A's superposition, not independently random."));
     await delay(BELL_ANIM_STEP_MS);
 
@@ -179,8 +190,8 @@ export default function BellstatesTab() {
               </button>
             ))}
           </div>
-          <div className="formula" id="bellstate-formula">
-            {s.formula}
+          <div className="math-formula-block" id="bellstate-formula" style={{ alignItems: 'center', margin: '0 0 12px' }}>
+            <MathTex display tex={s.latex} />
           </div>
           <p className="bit-explainer" style={{ marginTop: '10px' }} id="bellstate-recipe">
             {t(`bellstates.recipe.${currentBell}`, BELL_RECIPE_FALLBACK[currentBell])}
@@ -275,9 +286,11 @@ export default function BellstatesTab() {
               {animStatus}
             </span>
           </div>
-          <p className="bit-explainer mt-14" id="bellstate-anim-explainer">
-            {narration}
-          </p>
+          <p
+            className="bit-explainer mt-14"
+            id="bellstate-anim-explainer"
+            dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(narration) }}
+          />
         </div>
         <div className="card mt-14">
           <div className="card-title">{t('bellstates.familyTitle', 'The Bell Family')}</div>
@@ -365,9 +378,11 @@ export default function BellstatesTab() {
           <div
             className="bit-explainer"
             dangerouslySetInnerHTML={{
-              __html: t(
-                'bellstates.definitionsBody',
-                'All four are built from the same |00⟩ starting point with the same two-gate recipe — a Hadamard on qubit A, then a CNOT controlled by it — just preceded by an X gate on whichever qubit(s) need flipping first: <ul class="quantum-list"><li><b>Φ⁺ = (|00⟩ + |11⟩)/√2</b> — no X gates. Outcomes always match.</li><li><b>Φ⁻ = (|00⟩ − |11⟩)/√2</b> — X on qubit A first. Outcomes always match.</li><li><b>Ψ⁺ = (|01⟩ + |10⟩)/√2</b> — X on qubit B first. Outcomes always opposite.</li><li><b>Ψ⁻ = (|01⟩ − |10⟩)/√2</b> — X on both qubits first. Outcomes always opposite.</li></ul> Together they form a complete orthonormal basis for two qubits — the core resource behind quantum teleportation and superdense coding.'
+              __html: renderInlineMathHtml(
+                t(
+                  'bellstates.definitionsBody',
+                  'All four are built from the same |00⟩ starting point with the same two-gate recipe — a Hadamard on qubit A, then a CNOT controlled by it — just preceded by an X gate on whichever qubit(s) need flipping first: <ul class="quantum-list"><li><b>Φ⁺ = (|00⟩ + |11⟩)/√2</b> — no X gates. Outcomes always match.</li><li><b>Φ⁻ = (|00⟩ − |11⟩)/√2</b> — X on qubit A first. Outcomes always match.</li><li><b>Ψ⁺ = (|01⟩ + |10⟩)/√2</b> — X on qubit B first. Outcomes always opposite.</li><li><b>Ψ⁻ = (|01⟩ − |10⟩)/√2</b> — X on both qubits first. Outcomes always opposite.</li></ul> Together they form a complete orthonormal basis for two qubits — the core resource behind quantum teleportation and superdense coding.'
+                )
               ),
             }}
           />

@@ -19,6 +19,7 @@ import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
 import CircuitCodeExport from '../CircuitCodeExport.tsx';
+import MathTex from '../MathTex.tsx';
 
 const SLOT_COUNT = 8;
 const CIRCUIT_MULTIQUBIT_MAX_STEPS = 10;
@@ -1529,7 +1530,7 @@ export default function CircuitTab() {
                     })}
                   </div>
                   <div className="formula" id="circuit-2q-formula" style={{ textAlign: 'center' }}>
-                    {c2State.getFormula()}
+                    <MathTex display tex={c2State.getLatexFormula()} />
                   </div>
                   <div className="prob-rows" id="circuit-2q-probs" style={{ width: '100%', marginTop: '8px' }}>
                     {CIRCUIT2_KETS.map((ket, i) => {
@@ -1805,7 +1806,7 @@ export default function CircuitTab() {
                     })}
                   </div>
                   <div className="formula" id="circuit-3q-formula" style={{ textAlign: 'center' }}>
-                    {c3State.getFormula()}
+                    <MathTex display tex={c3State.getLatexFormula()} />
                   </div>
                   <div className="prob-rows" id="circuit-3q-probs" style={{ width: '100%', marginTop: '8px' }}>
                     {CIRCUIT3_KETS.map((ket, i) => {

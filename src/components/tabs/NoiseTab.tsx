@@ -7,6 +7,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex from '../MathTex.tsx';
 
 const NOISE_US_PER_SEC = 40;
 const PRESET_MATCH_EPS = 1e-3;
@@ -349,13 +350,12 @@ export default function NoiseTab() {
               "T₁ (relaxation) is how long the qubit takes to leak energy into its environment and settle toward |0⟩ — it's why the z-component of the Bloch vector drifts toward the north pole. T₂ (dephasing) is how long the qubit keeps track of the relative phase between |0⟩ and |1⟩ — it's why the x/y components, the part that actually carries superposition information, shrink away. Losing T₂ is often the bigger practical problem: a qubit can still \"mostly\" be |0⟩ or |1⟩ long after it's lost every trace of being in a genuine superposition."
             )}
           </p>
-          <div
-            className="formula"
-            style={{ marginTop: '10px' }}
-            dangerouslySetInnerHTML={{
-              __html: t('noise.t1t2Formula', 'T₂ ≤ 2×T₁ (dephasing can never be slower than relaxation allows)'),
-            }}
-          />
+          <div className="math-formula-block">
+            <MathTex
+              display
+              tex="T_2 \le 2T_1, \qquad \frac{1}{T_2} = \frac{1}{2T_1} + \frac{1}{T_\varphi}"
+            />
+          </div>
         </div>
         <div className="card mt-14">
           <div className="card-title">{t('noise.whyMattersTitle', 'Why This Fight Never Stops on Real Hardware')}</div>

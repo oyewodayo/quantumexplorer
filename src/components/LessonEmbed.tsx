@@ -11,6 +11,7 @@ import { tabToPath } from '../state/routes.ts';
 import { ROADMAP_LESSONS, MINDMAP_NODE_BY_ID, type RoadmapLesson } from '../content/roadmapContent.ts';
 import { GLOSSARY_TERMS, getQuestionsForLesson, type GlossaryEntry } from '../content/learningData.ts';
 import { showBlochTooltip, hideBlochTooltip } from '../core/blochRenderer.ts';
+import { renderInlineMathHtml } from './MathTex.tsx';
 
 interface HtmlProps {
   as?: 'span' | 'p' | 'button';
@@ -22,7 +23,7 @@ interface HtmlProps {
 }
 
 const Html = ({ as: Tag = 'span', html, ...rest }: HtmlProps) => (
-  <Tag {...rest} dangerouslySetInnerHTML={{ __html: html }} />
+  <Tag {...rest} dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(html) }} />
 );
 
 // Build a single compiled regex for inline glossary terms (longest phrases first)
@@ -42,8 +43,8 @@ function GlossaryBody({ text }: { text: string }) {
   const [pinned, setPinned] = useState<GlossaryEntry | null>(null);
 
   const segments = useMemo(() => {
-    // If the localized text contains HTML tags, fall back to Html safely
-    if (/<[a-z][\s\S]*>/i.test(text)) return null;
+    // If the localized text contains HTML tags or inline math fractions, render via Html + KaTeX
+    if (/<[a-z][\s\S]*>/i.test(text) || /\/√2|cos\(θ\/2\)|ħ\/2/.test(text)) return null;
     const out: Array<{ text: string; entry?: GlossaryEntry }> = [];
     const seen = new Set<string>();
     let lastIdx = 0;

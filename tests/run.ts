@@ -525,6 +525,26 @@ check('Progress store: tracks quiz mastery, retries, lab missions, and JSON expo
   resetProgress();
 });
 
+check('LaTeX state formulas use proper fractions and never slash division', () => {
+  const q = new Qubit();
+  q.applyGate(GATES.H.matrix);
+  assert.ok(q.getLatexFormula().includes('\\frac{|0\\rangle + |1\\rangle}{\\sqrt{2}}'));
+  assert.ok(!q.getLatexFormula().includes('/'));
+
+  const bell = new TwoQubitState();
+  bell.applySingleQubitGate(0, GATES.H.matrix);
+  bell.applyCNOT(0, 1);
+  assert.strictEqual(bell.getLatexFormula(), '|\\psi\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}');
+  assert.ok(!bell.getLatexFormula().includes('/'));
+
+  const ghz = new ThreeQubitState();
+  ghz.applySingleQubitGate(0, GATES.H.matrix);
+  ghz.applyCNOT(0, 1);
+  ghz.applyCNOT(1, 2);
+  assert.strictEqual(ghz.getLatexFormula(), '|\\psi\\rangle = \\frac{|000\\rangle + |111\\rangle}{\\sqrt{2}}');
+  assert.ok(!ghz.getLatexFormula().includes('/'));
+});
+
 console.log(`\n${passed} check(s) passed.`);
 if (process.exitCode) {
   console.error('Some checks FAILED.');

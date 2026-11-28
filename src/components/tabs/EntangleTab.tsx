@@ -5,6 +5,7 @@ import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import CoinCanvas from '../CoinCanvas.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 
 export default function EntangleTab() {
   const { t } = useI18n();
@@ -119,12 +120,17 @@ export default function EntangleTab() {
     >
       <div className="compare-header">
         <h1 className="compare-title">{t('entangle.title', 'Quantum Entanglement')}</h1>
-        <p className="compare-subtitle">
-          {t(
-            'entangle.subtitle',
-            'Bell state (|00⟩ + |11⟩)/√2 — neither qubit has a definite state alone; measuring one instantly determines the other'
-          )}
-        </p>
+        <p
+          className="compare-subtitle"
+          dangerouslySetInnerHTML={{
+            __html: renderInlineMathHtml(
+              t(
+                'entangle.subtitle',
+                'Bell state (|00⟩ + |11⟩)/√2 — neither qubit has a definite state alone; measuring one instantly determines the other'
+              )
+            ),
+          }}
+        />
       </div>
       <div className="entangle-layout">
         <div className="card entangle-main-card">
@@ -133,24 +139,29 @@ export default function EntangleTab() {
             src="entaglement.png"
             alt={t(
               'entangle.bannerAlt',
-              'Illustration of the coin-flip analogy for quantum entanglement: two people each flip a coin at separate detectors, connected by a glowing sphere of correlation cones — whichever way Coin A lands, Coin B instantly lands the opposite way, with the state indeterminate until measured.'
+              'Illustration of the coin-flip analogy for quantum entanglement: two people each measure an entangled qubit at separate detectors, connected by a glowing sphere of correlation — the outcomes are perfectly correlated upon measurement, with neither state definite beforehand.'
             )}
           />
           <div className="entangle-bell-state">
-            <span className="formula" style={{ fontSize: '1.05rem' }}>
-              (|00⟩ + |11⟩) / √2
+            <span className="formula" style={{ marginBottom: 0 }}>
+              <MathTex tex="|\Phi^+\rangle = \frac{|00\rangle + |11\rangle}{\sqrt{2}}" />
             </span>
-            <span className="muted-text" style={{ marginLeft: '14px', fontSize: '0.72rem' }}>
+            <span className="muted-text" style={{ marginLeft: '14px', fontSize: '0.74rem' }}>
               {t('entangle.jointStateLabel', 'joint state of both qubits')}
             </span>
           </div>
           <div className="card-title">{t('entangle.explainerTitle', 'What Is Quantum Entanglement?')}</div>
-          <p className="bit-explainer">
-            {t(
-              'entangle.explainerBody1',
-              'Quantum entanglement is a phenomenon in which two or more particles become linked so that their quantum states can no longer be described independently of one another — even when the particles are separated by enormous distances. Instead of two separate qubits each carrying their own state, the pair shares a single joint state, like the Bell state (|00⟩ + |11⟩)/√2 shown above: a 50/50 mix of "both measured 0" and "both measured 1," with no way to break it down into what qubit A or qubit B is doing on its own.'
-            )}
-          </p>
+          <p
+            className="bit-explainer"
+            dangerouslySetInnerHTML={{
+              __html: renderInlineMathHtml(
+                t(
+                  'entangle.explainerBody1',
+                  'Quantum entanglement is a phenomenon in which two or more particles become linked so that their quantum states can no longer be described independently of one another — even when the particles are separated by enormous distances. Instead of two separate qubits each carrying their own state, the pair shares a single joint state, like the Bell state (|00⟩ + |11⟩)/√2 shown above: a 50/50 mix of "both measured 0" and "both measured 1," with no way to break it down into what qubit A or qubit B is doing on its own.'
+                )
+              ),
+            }}
+          />
           <p className="bit-explainer" style={{ marginTop: '10px' }}>
             {t(
               'entangle.explainerBody2',
@@ -318,25 +329,29 @@ export default function EntangleTab() {
               ),
             }}
           />
-          <div
-            className="formula"
-            style={{ marginTop: '10px' }}
-            dangerouslySetInnerHTML={{
-              __html: t('entangle.tensorFormula1', '|0⟩⊗|0⟩ = [1,0]<sup>T</sup>⊗[1,0]<sup>T</sup> = [1,0,0,0]<sup>T</sup> = |00⟩'),
-            }}
-          />
+          <div className="math-formula-block">
+            <MathTex
+              display
+              tex="|0\rangle \otimes |0\rangle = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \otimes \begin{pmatrix} 1 \\ 0 \end{pmatrix} = \begin{pmatrix} 1 \\ 0 \\ 0 \\ 0 \end{pmatrix} = |00\rangle"
+            />
+          </div>
           <p
             className="bit-explainer"
-            style={{ marginTop: '10px' }}
+            style={{ marginTop: '12px' }}
             dangerouslySetInnerHTML={{
-              __html: t(
-                'entangle.tensorBody2',
-                "The Bell state above is also a 4-entry vector — [1,0,0,1]<sup>T</sup>/√2 — but try to factor it back into [a,b]<sup>T</sup>⊗[c,d]<sup>T</sup> = [ac,ad,bc,bd]<sup>T</sup> and there's no solution: <em>ad</em> = 0 and <em>bc</em> = 0 force one of each pair to be zero, which would also zero out <em>ac</em> or <em>bd</em> — no single-qubit states A and B multiply together to reproduce it."
+              __html: renderInlineMathHtml(
+                t(
+                  'entangle.tensorBody2',
+                  "The Bell state above is also a 4-entry vector — [1,0,0,1]<sup>T</sup>/√2 — but try to factor it back into [a,b]<sup>T</sup>⊗[c,d]<sup>T</sup> = [ac,ad,bc,bd]<sup>T</sup> and there's no solution: <em>ad</em> = 0 and <em>bc</em> = 0 force one of each pair to be zero, which would also zero out <em>ac</em> or <em>bd</em> — no single-qubit states A and B multiply together to reproduce it."
+                )
               ),
             }}
           />
-          <div className="formula" style={{ marginTop: '10px' }}>
-            {t('entangle.tensorFormula2', '(|00⟩ + |11⟩) / √2 = [1, 0, 0, 1]ᵀ/√2 ≠ [a,b]ᵀ ⊗ [c,d]ᵀ for any a, b, c, d')}
+          <div className="math-formula-block">
+            <MathTex
+              display
+              tex="\frac{|00\rangle + |11\rangle}{\sqrt{2}} = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 \\ 0 \\ 0 \\ 1 \end{pmatrix} \neq \begin{pmatrix} a \\ b \end{pmatrix} \otimes \begin{pmatrix} c \\ d \end{pmatrix} \quad \text{for any } a, b, c, d"
+            />
           </div>
           <p className="bit-explainer" style={{ marginTop: '10px' }}>
             {t(
@@ -362,12 +377,17 @@ export default function EntangleTab() {
         </div>
         <div className="card mt-14">
           <div className="card-title">{t('entangle.cernTitle', 'Why CERN Cares About Entanglement')}</div>
-          <p className="bit-explainer">
-            {t(
-              'entangle.cernBody1',
-              "This isn't only a teaching example. Physicists at the LHC have measured genuine quantum entanglement directly in the particles produced by proton-proton collisions — most notably between a top quark and its antiquark, created and decaying within a fraction of a trillionth of a trillionth of a second. The same Bell-state math on this page, (|00⟩ + |11⟩)/√2, describes a real, measured correlation in the highest-energy environment humans have ever built."
-            )}
-          </p>
+          <p
+            className="bit-explainer"
+            dangerouslySetInnerHTML={{
+              __html: renderInlineMathHtml(
+                t(
+                  'entangle.cernBody1',
+                  "This isn't only a teaching example. Physicists at the LHC have measured genuine quantum entanglement directly in the particles produced by proton-proton collisions — most notably between a top quark and its antiquark, created and decaying within a fraction of a trillionth of a trillionth of a second. The same Bell-state math on this page, (|00⟩ + |11⟩)/√2, describes a real, measured correlation in the highest-energy environment humans have ever built."
+                )
+              ),
+            }}
+          />
           <p className="bit-explainer" style={{ marginTop: '10px' }}>
             {t(
               'entangle.cernBody2',

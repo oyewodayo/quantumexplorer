@@ -106,6 +106,24 @@ export class Qubit {
     return `|ψ⟩ = ${a}|0⟩ + e^(i${phiDeg}°)${b}|1⟩`;
   }
 
+  getLatexFormula(): string {
+    const label = this.getLabel();
+    if (label === '|0⟩') return '|\\psi\\rangle = |0\\rangle';
+    if (label === '|1⟩') return '|\\psi\\rangle = |1\\rangle';
+    if (label === '|+⟩') return '|\\psi\\rangle = |+\\rangle = \\frac{|0\\rangle + |1\\rangle}{\\sqrt{2}}';
+    if (label === '|-⟩') return '|\\psi\\rangle = |-\\rangle = \\frac{|0\\rangle - |1\\rangle}{\\sqrt{2}}';
+    if (label === '|i⟩') return '|\\psi\\rangle = |i\\rangle = \\frac{|0\\rangle + i|1\\rangle}{\\sqrt{2}}';
+    if (label === '|-i⟩') return '|\\psi\\rangle = |-i\\rangle = \\frac{|0\\rangle - i|1\\rangle}{\\sqrt{2}}';
+    const a = round2(Math.sqrt(this.prob0()));
+    const b = round2(Math.sqrt(this.prob1()));
+    const phiDeg = Math.round((this.getPhi() * 180) / Math.PI) % 360;
+    if (phiDeg === 0) return `|\\psi\\rangle = ${a}|0\\rangle + ${b}|1\\rangle`;
+    if (phiDeg === 180) return `|\\psi\\rangle = ${a}|0\\rangle - ${b}|1\\rangle`;
+    if (phiDeg === 90) return `|\\psi\\rangle = ${a}|0\\rangle + ${b}i|1\\rangle`;
+    if (phiDeg === 270) return `|\\psi\\rangle = ${a}|0\\rangle - ${b}i|1\\rangle`;
+    return `|\\psi\\rangle = ${a}|0\\rangle + ${b}\\,e^{i\\,${phiDeg}^\\circ}|1\\rangle`;
+  }
+
   clone(): Qubit {
     const q = new Qubit();
     q.alpha = { ...this.alpha };

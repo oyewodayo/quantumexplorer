@@ -8,6 +8,7 @@ import { useNav } from '../../hooks/useNav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex from '../MathTex.tsx';
 
 const TELEPORT_STEP_MS = 750;
 const PRESET_MATCH_EPS = 1e-3;
@@ -79,6 +80,7 @@ export default function TeleportTab() {
       return {
         label: '?',
         formula: t('teleport.bobFormulaUndetermined', '|ψ⟩ = ?'),
+        latex: '|\\psi\\rangle = \\;?',
       };
     }
     const theta = Math.acos(Math.max(-1, Math.min(1, bobBloch.z / r)));
@@ -88,6 +90,7 @@ export default function TeleportTab() {
     return {
       label: tmp.getLabel(),
       formula: tmp.getFormula(),
+      latex: tmp.getLatexFormula(),
     };
   }, [bobBloch, t]);
 
@@ -426,7 +429,7 @@ export default function TeleportTab() {
               </div>
             </div>
             <div className="formula" id="formula-teleport-alice" style={{ marginTop: '10px', textAlign: 'center' }}>
-              {aliceQubit.getFormula()}
+              <MathTex tex={aliceQubit.getLatexFormula()} />
             </div>
           </div>
           <div className="compare-divider">
@@ -458,7 +461,7 @@ export default function TeleportTab() {
               </div>
             </div>
             <div className="formula" id="formula-teleport-bob" style={{ marginTop: '10px', textAlign: 'center' }}>
-              {bobInfo.formula}
+              <MathTex tex={bobInfo.latex} />
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
+import { renderInlineMathHtml } from '../MathTex.tsx';
 
 interface ConceptDef {
   titleKey: string;
@@ -667,11 +668,10 @@ export default function ImportantConceptsTab() {
                   <div className="card-title">
                     <b>{item.title}</b>
                   </div>
-                  {item.isHtml ? (
-                    <div className="bit-explainer" dangerouslySetInnerHTML={{ __html: item.body }} />
-                  ) : (
-                    <p className="bit-explainer">{item.body}</p>
-                  )}
+                  <div
+                    className="bit-explainer"
+                    dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(item.body) }}
+                  />
                 </div>
               ))}
             </div>
@@ -699,7 +699,10 @@ export default function ImportantConceptsTab() {
               <div className="card-title">
                 <b>{zoomedConcept.title}</b>
               </div>
-              <div className="bit-explainer" dangerouslySetInnerHTML={{ __html: zoomedConcept.bodyHtml }} />
+              <div
+                className="bit-explainer"
+                dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(zoomedConcept.bodyHtml) }}
+              />
             </div>
           </div>
         </div>
