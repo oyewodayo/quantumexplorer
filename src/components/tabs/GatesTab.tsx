@@ -21,6 +21,8 @@ import { setTabSub } from '../../state/nav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission, { type MissionDef } from '../LabMission.tsx';
+import MathTex, { cellToLatex } from '../MathTex.tsx';
 
 const GATES_TRYME_INTERVAL_MS = 2800;
 
@@ -409,6 +411,37 @@ export default function GatesTab() {
         </div>
       </div>
       <div id="gates-quantum-panel" style={{ display: domain === 'quantum' ? undefined : 'none' }}>
+        <LabMission
+          missions={[
+            {
+              id: 'gates-plus',
+              title: 'Create equal superposition |+⟩',
+              goal: 'Starting from |0⟩, apply gates to land the Bloch vector on |+⟩ (the +X axis).',
+              hint: 'The Hadamard (H) gate rotates |0⟩ directly to |+⟩ in one step.',
+              check: () => bloch.x > 0.96,
+            },
+            {
+              id: 'gates-minus',
+              title: 'Flip relative phase to |−⟩',
+              goal: 'Move the qubit to |−⟩ (the −X axis): same 50/50 probabilities, opposite 180° phase.',
+              hint: 'From |+⟩, apply Pauli-Z (or start at |0⟩ and apply X then H).',
+              check: () => bloch.x < -0.96,
+            },
+            {
+              id: 'gates-plus-i',
+              title: 'Reach the Y-axis state |i⟩',
+              goal: 'Steer the Bloch vector onto |i⟩ (the +Y axis, phase φ = 90°).',
+              hint: 'From |0⟩, apply H (to reach |+⟩) followed by the S gate (a 90° Z-rotation).',
+              check: () => bloch.y > 0.96,
+            },
+          ] as MissionDef[]}
+          onReset={() => {
+            setQubit(new Qubit());
+            setMatrixView(null);
+            setHistory([]);
+            setHistoryCursor(-1);
+          }}
+        />
         <div className="layout-two gates-layout">
           <div className="gates-left-panel">
             <div className="bloch-wrap" ref={blochWrapRef}>
@@ -543,20 +576,12 @@ export default function GatesTab() {
                 {!matrixView ? (
                   <span className="muted-text">{t('gates.selectAGate', '← select a gate')}</span>
                 ) : (
-                  <>
-                    <div className="matrix-name">{matrixView.name}</div>
-                    <div className="matrix-body">
-                      <span className="matrix-bracket">[</span>
-                      <div className="matrix-cells">
-                        {matrixView.cells.map((cell, idx) => (
-                          <span key={idx} className="matrix-cell" style={{ color: matrixView.color }}>
-                            {cell}
-                          </span>
-                        ))}
-                      </div>
-                      <span className="matrix-bracket">]</span>
-                    </div>
-                  </>
+                  <div style={{ color: matrixView.color, padding: '6px 0' }}>
+                    <MathTex
+                      display
+                      tex={`${matrixView.name.replace(/\s*=\s*$/, '')} = \\begin{pmatrix} ${cellToLatex(matrixView.cells[0])} & ${cellToLatex(matrixView.cells[1])} \\\\ ${cellToLatex(matrixView.cells[2])} & ${cellToLatex(matrixView.cells[3])} \\end{pmatrix}`}
+                    />
+                  </div>
                 )}
               </div>
             </div>

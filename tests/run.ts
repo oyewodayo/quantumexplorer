@@ -8,6 +8,18 @@ import { noiseCompute, noiseT2Eff } from '../src/core/noise.ts';
 import { interferenceIntensity, interferenceMaxIntensity } from '../src/core/interference.ts';
 import { layoutMindmap } from '../src/core/mindmapLayout.ts';
 import { MINDMAP_TREE, ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
+import { EXTRA_QUIZ_QUESTIONS, getQuestionsForLesson, LEARNING_TRACKS } from '../src/content/learningData.ts';
+import { ROUTES, getRouteByPath, tabToPath } from '../src/state/routes.ts';
+import { toOpenQASM, toQiskitPython } from '../src/core/circuitExport.ts';
+import {
+  answerQuizQuestion,
+  clearQuizQuestion,
+  completeMission,
+  exportProgressJSON,
+  getProgress,
+  importProgressJSON,
+  resetProgress,
+} from '../src/state/progress.ts';
 import { TunnelSolver, TUNNEL_N, type TunnelBarrier } from '../src/core/tunnelSolver.ts';
 
 // ─── TUNNEL SOLVER (src/core/tunnelSolver.ts) ─────────────────────────
@@ -456,6 +468,61 @@ check('Lessons: each quiz points at a real lesson and a valid correct option', (
     assert.ok(ids.has(q.lessonId), 'quiz for unknown lesson ' + q.lessonId);
     assert.ok(q.correct >= 0 && q.correct < q.options.length, 'bad correct index for ' + q.lessonId);
   }
+  for (const [lessonId, extras] of Object.entries(EXTRA_QUIZ_QUESTIONS)) {
+    assert.ok(ids.has(lessonId), 'extra quiz for unknown lesson ' + lessonId);
+    for (const q of extras) {
+      assert.ok(q.correct >= 0 && q.correct < q.options.length, 'bad extra quiz correct index for ' + lessonId);
+    }
+  }
+  assert.ok(getQuestionsForLesson('gates').length >= 3, 'gates lesson should have multi-question quiz');
+  for (const track of LEARNING_TRACKS) {
+    for (const id of track.lessonIds) assert.ok(ids.has(id), 'track references unknown lesson ' + id);
+  }
+});
+
+check('SEO routes: every route has a unique slug and round-trips via getRouteByPath', () => {
+  const slugs = new Set<string>();
+  for (const r of ROUTES) {
+    assert.ok(r.slug.length > 0 && !slugs.has(r.slug), 'duplicate or empty slug: ' + r.slug);
+    slugs.add(r.slug);
+    assert.strictEqual(getRouteByPath('/' + r.slug)?.tab, r.tab);
+    assert.strictEqual(tabToPath(r.tab), '/' + r.slug);
+  }
+});
+
+check('Circuit export: generates valid OpenQASM 2.0 and Qiskit Python for Bell & Toffoli circuits', () => {
+  const qasm = toOpenQASM(2, [
+    { type: 'single', qubit: 0, key: 'H' },
+    { type: 'cnot', control: 0, target: 1 },
+  ]);
+  assert.ok(qasm.includes('OPENQASM 2.0;') && qasm.includes('h q[0];') && qasm.includes('cx q[0],q[1];'));
+  const py = toQiskitPython(3, [{ type: 'toffoli', c1: 0, c2: 1, target: 2 }]);
+  assert.ok(py.includes('QuantumCircuit(3, 3)') && py.includes('qc.ccx(0, 1, 2)'));
+});
+
+check('Progress store: tracks quiz mastery, retries, lab missions, and JSON export/import', () => {
+  resetProgress();
+  // Wrong answer should NOT mark lesson completed
+  answerQuizQuestion('gates', 0, 2, false);
+  assert.ok(!getProgress().completedLessons.includes('gates'), 'wrong answer should not mark lesson complete');
+  // Retry clears answer
+  clearQuizQuestion('gates', 0);
+  assert.strictEqual(getProgress().quizHistory.gates, undefined);
+  // Correct answer marks lesson completed
+  answerQuizQuestion('gates', 0, 1, true);
+  assert.ok(getProgress().completedLessons.includes('gates'));
+  // Lab mission tracking
+  completeMission('gates-plus');
+  assert.ok(getProgress().completedMissions.includes('gates-plus'));
+  // Export & import round-trip
+  const backup = exportProgressJSON();
+  resetProgress();
+  assert.strictEqual(getProgress().completedLessons.length, 0);
+  const res = importProgressJSON(backup);
+  assert.ok(res.ok);
+  assert.ok(getProgress().completedLessons.includes('gates'));
+  assert.ok(getProgress().completedMissions.includes('gates-plus'));
+  resetProgress();
 });
 
 console.log(`\n${passed} check(s) passed.`);

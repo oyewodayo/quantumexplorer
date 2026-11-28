@@ -1,9 +1,35 @@
-/* Load Tailwind's design tokens and utilities without its global reset.
-   The existing simulation UI has a mature stylesheet that remains in use
-   until those screens are migrated to React. */
+/* Load Tailwind's design tokens and utilities without its global reset. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-@source "./App.jsx";
+@source "./App.tsx";
 @source "./components";
-@source "./main.jsx";
+@source "./main.tsx";
+
+/* Publication-grade KaTeX display math blocks */
+.math-formula-block {
+  margin: 14px 0 4px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-x: auto;
+}
+
+.math-formula-block .katex-display {
+  margin: 0.25em 0;
+  text-align: left;
+}
+
+.math-tex .katex {
+  font-size: 1.06em;
+  color: var(--text);
+}
+
+.matrix-display .math-tex .katex {
+  font-size: 1.15em;
+  color: inherit;
+}

@@ -32,6 +32,16 @@ export default function Tour({ skipTour }: { skipTour: boolean }) {
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 100, left: 100 });
 
   useEffect(() => {
+    const onReplay = () => {
+      setAppMode('sim');
+      switchToTab('qubit');
+      setStepIdx(0);
+    };
+    window.addEventListener('qe-replay-tour', onReplay);
+    return () => window.removeEventListener('qe-replay-tour', onReplay);
+  }, []);
+
+  useEffect(() => {
     if (skipTour) return;
     try {
       if (localStorage.getItem(TOUR_STORAGE_KEY)) return;

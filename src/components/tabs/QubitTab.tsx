@@ -6,6 +6,7 @@ import { setTabSub } from '../../state/nav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
 
 const CLASSICAL_TRYME_FLIPS = 5;
 const CLASSICAL_TRYME_INTERVAL_MS = 2600;
@@ -543,6 +544,25 @@ export default function QubitTab() {
           </button>
         </div>
         <div id="qubit-1q-panel" style={{ display: submode === '1q' ? undefined : 'none' }}>
+          <LabMission
+            missions={[
+              {
+                id: 'qubit-75-one',
+                title: 'Dial in 75% chance of |1⟩',
+                goal: 'Drag the Bloch sphere or adjust the θ slider until P(|1⟩) is between 72% and 78%.',
+                hint: 'θ = 120° gives sin²(60°) = 0.75 (75% |1⟩, 25% |0⟩).',
+                check: () => Math.abs(mainP1 - 75) <= 3.5,
+              },
+              {
+                id: 'qubit-phase-i',
+                title: 'Create the equator state |i⟩',
+                goal: 'Place the vector on the equator (50/50 odds) with phase φ near 90°.',
+                hint: 'Set θ ≈ 90° and φ ≈ 90°, or click the |i⟩ preset button.',
+                check: () => Math.abs(mainBloch.y) > 0.95 && mainBloch.y > 0,
+              },
+            ]}
+            onReset={() => setMainAngles({ theta: 0, phi: 0 })}
+          />
           <div className="compare-layout" style={{ gridTemplateColumns: '1fr', justifyItems: 'center' }}>
             <div className="compare-col quantum-col">
               <div className="col-label">

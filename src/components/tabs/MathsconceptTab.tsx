@@ -6,6 +6,7 @@ import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import { useTheme } from '../../hooks/useTheme.ts';
 import LessonEmbed from '../LessonEmbed.tsx';
+import MathTex from '../MathTex.tsx';
 
 export type MathsSection = 'complex' | 'vectors' | 'matrices' | 'statevector' | 'dirac' | 'tensor';
 
@@ -300,18 +301,11 @@ export default function MathsconceptTab() {
                 "A qubit's amplitudes aren't plain real numbers — they're complex numbers, each with a real part and an imaginary part. That extra dimension is what makes phase (and interference) possible."
               )}
             </p>
-            <div
-              className="formula"
-              style={{ marginTop: '12px' }}
-              dangerouslySetInnerHTML={{ __html: t('maths.complexFormula1', 'z = a + bi, i² = −1') }}
-            />
-            <div className="formula">{t('maths.complexFormula2', 'Modulus: |z| = √(a² + b²)')}</div>
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.complexFormula3', 'Polar form: z = r·e<sup>iθ</sup> = r(cos θ + i sin θ)'),
-              }}
-            />
+            <div className="math-formula-block">
+              <MathTex display tex="z = a + bi, \qquad i^2 = -1" />
+              <MathTex display tex="\text{Modulus:}\quad |z| = \sqrt{a^2 + b^2}" />
+              <MathTex display tex="\text{Polar form:}\quad z = r e^{i\theta} = r(\cos\theta + i\sin\theta)" />
+            </div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.complexBody2',
@@ -330,26 +324,12 @@ export default function MathsconceptTab() {
                 "A qubit's state is a vector in a 2-dimensional complex vector space, written as a column of its two amplitudes."
               )}
             </p>
-            <div
-              className="formula"
-              style={{ marginTop: '12px' }}
-              dangerouslySetInnerHTML={{
-                __html: t('maths.vectorsFormula1', '|0⟩ = [1, 0]<sup>T</sup> |1⟩ = [0, 1]<sup>T</sup>'),
-              }}
-            />
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.vectorsFormula2', '|ψ⟩ = α|0⟩ + β|1⟩ = [α, β]<sup>T</sup>'),
-              }}
-            />
-            <div className="formula">{t('maths.vectorsFormula3', 'Normalization: |α|² + |β|² = 1')}</div>
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.vectorsFormula4', 'Inner product: ⟨φ|ψ⟩ = φ<sub>0</sub>*ψ<sub>0</sub> + φ<sub>1</sub>*ψ<sub>1</sub>'),
-              }}
-            />
+            <div className="math-formula-block">
+              <MathTex display tex="|0\rangle = \begin{pmatrix} 1 \\ 0 \end{pmatrix}, \qquad |1\rangle = \begin{pmatrix} 0 \\ 1 \end{pmatrix}" />
+              <MathTex display tex="|\psi\rangle = \alpha|0\rangle + \beta|1\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix}" />
+              <MathTex display tex="\text{Normalization:}\quad |\alpha|^2 + |\beta|^2 = 1" />
+              <MathTex display tex="\text{Inner product:}\quad \langle\phi|\psi\rangle = \phi_0^*\psi_0 + \phi_1^*\psi_1" />
+            </div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.vectorsBody2',
@@ -368,16 +348,11 @@ export default function MathsconceptTab() {
                 'Every quantum gate is a matrix. Applying a gate to a qubit is just matrix-vector multiplication — the gate matrix times the state vector gives the new state vector.'
               )}
             </p>
-            <div className="formula" style={{ marginTop: '12px' }}>
-              {t('maths.matricesFormula1', 'Pauli-X = [[0, 1], [1, 0]]')}
+            <div className="math-formula-block">
+              <MathTex display tex="\text{Pauli-}X = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}, \qquad H = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}" />
+              <MathTex display tex="X|0\rangle = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}\begin{pmatrix} 1 \\ 0 \end{pmatrix} = \begin{pmatrix} 0 \\ 1 \end{pmatrix} = |1\rangle" />
+              <MathTex display tex="\text{Unitary condition:}\quad U^\dagger U = I" />
             </div>
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.matricesFormula2', 'X|0⟩ = [[0,1],[1,0]]·[1,0]<sup>T</sup> = [0,1]<sup>T</sup> = |1⟩'),
-              }}
-            />
-            <div className="formula">{t('maths.matricesFormula3', 'Unitary condition: U†U = I')}</div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.matricesBody2',
@@ -396,21 +371,11 @@ export default function MathsconceptTab() {
                 'The state vector |ψ⟩ is the complete description of a qubit — everything you can ever predict about it (measurement odds, how it responds to a gate) is computed from these two amplitudes.'
               )}
             </p>
-            <div className="formula" style={{ marginTop: '12px' }}>
-              {t('maths.svFormula1', '|ψ⟩ = α|0⟩ + β|1⟩')}
+            <div className="math-formula-block">
+              <MathTex display tex="|\psi\rangle = \alpha|0\rangle + \beta|1\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix}" />
+              <MathTex display tex="\text{Bloch form:}\quad |\psi\rangle = \cos\!\left(\frac{\theta}{2}\right)|0\rangle + e^{i\phi}\sin\!\left(\frac{\theta}{2}\right)|1\rangle" />
+              <MathTex display tex="P(0) = |\alpha|^2, \qquad P(1) = |\beta|^2" />
             </div>
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.svFormula2', 'Bloch form: |ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup>sin(θ/2)|1⟩'),
-              }}
-            />
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.svFormula3', 'P(0) = |α|² P(1) = |β|²'),
-              }}
-            />
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.svBody2',
@@ -519,7 +484,10 @@ export default function MathsconceptTab() {
                   <div className="card">
                     <div className="card-title">{t('common.stateVector', 'State Vector')}</div>
                     <div className="formula" id="sv-quantum-formula">
-                      |ψ⟩ = {round2(alpha)}|0⟩ + {round2(beta)}|1⟩
+                      <MathTex
+                        display
+                        tex={`|\\psi\\rangle = ${round2(alpha)}|0\\rangle + ${round2(beta)}|1\\rangle = \\begin{pmatrix} ${round2(alpha)} \\\\ ${round2(beta)} \\end{pmatrix}`}
+                      />
                     </div>
                     <div className="prob-rows" style={{ marginTop: '10px' }}>
                       <div className="prob-row">
@@ -566,18 +534,13 @@ export default function MathsconceptTab() {
                 'The |·⟩ and ⟨·| symbols used everywhere in this app are Dirac\'s "bra-ket" notation — a compact shorthand for vectors and their inner products.'
               )}
             </p>
-            <div className="formula" style={{ marginTop: '12px' }}>
-              {t('maths.diracFormula1', 'Ket: |ψ⟩ — a column vector (a state)')}
+            <div className="math-formula-block">
+              <MathTex display tex="\text{Ket:}\quad |\psi\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix} \quad \text{(column vector)}" />
+              <MathTex display tex="\text{Bra:}\quad \langle\psi| = \begin{pmatrix} \alpha^* & \beta^* \end{pmatrix} \quad \text{(conjugate-transpose row vector)}" />
+              <MathTex display tex="\text{Inner product (bra-ket):}\quad \langle\phi|\psi\rangle = \phi_0^*\psi_0 + \phi_1^*\psi_1" />
+              <MathTex display tex="\langle 0|0\rangle = 1, \qquad \langle 0|1\rangle = 0, \qquad \langle 1|1\rangle = 1" />
+              <MathTex display tex="\text{Outer product (ket-bra):}\quad |\psi\rangle\langle\phi| = \begin{pmatrix} \alpha\phi_0^* & \alpha\phi_1^* \\ \beta\phi_0^* & \beta\phi_1^* \end{pmatrix}" />
             </div>
-            <div className="formula">{t('maths.diracFormula2', 'Bra: ⟨ψ| — the conjugate-transpose row vector')}</div>
-            <div className="formula">{t('maths.diracFormula3', 'Bra-ket: ⟨φ|ψ⟩ — an inner product (a number)')}</div>
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.diracFormula4', '⟨0|0⟩ = 1 ⟨0|1⟩ = 0 ⟨1|1⟩ = 1'),
-              }}
-            />
-            <div className="formula">{t('maths.diracFormula5', 'Ket-bra: |ψ⟩⟨φ| — an outer product (a matrix/operator)')}</div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.diracBody2',
@@ -596,25 +559,18 @@ export default function MathsconceptTab() {
                 'The tensor product (⊗) is how two independent vector spaces combine into one larger joint space — stack every entry of the first vector against every entry of the second, multiplying each pair. An n-dimensional vector combined with an m-dimensional one produces an n×m-dimensional vector.'
               )}
             </p>
-            <div
-              className="formula"
-              style={{ marginTop: '12px' }}
-              dangerouslySetInnerHTML={{
-                __html: t('maths.tensorFormula1', '[a, b]<sup>T</sup> ⊗ [c, d]<sup>T</sup> = [ac, ad, bc, bd]<sup>T</sup>'),
-              }}
-            />
+            <div className="math-formula-block">
+              <MathTex display tex="\begin{pmatrix} a \\ b \end{pmatrix} \otimes \begin{pmatrix} c \\ d \end{pmatrix} = \begin{pmatrix} ac \\ ad \\ bc \\ bd \end{pmatrix}" />
+            </div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.tensorBody2',
                 'Two independent qubits combine exactly this way: each is a 2-entry vector, so their joint state is a 4-entry vector — one entry for each combination of basis states, |00⟩, |01⟩, |10⟩, |11⟩.'
               )}
             </p>
-            <div
-              className="formula"
-              dangerouslySetInnerHTML={{
-                __html: t('maths.tensorFormula2', '|0⟩⊗|0⟩ = [1,0]<sup>T</sup>⊗[1,0]<sup>T</sup> = [1,0,0,0]<sup>T</sup> = |00⟩'),
-              }}
-            />
+            <div className="math-formula-block">
+              <MathTex display tex="|0\rangle \otimes |0\rangle = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \otimes \begin{pmatrix} 1 \\ 0 \end{pmatrix} = \begin{pmatrix} 1 \\ 0 \\ 0 \\ 0 \end{pmatrix} = |00\rangle" />
+            </div>
             <p className="bit-explainer" style={{ marginTop: '12px' }}>
               {t(
                 'maths.tensorBody3',

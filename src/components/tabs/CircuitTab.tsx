@@ -17,6 +17,8 @@ import { setTabSub } from '../../state/nav.ts';
 import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
+import LabMission from '../LabMission.tsx';
+import CircuitCodeExport from '../CircuitCodeExport.tsx';
 
 const SLOT_COUNT = 8;
 const CIRCUIT_MULTIQUBIT_MAX_STEPS = 10;
@@ -1265,6 +1267,13 @@ export default function CircuitTab() {
                   <button className="btn-run" id="btn-run-circuit" onClick={() => runCircuit1()}>
                     {t('common.run', '▶ Run')}
                   </button>
+                  <button
+                    className="btn-secondary"
+                    disabled={circuitGates.length === 0}
+                    onClick={() => setCircuitGates((prev) => prev.slice(0, -1))}
+                  >
+                    Undo
+                  </button>
                   <button className="btn-secondary" id="btn-clear-circuit" onClick={clearCircuit1}>
                     {t('common.clear', 'Clear')}
                   </button>
@@ -1275,6 +1284,10 @@ export default function CircuitTab() {
                     {c1Status}
                   </span>
                 </div>
+                <CircuitCodeExport
+                  numQubits={1}
+                  gates={circuitGates.map((key) => ({ type: 'single' as const, qubit: 0, key }))}
+                />
                 <div className="card explainer-card" style={{ marginTop: '4px' }}>
                   <div className="card-title">{t('circuits.whatsGoingOn', "What's going on")}</div>
                   <Explainer id="circuit-explainer" html={c1Explainer} />
@@ -1342,6 +1355,33 @@ export default function CircuitTab() {
 
           {/* 2Q BUILDER */}
           <div id="circuit-2q-panel" style={{ display: circuitMode === '2q' ? undefined : 'none' }}>
+            <LabMission
+              missions={[
+                {
+                  id: 'circuit-bell-phi-plus',
+                  title: 'Build the |Φ⁺⟩ Bell pair',
+                  goal: 'Construct a 2-qubit circuit and press Run so the output is 50% |00⟩ and 50% |11⟩ (with 0% |01⟩ and |10⟩).',
+                  hint: 'Add H on Qubit 0, then add CNOT Q0→Q1, and click ▶ Run.',
+                  check: () =>
+                    Math.abs(c2State.prob(0) - 0.5) < 0.02 &&
+                    Math.abs(c2State.prob(3) - 0.5) < 0.02 &&
+                    c2State.prob(1) < 0.01 &&
+                    c2State.prob(2) < 0.01,
+                },
+                {
+                  id: 'circuit-bell-psi-plus',
+                  title: 'Build the anti-correlated |Ψ⁺⟩ Bell pair',
+                  goal: 'Construct a 2-qubit circuit and press Run so the output is 50% |01⟩ and 50% |10⟩ (always opposite outcomes).',
+                  hint: 'Apply X on Qubit 1, H on Qubit 0, then CNOT Q0→Q1, and click ▶ Run.',
+                  check: () =>
+                    Math.abs(c2State.prob(1) - 0.5) < 0.02 &&
+                    Math.abs(c2State.prob(2) - 0.5) < 0.02 &&
+                    c2State.prob(0) < 0.01 &&
+                    c2State.prob(3) < 0.01,
+                },
+              ]}
+              onReset={clearCircuit2}
+            />
             <div className="circuit-top">
               <div className="circuit-left">
                 <div className="section-label">{t('circuits.targetQubit2', 'Target Qubit — new gates apply to')}</div>
@@ -1420,6 +1460,13 @@ export default function CircuitTab() {
                   <button className="btn-run" id="btn-run-circuit-2q" onClick={() => runCircuit2()}>
                     {t('common.run', '▶ Run')}
                   </button>
+                  <button
+                    className="btn-secondary"
+                    disabled={c2Gates.length === 0}
+                    onClick={() => setC2Gates((prev) => prev.slice(0, -1))}
+                  >
+                    Undo
+                  </button>
                   <button className="btn-secondary" id="btn-clear-circuit-2q" onClick={clearCircuit2}>
                     {t('common.clear', 'Clear')}
                   </button>
@@ -1427,6 +1474,7 @@ export default function CircuitTab() {
                     {c2Status}
                   </span>
                 </div>
+                <CircuitCodeExport numQubits={2} gates={c2Gates} />
                 <div className="card explainer-card" style={{ marginTop: '4px' }}>
                   <div className="card-title">{t('circuits.whatsGoingOn', "What's going on")}</div>
                   <Explainer id="circuit-2q-explainer" html={c2Explainer} />
@@ -1688,6 +1736,13 @@ export default function CircuitTab() {
                   <button className="btn-run" id="btn-run-circuit-3q" onClick={() => runCircuit3()}>
                     {t('common.run', '▶ Run')}
                   </button>
+                  <button
+                    className="btn-secondary"
+                    disabled={c3Gates.length === 0}
+                    onClick={() => setC3Gates((prev) => prev.slice(0, -1))}
+                  >
+                    Undo
+                  </button>
                   <button className="btn-secondary" id="btn-clear-circuit-3q" onClick={clearCircuit3}>
                     {t('common.clear', 'Clear')}
                   </button>
@@ -1695,6 +1750,7 @@ export default function CircuitTab() {
                     {c3Status}
                   </span>
                 </div>
+                <CircuitCodeExport numQubits={3} gates={c3Gates} />
                 <div className="card explainer-card" style={{ marginTop: '4px' }}>
                   <div className="card-title">{t('circuits.whatsGoingOn', "What's going on")}</div>
                   <Explainer id="circuit-3q-explainer" html={c3Explainer} />

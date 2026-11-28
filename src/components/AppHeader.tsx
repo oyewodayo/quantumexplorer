@@ -57,6 +57,15 @@ export default function AppHeader() {
         >
           {LANGUAGES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
         </select>
+        <button
+          className="theme-toggle"
+          id="tour-replay-btn"
+          title="Replay guided tour"
+          aria-label="Replay guided tour"
+          onClick={() => window.dispatchEvent(new Event('qe-replay-tour'))}
+        >
+          ?
+        </button>
         <button className="theme-toggle" id="theme-toggle" title={themeLabel} aria-label={themeLabel} onClick={toggleTheme}>
           <span id="theme-icon">{isDark ? '☀' : '☾'}</span>
         </button>
