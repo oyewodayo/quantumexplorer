@@ -665,6 +665,38 @@ check('3-Qubit Bit-Flip QEC: detects and recovers every single-qubit X flip with
   assert.strictEqual(cleanSyn.diagnosedQubit, null);
 });
 
+check('3-Qubit Bit-Flip QEC circuit preset: restores |i⟩ on Q0 across all 4 error branches with exact syndromes', () => {
+  const cases: Array<{ err: 0 | 1 | 2 | null; expectedQ1Z: number; expectedQ2Z: number }> = [
+    { err: null, expectedQ1Z: 1, expectedQ2Z: 1 }, // syndrome 00
+    { err: 2, expectedQ1Z: 1, expectedQ2Z: -1 },   // syndrome 01
+    { err: 1, expectedQ1Z: -1, expectedQ2Z: 1 },   // syndrome 10
+    { err: 0, expectedQ1Z: -1, expectedQ2Z: -1 },  // syndrome 11
+  ];
+  for (const c of cases) {
+    const st = new ThreeQubitState();
+    st.applySingleQubitGate(0, GATES.H.matrix);
+    st.applySingleQubitGate(0, GATES.S.matrix);
+    st.applyCNOT(0, 1);
+    st.applyCNOT(0, 2);
+    if (c.err !== null) st.applySingleQubitGate(c.err, GATES.X.matrix);
+    st.applyCNOT(0, 1);
+    st.applyCNOT(0, 2);
+    if (c.err === 0) {
+      const beforeToffoli = st.getSingleQubitBloch(0);
+      approxEqual(beforeToffoli.y, -1, 1e-9, 'Q0 should be flipped to |-i⟩ before Toffoli');
+    }
+    st.applyToffoli(1, 2, 0);
+    const b0 = st.getSingleQubitBloch(0);
+    const b1 = st.getSingleQubitBloch(1);
+    const b2 = st.getSingleQubitBloch(2);
+    approxEqual(b0.x, 0, 1e-9, `err=${c.err}: Q0 Bloch x`);
+    approxEqual(b0.y, 1, 1e-9, `err=${c.err}: Q0 restored to |i⟩ (Bloch y = +1)`);
+    approxEqual(b0.z, 0, 1e-9, `err=${c.err}: Q0 Bloch z`);
+    approxEqual(b1.z, c.expectedQ1Z, 1e-9, `err=${c.err}: Q1 syndrome`);
+    approxEqual(b2.z, c.expectedQ2Z, 1e-9, `err=${c.err}: Q2 syndrome`);
+  }
+});
+
 check('QEC Leakage + LRU: uncorrected |2> leakage degrades |+> fidelity to 25%, while LRU restores 100%', () => {
   const rawLeak = simulateLeakageInQec(Math.PI / 2, 1, false, true);
   approxEqual(rawLeak.fidelity, 0.25, 1e-9, 'uncorrected leakage fidelity on |+>');

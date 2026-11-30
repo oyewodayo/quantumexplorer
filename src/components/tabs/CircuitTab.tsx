@@ -66,6 +66,8 @@ export type MultiGateEntry =
 interface MultiCircuitPreset {
   name: string;
   gates: MultiGateEntry[];
+  stepExplains?: string[];
+  outcomeExplain?: string;
 }
 
 const CIRCUIT2_PRESETS: MultiCircuitPreset[] = [
@@ -125,6 +127,31 @@ const CIRCUIT3_PRESETS: MultiCircuitPreset[] = [
       { type: 'toffoli', control1: 0, control2: 1, target: 2 },
       { type: 'cnot', control: 0, target: 1 },
     ],
+  },
+  {
+    name: 'Bit-Flip QEC',
+    gates: [
+      { type: 'single', qubit: 0, key: 'H' },
+      { type: 'single', qubit: 0, key: 'S' },
+      { type: 'cnot', control: 0, target: 1 },
+      { type: 'cnot', control: 0, target: 2 },
+      { type: 'single', qubit: 0, key: 'X' },
+      { type: 'cnot', control: 0, target: 1 },
+      { type: 'cnot', control: 0, target: 2 },
+      { type: 'toffoli', control1: 1, control2: 2, target: 0 },
+    ],
+    stepExplains: [
+      '<strong>Prepare logical qubit (1/2):</strong> H puts Q0 into |+⟩ = (|0⟩ + |1⟩)/√2 while Q1 and Q2 stay at |0⟩.',
+      '<strong>Prepare logical qubit (2/2):</strong> S adds a 90° phase so Q0 is |i⟩ = (|0⟩ + i|1⟩)/√2 — watch Q0\'s Bloch sphere point to |i⟩. (We use |i⟩ rather than |+⟩ because a bit flip visibly turns |i⟩ into |-i⟩.)',
+      '<strong>Encode (1/2):</strong> CNOT Q0→Q1 begins spreading Q0\'s superposition across multiple physical qubits without cloning it.',
+      '<strong>Encode (2/2):</strong> CNOT Q0→Q2 finishes encoding |i⟩ into the 3-qubit logical state (|000⟩ + i|111⟩)/√2. Notice all three Bloch spheres shrink to <em>mixed (0%)</em> — the information now lives in their shared entanglement.',
+      '<strong>Bit-flip error on Q0!</strong> An unwanted Pauli-X noise gate flips Q0, knocking the state out of the {|000⟩, |111⟩} code space into (|100⟩ + i|011⟩)/√2.',
+      '<strong>Decode &amp; extract syndrome (1/2):</strong> CNOT Q0→Q1 compares Q0 against Q1, recording their mismatch onto Q1.',
+      '<strong>Decode &amp; extract syndrome (2/2):</strong> CNOT Q0→Q2 compares Q0 against Q2. Look at the Bloch spheres: Q1 and Q2 are both |1⟩ (syndrome <code>11</code> = "Q0 flipped!"), while Q0 is disentangled but corrupted to <strong>|-i⟩</strong>.',
+      '<strong>Autonomous Toffoli recovery:</strong> Because both syndrome qubits Q1 and Q2 are |1⟩, Toffoli Q1,Q2→Q0 fires and flips Q0 back from |-i⟩ to <strong>|i⟩</strong> — restoring the exact original amplitude and phase with 100% fidelity!',
+    ],
+    outcomeExplain:
+      '<strong style="color:var(--success)">Bit-Flip QEC succeeded!</strong> Q0 started as |i⟩ (step 2), was encoded across 3 qubits (step 4), suffered a bit-flip X error on Q0 (step 5), was diagnosed by syndrome (Q1,Q2) = |11⟩ (step 7, where Q0 was corrupted to |-i⟩), and was autonomously restored to <strong>|i⟩</strong> by Toffoli Q1,Q2→Q0 (step 8).<br><br>Click <strong>Run History</strong> steps 2 → 4 → 5 → 7 → 8 (or use the <strong>Step debugger ◀/▶</strong>) to watch Q0\'s Bloch sphere go |i⟩ → mixed → |-i⟩ → |i⟩ — or swap step 5 to X on Q1 or Q2 (or remove it) and re-run: Q0 still returns to |i⟩ every time!',
   },
 ];
 
@@ -187,7 +214,62 @@ function describeOutcome2(state: TwoQubitState): string {
     : `Sequence complete. Final state: ${state.getFormula()}.`;
 }
 
-function describeOutcome3(state: ThreeQubitState): string {
+function sameGateEntry(a: MultiGateEntry, b: MultiGateEntry): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === 'single' && b.type === 'single') return a.qubit === b.qubit && a.key === b.key;
+  if (a.type === 'cnot' && b.type === 'cnot') return a.control === b.control && a.target === b.target;
+  if (a.type === 'toffoli' && b.type === 'toffoli') {
+    return a.control1 === b.control1 && a.control2 === b.control2 && a.target === b.target;
+  }
+  return false;
+}
+
+function findMatchingPreset3(gates: MultiGateEntry[]): MultiCircuitPreset | undefined {
+  return CIRCUIT3_PRESETS.find(
+    (p) => p.gates.length === gates.length && p.gates.every((g, idx) => sameGateEntry(g, gates[idx]))
+  );
+}
+
+function describeStepExplain3(gates: MultiGateEntry[], i: number, formula: string): string {
+  const entry = gates[i];
+  const preset = findMatchingPreset3(gates);
+  const custom = preset?.stepExplains?.[i];
+  if (custom) {
+    const color = describeStepColor(entry);
+    return (
+      `<strong style="color:${color}">Step ${i + 1}: ${entryLabel(entry)}.</strong> ${custom} ` +
+      `<br><br>State is now <span style="font-family:'JetBrains Mono',monospace">${formula}</span>.`
+    );
+  }
+  return describeStepExplain(entry, i, formula);
+}
+
+function describeOutcome3(state: ThreeQubitState, gates: MultiGateEntry[]): string {
+  const preset = findMatchingPreset3(gates);
+  if (preset?.outcomeExplain) return preset.outcomeExplain;
+
+  // Recognize modified Bit-Flip QEC variants (no error, or X error moved to Q0/Q1/Q2)
+  const isBitFlipQecVariant =
+    (gates.length === 7 || gates.length === 8) &&
+    sameGateEntry(gates[0], { type: 'single', qubit: 0, key: 'H' }) &&
+    sameGateEntry(gates[1], { type: 'single', qubit: 0, key: 'S' }) &&
+    sameGateEntry(gates[2], { type: 'cnot', control: 0, target: 1 }) &&
+    sameGateEntry(gates[3], { type: 'cnot', control: 0, target: 2 }) &&
+    sameGateEntry(gates[gates.length - 3], { type: 'cnot', control: 0, target: 1 }) &&
+    sameGateEntry(gates[gates.length - 2], { type: 'cnot', control: 0, target: 2 }) &&
+    sameGateEntry(gates[gates.length - 1], { type: 'toffoli', control1: 1, control2: 2, target: 0 }) &&
+    (gates.length === 7 || (gates[4].type === 'single' && gates[4].key === 'X'));
+
+  if (isBitFlipQecVariant) {
+    const b0 = state.getSingleQubitBloch(0);
+    if (b0.y > 0.99) {
+      const errQubit = gates.length === 8 && gates[4].type === 'single' ? gates[4].qubit : null;
+      const synMap: Record<number, string> = { 0: '11 (Q0 flipped → Toffoli fired)', 1: '10 (Q1 flipped)', 2: '01 (Q2 flipped)' };
+      const synText = errQubit === null ? '00 (no error)' : synMap[errQubit];
+      return `<strong style="color:var(--success)">Bit-Flip QEC succeeded!</strong> Syndrome (Q1,Q2) = <code>${synText}</code>, and Q0 returned cleanly to its original <strong>|i⟩</strong> state with 100% fidelity.`;
+    }
+  }
+
   const p000 = state.prob(0),
     p111 = state.prob(7);
   const others = [1, 2, 3, 4, 5, 6].every((i) => state.prob(i) < 0.001);
@@ -871,7 +953,7 @@ export default function CircuitTab() {
     } else {
       const entry = c3Gates[clamped - 1];
       setC3Status(`Step ${clamped}/${c3Gates.length}: ${entryLabel(entry)}`);
-      setC3Explainer(describeStepExplain(entry, clamped - 1, st.getFormula()));
+      setC3Explainer(describeStepExplain3(c3Gates, clamped - 1, st.getFormula()));
     }
   }
 
@@ -1002,17 +1084,18 @@ export default function CircuitTab() {
         label: String(i + 1),
         color: describeStepColor(entry),
         title: `Step ${i + 1}: ${entryLabel(entry)} — ${st.getFormula()}`,
-        explain: describeStepExplain(entry, i, st.getFormula()),
+        explain: describeStepExplain3(gatesToRun, i, st.getFormula()),
       });
       setC3History([...hist]);
       setC3Cursor(hist.length - 1);
+      setC3Step(i + 1);
       await delay(130);
       setC3RunningStep(null);
     }
 
     setC3Running(false);
     setC3Status('Done');
-    setC3Explainer(describeOutcome3(st));
+    setC3Explainer(describeOutcome3(st, gatesToRun));
   }
 
   function restoreCircuit3Step(i: number) {
@@ -1020,6 +1103,7 @@ export default function CircuitTab() {
     const entry = c3History[i];
     if (!entry) return;
     setC3Cursor(i);
+    setC3Step(i + 1);
     const st = new ThreeQubitState();
     st.amps = entry.amps.map((a) => ({ ...a }));
     setC3State(st);
