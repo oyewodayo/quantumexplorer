@@ -67,6 +67,16 @@ header {
   max-width: 340px;
   flex: 0 1 300px;
 }
+.global-search .global-search-mobile-btn {
+  display: none;
+}
+.global-search .global-search-mobile-close {
+  display: none;
+}
+.global-search-panel {
+  position: relative;
+  width: 100%;
+}
 .global-search-field {
   position: relative;
   display: flex;
@@ -247,18 +257,102 @@ header {
   }
   .global-search {
     width: 210px;
+    flex: 0 1 210px;
   }
 }
 
 @media (max-width: 760px) {
+  .header-right {
+    gap: 8px;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+  .logo {
+    min-width: 34px;
+  }
+  .logo-badge {
+    width: 34px;
+    height: 34px;
+  }
+  /* Collapse desktop search bar into a single crisp icon button on mobile
+     so Language, Tour (?), and Dark/Light toggle always stay clearly visible. */
   .global-search {
-    width: 165px;
+    width: auto;
+    flex: 0 0 auto;
+    max-width: none;
+  }
+  .global-search .global-search-mobile-btn {
+    display: inline-flex;
+  }
+  .global-search-panel {
+    display: none;
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    z-index: 240;
+  }
+  .global-search.is-mobile-open .global-search-panel {
+    display: block;
+  }
+  .global-search.is-mobile-open .global-search-mobile-btn {
+    border-color: var(--zero);
+    color: var(--zero);
+    background: var(--zero-dim);
   }
   .global-search-kbd {
     display: none;
   }
+  .global-search-icon {
+    left: 12px;
+    width: 15px;
+    height: 15px;
+  }
   .global-search-input {
-    padding-right: 28px;
+    height: 38px;
+    font-size: 0.9rem;
+    padding: 0 64px 0 36px;
+  }
+  .global-search-clear {
+    right: 38px;
+  }
+  .global-search .global-search-mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .global-search-dropdown {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    max-height: 55vh;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+  .lang-select {
+    height: 34px;
+    padding: 0 8px;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+  .theme-toggle {
+    width: 34px;
+    height: 34px;
+    font-size: 0.9rem;
   }
   .header-tag {
     display: none;
@@ -495,39 +589,38 @@ header {
   }
 }
 
-/* ─── SIMULATION TAB DOCK ────────────────────────────── */
-/* A floating column of pill buttons, vertically centered on the left
-   edge and pinned there while the page (not this element) scrolls —
-   replaces the old horizontal header <nav>. Deliberately not a panel:
-   each pill pairs a mnemonic letter badge (Qubit, Gates, Circuit,
-   Measure, Statevec, Entangle, Tunnel, Interference are all distinct on
-   first letter) with its full label, always spelled out — never
-   abbreviated down to just the badge. A thin rail behind the badges reads
-   as a path/route, echoing the "circuits are a route" language used in
-   the Roadmap lesson text. Only shown in Concepts app-mode (display
-   toggled by setAppMode() in roadmap.js, same convention the old nav
-   used). */
+/* ─── SIMULATION NAVIGATION SIDEBAR ──────────────────── */
+/* Distinct, dedicated left navigation panel anchored below the fixed header
+   with a solid surface background, right divider border, and fixed width
+   (--sidebar-w) so its items and scrollbar never bleed into the main body. */
 #tab-sidebar {
   position: fixed;
-  left: 14px;
-  top: calc(var(--header-h) + 16px);
-  bottom: 16px;
+  left: 0;
+  top: var(--header-h);
+  bottom: 0;
+  width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
+  align-items: stretch;
+  gap: 4px;
   z-index: 90;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  box-shadow: 1px 0 14px rgba(15, 23, 42, 0.04);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  padding: 4px 8px 10px 4px;
-  transition: scrollbar-color 0.2s ease;
+  padding: 14px 10px 24px 12px;
+  transition: scrollbar-color 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+}
+[data-theme='dark'] #tab-sidebar {
+  box-shadow: 1px 0 18px rgba(0, 0, 0, 0.35);
 }
 #tab-sidebar:hover {
   scrollbar-color: var(--border2) transparent;
 }
-#tab-sidebar::-webkit-scrollbar { width: 4px; }
+#tab-sidebar::-webkit-scrollbar { width: 5px; }
 #tab-sidebar::-webkit-scrollbar-track { background: transparent; }
 #tab-sidebar::-webkit-scrollbar-thumb {
   background: transparent;
@@ -537,78 +630,66 @@ header {
   background: var(--border2);
 }
 #tab-sidebar::-webkit-scrollbar-thumb:hover { background: var(--text3); }
-#tab-sidebar::before {
-  content: '';
-  position: absolute;
-  left: 22px;
-  top: 20px;
-  bottom: 24px;
-  width: 1.5px;
-  background: linear-gradient(180deg, transparent, var(--border2) 6%, var(--border2) 94%, transparent);
-  z-index: -1;
-}
 
 #tab-sidebar .tab {
   position: relative;
   display: flex;
   align-items: center;
-  height: 40px;
-  padding: 0 4px 0 3px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 6px 0 5px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text2);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transition:
-    background 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.2s ease,
-    color 0.18s ease,
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.22s ease;
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 #tab-sidebar .tab:hover {
-  border-color: color-mix(in srgb, var(--zero) 42%, var(--border2));
+  border-color: var(--border);
   color: var(--text);
-  background: color-mix(in srgb, var(--zero) 5%, var(--surface));
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--zero) 12%, transparent), var(--shadow-sm);
-  transform: translateX(4px);
+  background: var(--surface2);
 }
 #tab-sidebar .tab:active {
-  transform: translateX(2px) scale(0.97);
+  transform: scale(0.985);
 }
 #tab-sidebar .tab.active {
   background: var(--zero);
   border-color: var(--zero);
   color: #fff;
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--zero) 34%, transparent);
-  transform: translateX(3px);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--zero) 32%, transparent);
 }
 #tab-sidebar .tab:focus-visible { outline: 2px solid var(--zero); outline-offset: 2px; }
 
 #tab-sidebar .tab-badge {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  margin-right: 4px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+  border-radius: 8px;
   background: var(--surface2);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--text2);
-  transition: background 0.2s, color 0.2s, transform 0.2s;
+  transition: background 0.16s, color 0.16s;
 }
 #tab-sidebar .tab:hover .tab-badge {
   background: var(--zero-dim);
   color: var(--zero);
 }
 #tab-sidebar .tab.active .tab-badge {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   color: #fff;
 }
 #tab-sidebar .tab.is-done:not(.active) .tab-badge {
@@ -616,11 +697,16 @@ header {
   color: var(--success);
 }
 #tab-sidebar .tab-label {
-  padding-right: 13px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  padding-right: 6px;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.87rem;
+  font-size: 0.84rem;
   font-weight: 500;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
 }
 #tab-sidebar .tab.active .tab-label {
   font-weight: 600;
@@ -630,8 +716,7 @@ header {
   height: 7px;
   border-radius: 50%;
   background: var(--success);
-  margin-right: 10px;
-  margin-left: -4px;
+  margin-right: 6px;
   flex-shrink: 0;
   box-shadow: 0 0 6px color-mix(in srgb, var(--success) 55%, transparent);
 }
@@ -644,6 +729,7 @@ header {
 #tab-sidebar .tab-group {
   display: flex;
   flex-direction: column;
+  width: 100%;
   gap: 0;
 }
 #tab-sidebar .tab.has-chevron .tab-label {

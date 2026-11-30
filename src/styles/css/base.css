@@ -63,8 +63,9 @@
   --bloch-tip:         rgba(255,255,255,0.88);
 
   --header-h: 56px;
-  --dock-clear: 210px;  /* left clearance for the always-expanded tab dock — see #tab-sidebar; widened alongside the larger tab pills/fonts below */
-  --tab-strip-h: 48px;
+  --sidebar-w: 244px;
+  --dock-clear: 272px;  /* left clearance for the distinct docked sidebar — see #tab-sidebar */
+  --tab-strip-h: 50px;
 
   /* ── Design tokens (theme-independent — same in dark and light) ───
      Structural scale every css/*.css file should reach for instead of

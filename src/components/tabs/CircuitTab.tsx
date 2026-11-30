@@ -1383,27 +1383,29 @@ export default function CircuitTab() {
               <div className="section-label" style={{ marginTop: '18px' }}>
                 {t('circuits.truthTableHalfAdder', 'Target Truth Table — A, B → Sum, Carry')}
               </div>
-              <table className="truth-table" id="ha-truth-table">
-                <tbody>
-                  <tr>
-                    <th>A</th>
-                    <th>B</th>
-                    <th>{t('circuits.sum', 'Sum')}</th>
-                    <th>{t('circuits.carry', 'Carry')}</th>
-                  </tr>
-                  {haTruthRows.map((r, i) => {
-                    const active = r.a === halfAdderA && r.b === halfAdderB;
-                    return (
-                      <tr key={i} className={active ? 'truth-row-active' : ''}>
-                        <td>{r.a}</td>
-                        <td>{r.b}</td>
-                        <td>{r.sum}</td>
-                        <td>{r.carry}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="truth-table-wrap">
+                <table className="truth-table" id="ha-truth-table">
+                  <tbody>
+                    <tr>
+                      <th>A</th>
+                      <th>B</th>
+                      <th>{t('circuits.sum', 'Sum')}</th>
+                      <th>{t('circuits.carry', 'Carry')}</th>
+                    </tr>
+                    {haTruthRows.map((r, i) => {
+                      const active = r.a === halfAdderA && r.b === halfAdderB;
+                      return (
+                        <tr key={i} className={active ? 'truth-row-active' : ''}>
+                          <td>{r.a}</td>
+                          <td>{r.b}</td>
+                          <td>{r.sum}</td>
+                          <td>{r.carry}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -2188,6 +2190,7 @@ export default function CircuitTab() {
                 <svg
                   id="ha-compare-classical-svg"
                   viewBox="0 0 230 140"
+                  style={{ width: '100%', maxWidth: '300px', height: 'auto', display: 'block', margin: '0 auto' }}
                   role="img"
                   aria-label="Classical half adder: A and B feed an XOR gate producing Sum, and an AND gate producing Carry."
                 >
@@ -2339,31 +2342,33 @@ export default function CircuitTab() {
             <div className="section-label">
               {t('circuits.halfAdderCompareTitle', 'Classical vs Quantum — Same Half Adder')}
             </div>
-            <table className="truth-table" id="ha-compare-table">
-              <tbody>
-                <tr>
-                  <th>A</th>
-                  <th>B</th>
-                  <th>{t('circuits.sumClassical', 'Sum (Classical)')}</th>
-                  <th>{t('circuits.carryClassical', 'Carry (Classical)')}</th>
-                  <th>{t('circuits.sumQuantum', 'Sum (Quantum)')}</th>
-                  <th>{t('circuits.carryQuantum', 'Carry (Quantum)')}</th>
-                </tr>
-                {haTruthRows.map((r, i) => {
-                  const active = r.a === halfAdderA && r.b === halfAdderB;
-                  return (
-                    <tr key={i} className={active ? 'truth-row-active' : ''}>
-                      <td>{r.a}</td>
-                      <td>{r.b}</td>
-                      <td>{r.sum}</td>
-                      <td>{r.carry}</td>
-                      <td>{r.sum}</td>
-                      <td>{r.carry}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="truth-table-wrap">
+              <table className="truth-table" id="ha-compare-table">
+                <tbody>
+                  <tr>
+                    <th>A</th>
+                    <th>B</th>
+                    <th>{t('circuits.sumClassical', 'Sum (Classical)')}</th>
+                    <th>{t('circuits.carryClassical', 'Carry (Classical)')}</th>
+                    <th>{t('circuits.sumQuantum', 'Sum (Quantum)')}</th>
+                    <th>{t('circuits.carryQuantum', 'Carry (Quantum)')}</th>
+                  </tr>
+                  {haTruthRows.map((r, i) => {
+                    const active = r.a === halfAdderA && r.b === halfAdderB;
+                    return (
+                      <tr key={i} className={active ? 'truth-row-active' : ''}>
+                        <td>{r.a}</td>
+                        <td>{r.b}</td>
+                        <td>{r.sum}</td>
+                        <td>{r.carry}</td>
+                        <td>{r.sum}</td>
+                        <td>{r.carry}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
             <p className="bit-explainer mt-14">
               {t(
                 'circuits.halfAdderCompareBody',

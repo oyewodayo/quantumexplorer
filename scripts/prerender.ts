@@ -80,6 +80,9 @@ function buildJsonLd(route: RouteMeta, canonicalUrl: string): string {
       '@type': 'LearningResource',
       name: heading,
       url: canonicalUrl,
+      image: `${SITE_URL}/og-preview.jpg`,
+      author: { '@type': 'Person', name: 'Temidayo Oyewo' },
+      creator: { '@type': 'Person', name: 'Temidayo Oyewo' },
       description: route.description,
       learningResourceType: 'Interactive simulation',
       educationalLevel: 'Beginner to intermediate',
@@ -155,7 +158,18 @@ function buildConceptJsonLd(concept: ConceptEntry, canonicalUrl: string, plainDe
       name: concept.titleDefault,
       description: plainDesc,
       url: canonicalUrl,
+      image: `${SITE_URL}/og-preview.jpg`,
       inDefinedTermSet: `${SITE_URL}/concepts`,
+    },
+    {
+      '@type': 'Article',
+      headline: concept.titleDefault,
+      description: plainDesc,
+      url: canonicalUrl,
+      image: `${SITE_URL}/og-preview.jpg`,
+      author: { '@type': 'Person', name: 'Temidayo Oyewo' },
+      creator: { '@type': 'Person', name: 'Temidayo Oyewo' },
+      publisher: { '@type': 'Organization', name: 'Quantum Explorer', url: `${SITE_URL}/` },
     },
     {
       '@type': 'BreadcrumbList',
@@ -171,10 +185,18 @@ function buildConceptJsonLd(concept: ConceptEntry, canonicalUrl: string, plainDe
 
 function injectMetaAndBody(
   baseHtml: string,
-  opts: { title: string; description: string; canonicalUrl: string; jsonLd: string; bodyHtml: string }
+  opts: {
+    title: string;
+    description: string;
+    canonicalUrl: string;
+    ogType?: 'website' | 'article';
+    jsonLd: string;
+    bodyHtml: string;
+  }
 ): string {
   const safeTitle = escapeHtml(opts.title);
   const safeDesc = escapeHtml(opts.description);
+  const ogType = opts.ogType ?? 'website';
   let html = baseHtml;
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${safeTitle}</title>`);
   html = html.replace(
@@ -184,6 +206,10 @@ function injectMetaAndBody(
   html = html.replace(
     /<link rel="canonical" href="[^"]*"\s*\/>/,
     `<link rel="canonical" href="${opts.canonicalUrl}" />`
+  );
+  html = html.replace(
+    /<meta property="og:type" content="[^"]*"\s*\/>/,
+    `<meta property="og:type" content="${ogType}" />`
   );
   html = html.replace(
     /<meta property="og:url" content="[^"]*"\s*\/>/,
@@ -196,6 +222,18 @@ function injectMetaAndBody(
   html = html.replace(
     /<meta property="og:description" content="[^"]*"\s*\/>/,
     `<meta property="og:description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<meta name="twitter:url" content="[^"]*"\s*\/>/,
+    `<meta name="twitter:url" content="${opts.canonicalUrl}" />`
+  );
+  html = html.replace(
+    /<meta name="twitter:title" content="[^"]*"\s*\/>/,
+    `<meta name="twitter:title" content="${safeTitle}" />`
+  );
+  html = html.replace(
+    /<meta name="twitter:description" content="[^"]*"\s*\/>/,
+    `<meta name="twitter:description" content="${safeDesc}" />`
   );
   html = html.replace(
     /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
@@ -239,6 +277,7 @@ function prerender(): void {
       title: `${concept.titleDefault} · Quantum Concepts · Quantum Explorer`,
       description: shortDesc,
       canonicalUrl,
+      ogType: 'article',
       jsonLd: buildConceptJsonLd(concept, canonicalUrl, plainDef),
       bodyHtml: buildConceptBody(concept),
     });

@@ -94,17 +94,19 @@ export function syncLocationAndTitle(push = false): void {
   let targetPath = '/';
   let title = HOME_META.title;
   let description = HOME_META.description;
+  let ogType: 'website' | 'article' = 'website';
 
   if (home) {
     ['theta', 'phi', 'circuit'].forEach((k) => params.delete(k));
   } else if (state.tab === 'important-concepts' && state.conceptSlug) {
     const concept = getConceptBySlug(state.conceptSlug);
     if (concept) {
-      const cTitle = t(concept.titleKey, concept.titleDefault);
-      const cBody = stripHtmlTags(t(concept.bodyKey, concept.bodyDefault));
+      const cTitle = concept.titleDefault;
+      const cDef = stripHtmlTags(concept.definition);
       targetPath = `/concepts/${concept.slug}`;
       title = `${cTitle} · Quantum Concepts · Quantum Explorer`;
-      description = cBody.length > 160 ? `${cBody.slice(0, 157)}…` : cBody;
+      description = cDef.length > 160 ? `${cDef.slice(0, 157)}…` : cDef;
+      ogType = 'article';
     } else {
       targetPath = '/concepts';
     }
@@ -125,9 +127,13 @@ export function syncLocationAndTitle(push = false): void {
   const canonicalUrl = `${SITE_URL}${targetPath === '/' ? '/' : targetPath}`;
   upsertCanonical(canonicalUrl);
   upsertMeta('name', 'description', description);
+  upsertMeta('property', 'og:type', ogType);
   upsertMeta('property', 'og:title', title);
   upsertMeta('property', 'og:description', description);
   upsertMeta('property', 'og:url', canonicalUrl);
+  upsertMeta('name', 'twitter:title', title);
+  upsertMeta('name', 'twitter:description', description);
+  upsertMeta('name', 'twitter:url', canonicalUrl);
 
   const qs = params.toString();
   const nextUrl = targetPath + (qs ? '?' + qs : '');

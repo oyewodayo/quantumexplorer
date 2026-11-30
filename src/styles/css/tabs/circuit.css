@@ -169,6 +169,11 @@
 .try-preset-btn:hover { border-color: var(--zero); color: var(--zero); transform: scale(1.04); }
 
 /* ─── CLASSICAL CIRCUIT BUILDER ──────────────────────── */
+.truth-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .truth-table {
   width: 100%;
   border-collapse: collapse;
@@ -220,14 +225,23 @@
   border-radius: 14px;
   padding: 16px 15px;
   box-shadow: var(--shadow-sm);
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .wire-ket {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.9rem;
   color: var(--text2);
   white-space: nowrap;
+  flex-shrink: 0;
 }
-.wire-track { flex: 1; position: relative; padding: 14px 0; }
+.wire-track {
+  flex: 1 0 auto;
+  min-width: max-content;
+  position: relative;
+  padding: 14px 0;
+}
 .wire-line {
   position: absolute;
   top: 50%; left: 0; right: 0;
@@ -240,10 +254,11 @@
   gap: 6px;
   position: relative;
   z-index: 1;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 .gate-slot {
   width: 50px; height: 50px;
+  flex-shrink: 0;
   border: 1px dashed var(--border2);
   border-radius: 8px;
   display: flex;
