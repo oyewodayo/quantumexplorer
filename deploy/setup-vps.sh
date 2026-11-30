@@ -26,9 +26,13 @@ if ! id "${DEPLOY_USER}" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "==> Installing Nginx, rsync, and Certbot..."
-apt-get update -y
-apt-get install -y nginx rsync certbot python3-certbot-nginx
+echo "==> Ensuring Nginx, rsync, and Certbot are installed..."
+if ! command -v nginx >/dev/null 2>&1 || ! command -v rsync >/dev/null 2>&1 || ! command -v certbot >/dev/null 2>&1; then
+  apt-get update --allow-releaseinfo-change -y
+  apt-get install -y nginx rsync certbot python3-certbot-nginx
+else
+  echo "    Already installed — skipping apt-get."
+fi
 
 echo "==> Creating atomic release directory structure at ${DEPLOY_BASE}..."
 mkdir -p "${DEPLOY_BASE}/releases/initial"

@@ -55,7 +55,7 @@ jobs:
   deploy:
     name: Deploy to VPS (quantumexplorer.co)
     needs: verify-and-build
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
       name: production
