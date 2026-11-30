@@ -109,6 +109,9 @@ export class BlochRenderer {
   animId: number | null;
   hotspots: Hotspot[];
   trail: BlochVec[];
+  trajectory: BlochVec[];
+  trajectoryColor: string | null;
+  vectorColor: string | null;
   _dragPrev: BlochVec | null;
 
   constructor(canvas: HTMLCanvasElement, cssWidth?: number, cssHeight?: number) {
@@ -128,6 +131,9 @@ export class BlochRenderer {
     this.animId = null;
     this.hotspots = [];
     this.trail = [];
+    this.trajectory = [];
+    this.trajectoryColor = null;
+    this.vectorColor = null;
     this._dragPrev = null;
   }
 
@@ -372,6 +378,36 @@ export class BlochRenderer {
     ctx.restore();
   }
 
+  drawTrajectory(): void {
+    if (this.trajectory.length < 2) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const baseColor =
+      this.trajectoryColor ||
+      (isDark ? 'rgba(244, 63, 94, 0.85)' : 'rgba(200, 30, 58, 0.82)');
+
+    // Soft trajectory path
+    ctx.strokeStyle = baseColor;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    const first = this.project(this.trajectory[0].x, this.trajectory[0].y, this.trajectory[0].z);
+    ctx.moveTo(first.sx, first.sy);
+    for (let i = 1; i < this.trajectory.length; i++) {
+      const pt = this.project(this.trajectory[i].x, this.trajectory[i].y, this.trajectory[i].z);
+      ctx.lineTo(pt.sx, pt.sy);
+    }
+    ctx.stroke();
+
+    // Small start marker dot
+    ctx.fillStyle = isDark ? '#F59E0B' : '#D97706';
+    ctx.beginPath();
+    ctx.arc(first.sx, first.sy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   drawStateVector(bx: number, by: number, bz: number, label: string): void {
     const ctx = this.ctx;
     const { r } = this;
@@ -379,8 +415,10 @@ export class BlochRenderer {
     const tip = this.project(bx, by, bz);
     const vecLen = Math.hypot(bx, by, bz);
 
-    const accent = isDark ? '#FF7A59' : '#E5482B';
-    const accentGlow = isDark ? 'rgba(255, 122, 89, 0.32)' : 'rgba(229, 72, 43, 0.24)';
+    const accent = this.vectorColor || (isDark ? '#FF7A59' : '#E5482B');
+    const accentGlow = this.vectorColor
+      ? (isDark ? 'rgba(96, 165, 250, 0.30)' : 'rgba(29, 78, 216, 0.22)')
+      : (isDark ? 'rgba(255, 122, 89, 0.32)' : 'rgba(229, 72, 43, 0.24)');
 
     // Draw vector shaft from origin to state point
     ctx.save();
@@ -605,8 +643,9 @@ export class BlochRenderer {
     this.drawAxis([1.08, 0, 0], [-1.08, 0, 0], xyColor, '|+⟩', '|-⟩', false);
     this.drawAxis([0, 1.08, 0], [0, -1.08, 0], xyColor, '|i⟩', '|-i⟩', false);
 
-    // 5. Equatorial projection, motion trail, and 3D state vector arrow
+    // 5. Equatorial projection, persistent trajectory, motion trail, and 3D state vector arrow
     this.drawEquatorialProjection(bx, by, bz);
+    this.drawTrajectory();
     this.drawMotionTrail();
     this.drawStateVector(bx, by, bz, this.label);
   }

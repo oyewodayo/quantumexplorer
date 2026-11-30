@@ -80,6 +80,44 @@ export const GLOSSARY_TERMS: GlossaryEntry[] = [
     aliases: ['orthogonal'],
     definition: 'Basis states that have length 1 and zero overlap (⟨0|1⟩ = 0), making them 100% distinguishable on measurement.',
   },
+  {
+    term: 'density matrix',
+    aliases: ['density matrices'],
+    definition: 'A positive semi-definite Hermitian matrix ρ = Σ p_k |ψ_k⟩⟨ψ_k| whose diagonals are populations and off-diagonals are quantum coherences.',
+  },
+  {
+    term: 'amplitude damping',
+    aliases: ['energy relaxation'],
+    definition: 'Irreversible energy loss |1⟩ → |0⟩ into the environment characterized by relaxation time T₁, pulling the Bloch vector toward the north pole.',
+  },
+  {
+    term: 'pure dephasing',
+    definition: 'Randomization of relative quantum phase φ without energy exchange, shrinking equatorial Bloch components at rate 1/T_φ while leaving populations unchanged.',
+  },
+  {
+    term: 'Hahn spin echo',
+    aliases: ['spin echo', 'dynamical decoupling', 'CPMG'],
+    definition: 'A refocusing π-pulse sequence that reverses slow quasi-static phase drift so fanned-out spins re-converge, extending coherence from T₂* toward T₂,echo.',
+  },
+  {
+    term: 'sweet spot',
+    aliases: ['sweet spots'],
+    definition: 'A hardware operating point where ∂ω_q/∂δ = 0, eliminating first-order sensitivity to charge or flux noise while preserving fast qubit control.',
+  },
+  {
+    term: 'subspace leakage',
+    aliases: ['leakage'],
+    definition: 'Probability p_leak = |γ|² escaping the 2D computational subspace {|0⟩, |1⟩} into higher physical levels |2⟩, |3⟩, …, invalidating standard Pauli error correction.',
+  },
+  {
+    term: 'DRAG',
+    definition: 'Derivative Removal by Adiabatic Gate — adding a quadrature pulse Ω_Q = −(λ/α) dΩ_I/dt to carve a spectral notch at ω₁₂ and suppress transmon |2⟩ leakage.',
+  },
+  {
+    term: 'Pauli spin blockade',
+    aliases: ['Coulomb blockade'],
+    definition: 'Spin-to-charge readout in a double quantum dot where S(1,1) → S(0,2) tunnels freely while T(1,1) is blocked by the Pauli exclusion principle up to E_ST.',
+  },
 ];
 
 export interface LearningTrack {
@@ -115,6 +153,14 @@ export const LEARNING_TRACKS: LearningTrack[] = [
     description: 'Combine entanglement and interference into Bell tests, teleportation, BB84 cryptography, error correction, and Grover search.',
     tabs: ['bellstates', 'chsh', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'bb84', 'qec', 'grover'],
     lessonIds: ['bellstates', 'chsh', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'bb84', 'qec', 'grover'],
+  },
+  {
+    id: 'hardware',
+    name: 'Open Systems & Real Hardware',
+    badge: 'Advanced · Physical Qubits',
+    description: 'Master open-system noise channels, Ramsey/CPMG refocusing, Rabi & sweet-spot control, DRAG leakage suppression, Pauli spin blockade, and leakage-aware QEC.',
+    tabs: ['noise', 'ramsey', 'sweetspot', 'transmon', 'spinblockade', 'qec'],
+    lessonIds: ['noise', 'ramsey', 'sweetspot', 'transmon', 'spinblockade', 'qec'],
   },
 ];
 
@@ -223,7 +269,77 @@ export const EXTRA_QUIZ_QUESTIONS: Record<string, Omit<RoadmapQuizItem, 'lessonI
       q: 'What is the physical upper bound relating dephasing time T₂ and energy relaxation time T₁?',
       options: ['T₂ ≤ 2·T₁', 'T₂ ≥ 2·T₁', 'T₁ + T₂ = 1', 'They are completely unrelated'],
       correct: 0,
-      explanation: 'Energy relaxation (T₁) itself disrupts phase coherence, imposing the fundamental quantum limit T₂ ≤ 2·T₁.',
+      explanation: 'Population ρ₁₁ = |c₁|² decays as e^(−t/T₁), so amplitude |c₁| decays at half that rate e^(−t/2T₁), capping coherence ρ₀₁ = c₀c₁* at T₂ ≤ 2·T₁.',
+    },
+    {
+      q: 'Which of the five single-qubit noise mechanisms causes the computational subspace norm ρ₀₀ + ρ₁₁ to drop strictly below 100%?',
+      options: ['Pure dephasing (T_φ)', 'Thermal excitation (p_th)', 'Subspace leakage (p_leak into |2⟩)', 'Inhomogeneous dephasing (T₂*)'],
+      correct: 2,
+      explanation: 'Energy relaxation, thermal excitation, and dephasing all keep total probability inside {|0⟩, |1⟩} equal to 1. Only subspace leakage moves population into |2⟩, |3⟩, … so ρ₀₀ + ρ₁₁ = 1 − p_leak < 1.',
+    },
+  ],
+  ramsey: [
+    {
+      q: 'Why does free-induction Ramsey decay under Gaussian static detuning follow a Gaussian envelope exp(−(t/T₂*)²) rather than a simple exponential?',
+      options: ['Because the pulse is too weak', 'Averaging e^(−iδωt) over a Gaussian distribution of offsets is the Fourier transform of a Gaussian, yielding exp(−½σ_ω²t²)', 'Because T₁ is always Gaussian', 'Because CPMG was applied'],
+      correct: 1,
+      explanation: 'Integrating P(δω) e^(−iδωt) over a Gaussian distribution of width σ_ω gives exp(−½σ_ω²t²) = exp(−(t/T₂*)²) with T₂* = √2/σ_ω.',
+    },
+    {
+      q: 'When environmental noise drifts slowly *during* the measurement (not strictly static), why does CPMG-8 outperform a single Hahn spin echo?',
+      options: ['More π-pulses act as a higher-frequency filter, cancelling fluctuations slower than the shorter inter-pulse spacing', 'CPMG-8 eliminates T₁ completely', 'Hahn echo only works on photons', 'CPMG-8 doubles the qubit frequency'],
+      correct: 0,
+      explanation: 'Each π-pulse flips the noise sign more frequently, shifting the decoupling filter passband upward so slowly drifting 1/f noise is effectively averaged out.',
+    },
+  ],
+  sweetspot: [
+    {
+      q: 'Under off-resonant Rabi driving H = (ħ/2)(ΔZ + ΩX) with nonzero detuning Δ ≠ 0, what happens to the maximum excited-state population P(|1⟩)?',
+      options: ['It still reaches 100% at t = π/Ω', 'It drops to Ω² / (Ω² + Δ²) < 100% because the rotation axis tilts away from the X-axis', 'It stays stuck at 0%', 'It becomes negative'],
+      correct: 1,
+      explanation: 'Detuning tilts the rotation vector out of the equatorial plane toward Z, so a trajectory starting from |0⟩ can no longer reach the south pole |1⟩; peak contrast falls to Ω² / (Ω² + Δ²).',
+    },
+    {
+      q: 'At a sweet spot (∂ω_q/∂δ = 0), why can a semiconductor hole spin qubit still be driven electrically at high speed?',
+      options: ['Because electrical noise is turned off at the wall socket', 'Longitudinal dephasing depends on ∂H_z/∂δ (which vanishes), whereas Rabi driving depends on transverse coupling ∂H_x/∂δ (which remains strong)', 'Because hole spins ignore electric fields completely', 'Because sweet spots only exist at T = 0 K'],
+      correct: 1,
+      explanation: 'Anisotropic g-tensors in Ge heavy holes allow aligning the magnetic field or detuning so longitudinal frequency sensitivity vanishes while transverse electrical driving remains fast.',
+    },
+  ],
+  transmon: [
+    {
+      q: 'How does the DRAG quadrature pulse Ω_Q(t) = −(λ/α) dΩ_I/dt suppress |1⟩ → |2⟩ leakage in the frequency domain?',
+      options: ['It increases the pulse duration by 10×', 'It creates destructive interference (a spectral notch) at the |1⟩ → |2⟩ transition frequency ω₁₂ = ω₀₁ + α', 'It deletes the |2⟩ energy level physically', 'It shifts ω₀₁ to zero'],
+      correct: 1,
+      explanation: 'Adding the out-of-phase derivative component modifies the complex Fourier spectrum so spectral power drops sharply at detuning f = α, preventing resonant excitation of |2⟩.',
+    },
+    {
+      q: 'What happens if a superconducting qubit had zero anharmonicity (α = 0, a pure harmonic LC oscillator)?',
+      options: ['It would be an ideal zero-leakage qubit', 'Every level spacing would be identical (ω₀₁ = ω₁₂ = ω₂₃), making it impossible to address |0⟩ ↔ |1⟩ without climbing the entire ladder', 'It could not absorb microwaves', 'Its T₁ would become infinite'],
+      correct: 1,
+      explanation: 'Nonlinearity from the Josephson junction creates nonzero anharmonicity α ≠ 0, which is essential to isolate {|0⟩, |1⟩} as an individually addressable qubit transition.',
+    },
+  ],
+  spinblockade: [
+    {
+      q: 'Why does Pauli spin blockade readout keep working at "hot" temperatures of 1–5 K where energy-selective (Elzerman) readout fails?',
+      options: ['PSB depends on the large singlet–triplet orbital/valley splitting E_ST (≫ k_B T) rather than the much smaller Zeeman splitting E_Z', 'Temperature has no effect on quantum dots', 'PSB uses superconducting cables', 'Spin flips stop above 1 K'],
+      correct: 0,
+      explanation: 'At 4 K, thermal energy k_B T ≈ 0.34 meV smears out typical Zeeman splittings, breaking Elzerman readout. In contrast, E_ST (~1–2 meV) easily exceeds k_B T, preserving clear Singlet vs. Triplet contrast.',
+    },
+    {
+      q: 'What happens if detuning ε is pushed too far past the singlet–triplet splitting (ε > E_ST)?',
+      options: ['The dot empties to (0,0)', 'The excited Triplet level T(0,2) drops below T(1,1), lifting Pauli spin blockade and destroying readout contrast', 'Singlet tunneling becomes blocked', 'The Coulomb diamonds disappear'],
+      correct: 1,
+      explanation: 'Once ε > E_ST, both S(1,1) → S(0,2) and T(1,1) → T(0,2) become energetically allowed, so current flows for both spin states and spin-to-charge contrast vanishes.',
+    },
+  ],
+  qec: [
+    {
+      q: 'Why does computational subspace leakage (|1⟩ → |2⟩) break the standard 3-qubit bit-flip code unless a Leakage Reduction Unit (LRU) is applied?',
+      options: ['Pauli-X recovery gates only act inside {|0⟩, |1⟩}, leaving a leaked |2⟩ qubit outside the code space with ambiguous parity syndromes', 'Leakage simply acts like a normal Pauli-Z gate', 'Stabilizers automatically repair |2⟩ back to |1⟩', 'Leakage doubles the logical fidelity'],
+      correct: 0,
+      explanation: 'Standard stabilizer codes assume every physical qubit lives in {|0⟩, |1⟩}. An LRU actively resets |2⟩ → |0⟩, converting uncorrectable leakage back into a standard single-qubit bit-flip error that Z₀Z₁ and Z₁Z₂ can diagnose and fix.',
     },
   ],
   grover: [
@@ -237,7 +353,7 @@ export const EXTRA_QUIZ_QUESTIONS: Record<string, Omit<RoadmapQuizItem, 'lessonI
 };
 
 /** Total hands-on lab missions across all simulator tabs. */
-export const TOTAL_LAB_MISSIONS = 28;
+export const TOTAL_LAB_MISSIONS = 38;
 
 /** Returns all quiz questions (primary + extra) for a given lessonId. */
 export function getQuestionsForLesson(lessonId: string): RoadmapQuizItem[] {

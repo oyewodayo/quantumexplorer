@@ -4,16 +4,22 @@ import { Qubit } from '../src/core/qubit.ts';
 import { GATES, rotationMatrix, type GateKey, type RotationAxis } from '../src/core/gates.ts';
 import { TwoQubitState } from '../src/core/twoQubit.ts';
 import { ThreeQubitState } from '../src/core/threeQubit.ts';
-import { noiseCompute, noiseT2Eff } from '../src/core/noise.ts';
+import { noiseCompute, noiseT2Eff, openQubitCompute, computeMarkovT2 } from '../src/core/noise.ts';
 import { interferenceIntensity, interferenceMaxIntensity } from '../src/core/interference.ts';
 import { layoutMindmap } from '../src/core/mindmapLayout.ts';
 import { MINDMAP_TREE, ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
 import { EXTRA_QUIZ_QUESTIONS, getQuestionsForLesson, LEARNING_TRACKS } from '../src/content/learningData.ts';
-import { ROUTES, getRouteByPath, tabToPath } from '../src/state/routes.ts';
+import { ROUTES, getConceptSlugFromPath, getRouteByPath, tabToPath } from '../src/state/routes.ts';
+import { ALL_CONCEPTS, getConceptBySlug } from '../src/content/conceptsData.ts';
+import { linkifyConceptsHtml } from '../src/content/conceptLinker.ts';
 import { toOpenQASM, toQiskitPython, encodeCircuitParam, decodeCircuitParam } from '../src/core/circuitExport.ts';
 import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
 import { runBb84Session } from '../src/core/bb84.ts';
-import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity } from '../src/core/qec.ts';
+import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity, simulateLeakageInQec } from '../src/core/qec.ts';
+import { computeRamseySnapshot, getPulseTimes } from '../src/core/ramsey.ts';
+import { computeRabiState, evaluateSweetSpot } from '../src/core/rabiSweetSpot.ts';
+import { simulateTransmonDrag } from '../src/core/transmonDrag.ts';
+import { findGroundOccupation, evaluatePsbReadout } from '../src/core/spinBlockade.ts';
 import {
   answerQuizQuestion,
   clearQuizQuestion,
@@ -435,6 +441,48 @@ check('Noise: equator state decays in x/y and z relaxes to +1', () => {
   approxEqual(noiseCompute(60, p).x, Math.exp(-1), 1e-12, 'x after one T2');
 });
 
+check('Open-qubit 5 mechanisms: T1, thermal p_th, pure dephasing T_phi, Hahn echo refocusing, and leakage norm', () => {
+  const base = {
+    x0: 1,
+    y0: 0,
+    z0: 0,
+    t1: Infinity,
+    pThermal: 0,
+    tPhi: Infinity,
+    t2Star: Infinity,
+    echoTau: null as number | null,
+    pLeakMax: 0,
+    tLeak: 40,
+    omega: 0,
+  };
+
+  // 1. T1-limited Markov T2 = 2*T1
+  approxEqual(computeMarkovT2(50, Infinity), 100, 1e-9, 'T1-limited T2 = 2*T1');
+  approxEqual(computeMarkovT2(50, 100), 50, 1e-9, '1/T2 = 1/100 + 1/100 => T2 = 50');
+
+  // 2. Thermal excitation pulls |0> downward to z_eq = 1 - 2*p_th
+  const thLate = openQubitCompute(2000, { ...base, x0: 0, z0: 1, t1: 40, pThermal: 0.25 });
+  approxEqual(thLate.bloch.z, 0.5, 1e-6, 'thermal equilibrium z_eq');
+  approxEqual(thLate.rho11, 0.25, 1e-6, 'thermal excited population');
+
+  // 3. Pure dephasing leaves z unchanged while shrinking coherence
+  const dep = openQubitCompute(50, { ...base, x0: 0.6, z0: 0.8, tPhi: 50 });
+  approxEqual(dep.bloch.z, 0.8, 1e-12, 'pure dephasing preserves z');
+  approxEqual(dep.bloch.x, 0.6 * Math.exp(-1), 1e-12, 'pure dephasing shrinks x');
+
+  // 4. Inhomogeneous T2* Gaussian decay + Hahn spin echo refocuses at 2*tau
+  const beforeEcho = openQubitCompute(40, { ...base, t2Star: 20, echoTau: 40 });
+  const atEchoPeak = openQubitCompute(80, { ...base, t2Star: 20, echoTau: 40 });
+  approxEqual(beforeEcho.bloch.x, Math.exp(-4), 1e-9, 'Gaussian decay at tau');
+  approxEqual(atEchoPeak.bloch.x, 1, 1e-9, 'Hahn echo refocuses completely at 2*tau');
+
+  // 5. Subspace leakage drains computational norm while conserving total 3-level probability
+  const leaked = openQubitCompute(2000, { ...base, x0: 0, z0: -1, pLeakMax: 0.35, tLeak: 20 });
+  approxEqual(leaked.pLeak, 0.35, 1e-6, 'asymptotic leakage');
+  approxEqual(leaked.subspaceNorm, 0.65, 1e-6, 'subspace norm 1 - p_leak');
+  approxEqual(leaked.rho00 + leaked.rho11 + leaked.pLeak, 1, 1e-9, '3-level probability conservation');
+});
+
 // ── Interference ────────────────────────────────────────────────────
 check('Interference: coherent intensity spans [0,4]; single and which-path are flat', () => {
   const geo = { screenX: 400, sourceX: 100, y1: 90, y2: 110 };
@@ -491,6 +539,25 @@ check('SEO routes: every route has a unique slug and round-trips via getRouteByP
     assert.strictEqual(getRouteByPath('/' + r.slug)?.tab, r.tab);
     assert.strictEqual(tabToPath(r.tab), '/' + r.slug);
   }
+  // Legacy /important-concepts and nested /concepts/<slug> both resolve to concepts
+  assert.strictEqual(getRouteByPath('/important-concepts')?.tab, 'important-concepts');
+  assert.strictEqual(getRouteByPath('/concepts')?.tab, 'important-concepts');
+  assert.strictEqual(getRouteByPath('/concepts/sweet-spots')?.tab, 'important-concepts');
+  assert.strictEqual(getConceptSlugFromPath('/concepts/sweet-spots'), 'sweet-spots');
+  assert.strictEqual(getConceptSlugFromPath('/concepts'), null);
+});
+
+check('Concepts data: every concept has a unique valid SEO slug and round-trips via getConceptBySlug', () => {
+  assert.ok(ALL_CONCEPTS.length >= 75, `expected >= 75 concepts, got ${ALL_CONCEPTS.length}`);
+  const seen = new Set<string>();
+  for (const c of ALL_CONCEPTS) {
+    assert.ok(/^[a-z0-9-]+$/.test(c.slug), `invalid concept slug: ${c.slug}`);
+    assert.ok(!seen.has(c.slug), `duplicate concept slug: ${c.slug}`);
+    seen.add(c.slug);
+    assert.strictEqual(getConceptBySlug(c.slug)?.slug, c.slug);
+  }
+  assert.strictEqual(getConceptBySlug('pauli-spin-blockade')?.simTab, 'spinblockade');
+  assert.strictEqual(getConceptBySlug('sweet-spots')?.simTab, 'sweetspot');
 });
 
 check('Circuit export: generates valid OpenQASM 2.0 and Qiskit Python for Bell & Toffoli circuits', () => {
@@ -596,6 +663,146 @@ check('3-Qubit Bit-Flip QEC: detects and recovers every single-qubit X flip with
   }
   const cleanSyn = measureSyndrome(encoded);
   assert.strictEqual(cleanSyn.diagnosedQubit, null);
+});
+
+check('QEC Leakage + LRU: uncorrected |2> leakage degrades |+> fidelity to 25%, while LRU restores 100%', () => {
+  const rawLeak = simulateLeakageInQec(Math.PI / 2, 1, false, true);
+  approxEqual(rawLeak.fidelity, 0.25, 1e-9, 'uncorrected leakage fidelity on |+>');
+  approxEqual(rawLeak.residualLeakage, 0.5, 1e-9, 'residual leakage probability');
+  const rescued = simulateLeakageInQec(Math.PI / 2, 1, true, true);
+  approxEqual(rescued.fidelity, 1, 1e-9, 'LRU-rescued fidelity');
+  approxEqual(rescued.residualLeakage, 0, 1e-9, 'LRU clears leakage');
+});
+
+check('Ramsey & Dynamical Decoupling: Hahn echo refocuses quasi-static Gaussian dephasing, CPMG-8 beats drifting bath', () => {
+  assert.deepStrictEqual(getPulseTimes('hahn', 100), [50]);
+  assert.strictEqual(getPulseTimes('cpmg8', 100).length, 8);
+  const freeEnd = computeRamseySnapshot(100, {
+    t2Star: 18,
+    t2Markov: Infinity,
+    totalTime: 100,
+    sequence: 'ramsey',
+    driftFreq: 0,
+    ensembleSize: 21,
+  });
+  const hahnEnd = computeRamseySnapshot(100, {
+    t2Star: 18,
+    t2Markov: Infinity,
+    totalTime: 100,
+    sequence: 'hahn',
+    driftFreq: 0,
+    ensembleSize: 21,
+  });
+  assert.ok(freeEnd.coherence < 0.2, `free Ramsey should dephase (<0.2), got ${freeEnd.coherence}`);
+  approxEqual(hahnEnd.coherence, 1, 1e-6, 'Hahn echo should refocus static bath to 1');
+
+  const hahnDrift = computeRamseySnapshot(100, {
+    t2Star: 18,
+    t2Markov: Infinity,
+    totalTime: 100,
+    sequence: 'hahn',
+    driftFreq: 0.05,
+    ensembleSize: 21,
+  });
+  const cpmgDrift = computeRamseySnapshot(100, {
+    t2Star: 18,
+    t2Markov: Infinity,
+    totalTime: 100,
+    sequence: 'cpmg8',
+    driftFreq: 0.05,
+    ensembleSize: 21,
+  });
+  assert.ok(
+    cpmgDrift.coherence > hahnDrift.coherence,
+    `CPMG-8 (${cpmgDrift.coherence.toFixed(3)}) should beat Hahn echo (${hahnDrift.coherence.toFixed(3)}) under bath drift`
+  );
+});
+
+check('Rabi Control & Sweet Spot: resonant pi-pulse flips |0> to |1>, and sweet spot zeroes first-order noise', () => {
+  const piState = computeRabiState(20, { omegaMHz: 25, detuningMHz: 0 });
+  approxEqual(piState.p1, 1, 1e-9, 'resonant pi pulse flips |0> -> |1>');
+  const offRes = computeRabiState(20, { omegaMHz: 25, detuningMHz: 25 });
+  assert.ok(offRes.maxPopulation < 0.51, 'detuned Rabi contrast drops to 50% at Delta = Omega');
+
+  const ssParams = { baseFreqGHz: 5.0, gapGHz: 0.42, leverGHz: 0.95, noiseRms: 0.045 };
+  const atSweet = evaluateSweetSpot(0, ssParams);
+  const away = evaluateSweetSpot(1.25, ssParams);
+  approxEqual(atSweet.firstDeriv, 0, 1e-12, 'first derivative vanishes at sweet spot');
+  approxEqual(atSweet.firstOrderJitterMHz, 0, 1e-12, 'first-order jitter vanishes at sweet spot');
+  assert.ok(atSweet.t2StarUs > 10 * away.t2StarUs, 'sweet spot boosts T2* by >10x');
+});
+
+check('3-Level Transmon & DRAG: conserves 3-level probability and DRAG suppresses fast-pulse |2> leakage', () => {
+  const noDrag = simulateTransmonDrag({
+    gateDurationNs: 8,
+    anharmonicityMHz: -220,
+    dragEnabled: false,
+    dragLambda: 0,
+  });
+  const withDrag = simulateTransmonDrag({
+    gateDurationNs: 8,
+    anharmonicityMHz: -220,
+    dragEnabled: true,
+    dragLambda: 0.5,
+  });
+  approxEqual(noDrag.finalP0 + noDrag.finalP1 + noDrag.finalLeakage, 1, 1e-5, 'no-DRAG 3-level norm');
+  approxEqual(withDrag.finalP0 + withDrag.finalP1 + withDrag.finalLeakage, 1, 1e-5, 'DRAG 3-level norm');
+  assert.ok(noDrag.finalLeakage > 0.02, `expected noticeable fast-gate leakage, got ${noDrag.finalLeakage}`);
+  assert.ok(
+    withDrag.finalLeakage < noDrag.finalLeakage * 0.25,
+    `DRAG should strongly suppress leakage: ${withDrag.finalLeakage} vs ${noDrag.finalLeakage}`
+  );
+});
+
+check('Double Quantum Dot & Pauli Spin Blockade: honeycomb occupations and Singlet vs. Triplet contrast at 1.5 K', () => {
+  const occ11 = findGroundOccupation(1.0, 1.0, 0.25);
+  assert.deepStrictEqual([occ11.n1, occ11.n2], [1, 1]);
+  const occ02 = findGroundOccupation(0.2, 2.0, 0.25);
+  assert.deepStrictEqual([occ02.n1, occ02.n2], [0, 2]);
+
+  const baseDqd = {
+    ng1: 0.48,
+    ng2: 1.78,
+    mutualCoupling: 0.28,
+    singletTripletMeV: 1.2,
+    temperatureK: 1.5,
+    cotunnelingLeak: 0.02,
+  };
+  const singlet = evaluatePsbReadout({ ...baseDqd, spinState: 'singlet' });
+  const triplet = evaluatePsbReadout({ ...baseDqd, spinState: 'triplet' });
+  assert.strictEqual(singlet.regime, 'psb-window');
+  assert.ok(singlet.currentSignal > 0.85, `Singlet should tunnel freely, got ${singlet.currentSignal}`);
+  assert.ok(triplet.currentSignal < 0.15, `Triplet should be Pauli blocked, got ${triplet.currentSignal}`);
+  assert.ok(singlet.readoutContrast > 0.7, `High PSB contrast expected at 1.5 K, got ${singlet.readoutContrast}`);
+});
+
+check('All 82 concepts include formal definitions, keyPoints, and valid Wikipedia cross-links', () => {
+  assert.strictEqual(ALL_CONCEPTS.length, 82, `expected 82 concepts, got ${ALL_CONCEPTS.length}`);
+  for (const c of ALL_CONCEPTS) {
+    assert.ok(c.definition.length >= 60, `concept ${c.slug} definition too short`);
+    assert.ok(c.bodyDefault.length >= 120, `concept ${c.slug} bodyDefault too short`);
+    assert.ok(c.keyPoints.length >= 2, `concept ${c.slug} needs at least 2 keyPoints`);
+  }
+
+  // Cross-linker links referenced concepts once, never self-links, and skips KaTeX math spans
+  const sample =
+    'Wave-particle duality relates to superposition, superposition again, and <span class="math-tex">entanglement</span> plus entanglement.';
+  const linked = linkifyConceptsHtml(sample, 'wave-particle-duality', new Set());
+  assert.ok(!linked.includes('href="/concepts/wave-particle-duality"'), 'must never self-link');
+  assert.strictEqual(
+    (linked.match(/href="\/concepts\/superposition"/g) ?? []).length,
+    1,
+    'must link each target concept only once (first occurrence)'
+  );
+  assert.ok(
+    linked.includes('<span class="math-tex">entanglement</span>'),
+    'must not inject links inside KaTeX math spans'
+  );
+  assert.strictEqual(
+    (linked.match(/href="\/concepts\/quantum-entanglement"/g) ?? []).length,
+    1,
+    'must still link entanglement in normal prose after math span'
+  );
 });
 
 console.log(`\n${passed} check(s) passed.`);

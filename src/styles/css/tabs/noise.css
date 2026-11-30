@@ -1,45 +1,125 @@
-/* Noise & Decoherence tab (js/tabs/noise-tab.js) — the Bloch-sphere/
-   live-readout comparison row and the initial-state/decay-time controls.
-   Depends on: ../base.css, ../components.css (.card, .btn-run,
-   .btn-secondary, .muted-text, .compare-layout/.compare-col/.col-label/
-   .col-badge/.quantum-badge/.col-desc, .bloch-wrap/.state-label,
-   .preset-grid, .slider-group/.slider-row/.slider-sym/.slider-val,
-   .bit-explainer, .formula, .track/.fill/.zero-fill). */
+/* Noise & Decoherence tab (NoiseTab.tsx) — Side-by-side Ideal vs. Real Open Qubit
+   Bloch spheres, 5-mechanism selector, real-time decay graph, 3-level leakage meter,
+   and interactive 5-mechanism table. */
 
 .noise-layout {
-  max-width: 900px;
+  max-width: 1060px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.noise-compare { margin-bottom: 4px; }
-
-.noise-controls-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.6fr;
-  gap: 14px;
-}
-@media (max-width: 900px) {
-  .noise-controls-grid { grid-template-columns: 1fr; }
-  .compare-layout.noise-compare { grid-template-columns: 1fr; }
-  .compare-layout.noise-compare .compare-divider { display: none; }
+/* ─── MECHANISM SELECTOR BAR ─────────────────────────── */
+.noise-mech-card {
+  padding: 14px 16px;
 }
 
-.noise-btn-row {
+.noise-mech-header {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.noise-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  color: var(--text2);
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+}
+.noise-toggle-pill input {
+  accent-color: var(--zero);
+  cursor: pointer;
+}
+
+.noise-mech-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.noise-mech-pill {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.noise-mech-pill:hover {
+  border-color: var(--zero);
+  transform: translateY(-1px);
+}
+.noise-mech-pill.is-active {
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+/* ─── SIDE-BY-SIDE BLOCH ARENA + TELEMETRY ───────────── */
+.noise-arena {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.noise-sphere-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+.noise-sphere-card .col-label {
+  width: 100%;
+  justify-content: space-between;
+}
+.noise-sphere-card--noisy {
+  border-color: rgba(200, 30, 58, 0.35);
+}
+
+.noise-ideal-badge {
+  background: rgba(29, 78, 216, 0.12);
+  color: #1D4ED8;
+  border: 1px solid rgba(29, 78, 216, 0.32);
+}
+[data-theme='dark'] .noise-ideal-badge {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93C5FD;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.noise-sphere-caption {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--text2);
+  text-align: center;
+  line-height: 1.35;
+}
+
+.noise-telemetry-card {
+  display: flex;
+  flex-direction: column;
 }
 
 /* ─── LIVE READOUT ───────────────────────────────────── */
 .noise-stats {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 4px;
 }
 .noise-stat {
   display: flex;
@@ -47,37 +127,231 @@
   justify-content: space-between;
   gap: 10px;
 }
-.noise-stat-label { font-size: 0.82rem; color: var(--text2); }
+.noise-stat-label {
+  font-size: 0.8rem;
+  color: var(--text2);
+}
 .noise-stat-val {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .noise-purity-track {
-  margin-top: 6px;
+  margin-top: 8px;
   height: 6px;
 }
-.noise-purity-track .fill { transition: width 0.15s linear; }
+.noise-purity-track .fill {
+  transition: width 0.12s linear;
+}
+
+/* ─── 3-LEVEL SUBSPACE BAR ───────────────────────────── */
+.noise-subspace-bar-wrap {
+  margin-top: 10px;
+}
+.noise-subspace-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+.noise-subspace-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+}
+.noise-subspace-bar .seg-0 {
+  background: #2563EB;
+  transition: width 0.1s linear;
+}
+.noise-subspace-bar .seg-1 {
+  background: #0E7C66;
+  transition: width 0.1s linear;
+}
+.noise-subspace-bar .seg-leak {
+  background: #C81E3A;
+  transition: width 0.1s linear;
+}
 
 /* ─── DENSITY MATRIX ─────────────────────────────────── */
 .noise-matrix {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin-top: 8px;
-  max-width: 220px;
+  margin-top: 6px;
 }
 .noise-matrix span {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   text-align: center;
-  padding: 8px 4px;
+  padding: 6px 4px;
   background: var(--surface2);
   border: 1px solid var(--border2);
   border-radius: 6px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+.noise-matrix .diag-cell {
+  border-color: rgba(37, 99, 235, 0.35);
+}
+.noise-matrix .coh-cell {
+  border-color: rgba(200, 30, 58, 0.32);
+}
+
+.noise-leak-cell {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: rgba(200, 30, 58, 0.10);
+  border: 1px dashed rgba(200, 30, 58, 0.45);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: #C81E3A;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ─── REAL-TIME DECAY GRAPH ──────────────────────────── */
+.noise-graph-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.noise-graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--text2);
+}
+.noise-graph-legend .leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.noise-graph-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.noise-svg-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+.noise-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.noise-scrubber-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.noise-time-slider {
+  flex: 1;
+  min-width: 160px;
+  accent-color: var(--zero);
+}
+
+/* ─── CONTROLS GRID ──────────────────────────────────── */
+.noise-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.45fr;
+  gap: 14px;
+}
+
+.preset-grid--3col {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.noise-echo-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(14, 124, 102, 0.10);
+  border: 1px solid rgba(14, 124, 102, 0.35);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0E7C66;
+  cursor: pointer;
+}
+[data-theme='dark'] .noise-echo-toggle {
+  color: #5EEAD4;
+  background: rgba(20, 184, 166, 0.14);
+}
+.noise-echo-toggle input {
+  accent-color: #0E7C66;
+  cursor: pointer;
+}
+
+/* ─── 5-MECHANISM INTERACTIVE TABLE ──────────────────── */
+.noise-table-wrap {
+  overflow-x: auto;
+}
+.noise-mech-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.noise-mech-table th {
+  text-align: left;
+  padding: 9px 12px;
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--border2);
+}
+.noise-mech-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border2);
+  color: var(--text2);
+}
+.noise-mech-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.noise-mech-table tbody tr:hover {
+  background: var(--surface2);
+}
+.noise-mech-table tbody tr.is-selected {
+  background: rgba(37, 99, 235, 0.08);
+}
+.noise-mech-table .mech-name-col {
+  font-weight: 600;
+  color: var(--text);
+}
+.noise-mech-table .mech-metric-col {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .noise-arena {
+    grid-template-columns: 1fr;
+  }
+  .noise-controls-grid {
+    grid-template-columns: 1fr;
+  }
 }

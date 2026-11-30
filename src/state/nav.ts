@@ -2,13 +2,15 @@ import { SIDEBAR_ITEMS, type TabSubMode } from '../components/sidebarItems.ts';
 import { MINDMAP_NODE_BY_ID } from '../content/roadmapContent.ts';
 import { t } from '../i18n/index.ts';
 import { showBlochTooltip, hideBlochTooltip } from '../core/blochRenderer.ts';
-import { HOME_META, SITE_URL, getRouteByPath, getRouteByTab, tabToPath } from './routes.ts';
+import { HOME_META, SITE_URL, getConceptSlugFromPath, getRouteByPath, getRouteByTab, tabToPath } from './routes.ts';
+import { getConceptBySlug, stripHtmlTags } from '../content/conceptsData.ts';
 
 export type AppMode = 'roadmap' | 'sim';
 
 export interface NavState {
   mode: AppMode;
   tab: string;
+  conceptSlug: string | null;
   sub: Record<string, TabSubMode>;
   openGroup: string | null;
   sharedQubitState: { theta: number; phi: number } | null;
@@ -26,6 +28,7 @@ const DEFAULT_SUB: Record<string, TabSubMode> = {
 let state: NavState = {
   mode: 'roadmap',
   tab: 'qubit',
+  conceptSlug: null,
   sub: { ...DEFAULT_SUB },
   openGroup: 'qubit',
   sharedQubitState: null,
@@ -94,6 +97,18 @@ export function syncLocationAndTitle(push = false): void {
 
   if (home) {
     ['theta', 'phi', 'circuit'].forEach((k) => params.delete(k));
+  } else if (state.tab === 'important-concepts' && state.conceptSlug) {
+    const concept = getConceptBySlug(state.conceptSlug);
+    if (concept) {
+      const cTitle = t(concept.titleKey, concept.titleDefault);
+      const cBody = stripHtmlTags(t(concept.bodyKey, concept.bodyDefault));
+      targetPath = `/concepts/${concept.slug}`;
+      title = `${cTitle} · Quantum Concepts · Quantum Explorer`;
+      description = cBody.length > 160 ? `${cBody.slice(0, 157)}…` : cBody;
+    } else {
+      targetPath = '/concepts';
+    }
+    ['theta', 'phi', 'circuit'].forEach((k) => params.delete(k));
   } else {
     const route = getRouteByTab(state.tab);
     targetPath = tabToPath(state.tab);
@@ -126,13 +141,19 @@ export function syncLocationAndTitle(push = false): void {
 }
 
 export function switchToTab(name: string): void {
-  setNav({ mode: 'sim', tab: name });
+  setNav({ mode: 'sim', tab: name, conceptSlug: null });
+  if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  syncLocationAndTitle(true);
+}
+
+export function openConceptPage(slug: string): void {
+  setNav({ mode: 'sim', tab: 'important-concepts', conceptSlug: slug });
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
   syncLocationAndTitle(true);
 }
 
 export function setAppMode(mode: AppMode): void {
-  setNav({ mode });
+  setNav({ mode, conceptSlug: null });
   if (typeof window !== 'undefined') window.scrollTo(0, 0);
   syncLocationAndTitle(true);
 }
@@ -207,10 +228,13 @@ export function initNavFromURL(): boolean {
     setNav({ sharedQubitState, sharedCircuitGates, sharedCircuitParam });
   }
 
-  // 1. Clean semantic path (/quantum-gates, /grovers-search, ...)
+  // 1. Clean semantic path (/quantum-gates, /concepts, /concepts/<slug>, ...)
   const pathRoute = getRouteByPath(location.pathname);
   if (pathRoute && SIDEBAR_TAB_IDS.has(pathRoute.tab)) {
-    setNav({ mode: 'sim', tab: pathRoute.tab, openGroup: pathRoute.tab });
+    const rawConceptSlug =
+      pathRoute.tab === 'important-concepts' ? getConceptSlugFromPath(location.pathname) : null;
+    const validConceptSlug = rawConceptSlug && getConceptBySlug(rawConceptSlug) ? rawConceptSlug : null;
+    setNav({ mode: 'sim', tab: pathRoute.tab, openGroup: pathRoute.tab, conceptSlug: validConceptSlug });
     if (sharedQubitState && pathRoute.tab === 'qubit') {
       setTabSub('qubit', { qubitMode: 'quantum', qubitSubmode: '1q' });
     }

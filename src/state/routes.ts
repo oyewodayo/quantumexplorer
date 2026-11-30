@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://quantumexplorer.com';
+export const SITE_URL = 'https://quantumexplorer.co';
 
 export interface RouteMeta {
   tab: string;
@@ -26,10 +26,10 @@ export const ROUTES: RouteMeta[] = [
   },
   {
     tab: 'important-concepts',
-    slug: 'important-concepts',
-    title: 'Core Quantum Concepts: Superposition, Phase & Collapse · Quantum Explorer',
+    slug: 'concepts',
+    title: 'Quantum Concepts Glossary · Quantum Explorer',
     description:
-      'Understand the foundational ideas behind quantum computing—superposition, complex phase, interference, measurement collapse, and entanglement.',
+      'Explore 80+ essential quantum mechanics, quantum computing, and physical qubit hardware concepts—each with dedicated pages and interactive simulations.',
     lessonIds: [],
   },
   {
@@ -139,10 +139,42 @@ export const ROUTES: RouteMeta[] = [
   {
     tab: 'noise',
     slug: 'noise-and-decoherence',
-    title: 'Quantum Noise & Decoherence (T₁/T₂) Simulator · Quantum Explorer',
+    title: 'Quantum Noise & Decoherence (T₁/T₂/T₂*/Leakage) Simulator · Quantum Explorer',
     description:
-      'Visualize how T₁ energy relaxation and T₂ phase decoherence shrink a qubit’s Bloch vector into a mixed state over time.',
+      'Visualize how all five single-qubit noise mechanisms (T₁, p_th, T_φ/T₂, T₂* with Hahn echo, and subspace leakage) shrink a qubit’s Bloch vector inward.',
     lessonIds: ['noise'],
+  },
+  {
+    tab: 'ramsey',
+    slug: 'ramsey-and-dynamical-decoupling',
+    title: 'Ensemble Ramsey & Dynamical Decoupling (Hahn Echo / CPMG) · Quantum Explorer',
+    description:
+      'Watch 21 detuned qubit shots fan out under inhomogeneous T₂* dephasing and snap back into coherence under Hahn spin echo and CPMG π-pulse trains.',
+    lessonIds: ['ramsey'],
+  },
+  {
+    tab: 'sweetspot',
+    slug: 'rabi-control-and-sweet-spots',
+    title: 'Rabi Hamiltonian Control & Sweet-Spot Engineering · Quantum Explorer',
+    description:
+      'Drive resonant Rabi oscillations on the Bloch sphere and tune physical qubits to first-order charge-noise sweet spots (∂ω_q/∂δ = 0).',
+    lessonIds: ['sweetspot'],
+  },
+  {
+    tab: 'transmon',
+    slug: 'transmon-leakage-and-drag',
+    title: '3-Level Transmon & DRAG Leakage Simulator · Quantum Explorer',
+    description:
+      'Simulate a 3-level anharmonic superconducting transmon under fast Gaussian pulses and watch DRAG quadrature shaping carve a spectral notch to suppress |2⟩ leakage.',
+    lessonIds: ['transmon'],
+  },
+  {
+    tab: 'spinblockade',
+    slug: 'pauli-spin-blockade',
+    title: 'Quantum Dot Stability & Pauli Spin Blockade Readout · Quantum Explorer',
+    description:
+      'Interact with a 2D double quantum dot honeycomb charge stability diagram and demonstrate spin-to-charge Pauli spin blockade readout from 0.1 K to 5 K.',
+    lessonIds: ['spinblockade'],
   },
   {
     tab: 'grover',
@@ -188,7 +220,18 @@ export function getRouteByTab(tab: string): RouteMeta | undefined {
 export function getRouteByPath(pathname: string): RouteMeta | undefined {
   const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   if (!clean) return undefined;
+  if (clean === 'important-concepts' || clean === 'concepts' || clean.startsWith('concepts/')) {
+    return ROUTE_BY_TAB.get('important-concepts');
+  }
   return ROUTE_BY_SLUG.get(clean) ?? ROUTE_BY_TAB.get(clean);
+}
+
+/** Extracts the concept slug from `/concepts/<slug>`, or null otherwise. */
+export function getConceptSlugFromPath(pathname: string): string | null {
+  const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!clean.startsWith('concepts/')) return null;
+  const slug = clean.slice('concepts/'.length).split('/')[0];
+  return slug || null;
 }
 
 export function tabToPath(tab: string): string {

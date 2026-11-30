@@ -106,10 +106,10 @@
   background: var(--surface);
   border: 1px solid var(--border2);
   border-radius: 14px;
-  padding: 30px 32px;
-  max-width: 640px;
+  padding: 28px 30px;
+  max-width: 720px;
   width: 100%;
-  max-height: 80vh;
+  max-height: 84vh;
   overflow-y: auto;
   box-shadow: var(--shadow-md);
   transition: transform 0.32s cubic-bezier(0.22, 0.9, 0.3, 1), opacity 0.22s ease;
@@ -121,10 +121,16 @@
 .concept-zoom-card .card-title { font-size: 1.2rem; margin-bottom: 12px; }
 .concept-zoom-card .bit-explainer { font-size: 1rem; line-height: 1.7; }
 
-.concept-zoom-close {
+.concept-zoom-actions {
   position: absolute;
   top: 14px;
   right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.concept-zoom-close,
+.concept-zoom-expand {
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -134,13 +140,339 @@
   font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, color 0.15s;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-.concept-zoom-close:hover { background: var(--accent-dim); color: var(--text); }
+.concept-zoom-close:hover,
+.concept-zoom-expand:hover {
+  background: var(--accent-dim);
+  color: var(--text);
+  border-color: var(--zero);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .concept-zoom-backdrop, .concept-zoom-card { transition: none; }
+}
+
+.concept-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.concept-expand-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+.concept-expand-btn:hover {
+  color: var(--zero);
+  border-color: var(--zero);
+  background: var(--zero-dim);
+  transform: scale(1.06);
+}
+
+.concept-expand-icon-static {
+  color: var(--text3);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.concept-sim-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--zero);
+  background: var(--zero-dim);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.concept-sim-link:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.concept-sim-link--zoom {
+  margin-top: 16px;
+  padding: 7px 14px;
+  font-size: 0.86rem;
+}
+
+/* ─── STANDALONE SINGLE-CONCEPT PAGE (/concepts/<slug>) ─── */
+.concept-page-wrap {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.concept-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text2);
+  flex-wrap: wrap;
+}
+.concept-back-link {
+  color: var(--zero);
+  font-weight: 600;
+  text-decoration: none;
+}
+.concept-back-link:hover {
+  text-decoration: underline;
+}
+.concept-crumb-sep {
+  color: var(--text3);
+}
+
+.concept-article-card {
+  padding: 26px 28px;
+}
+.concept-article-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.concept-category-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 11px;
+  border-radius: 999px;
+  color: var(--zero);
+  background: var(--zero-dim);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+.concept-share-btn {
+  padding: 5px 12px;
+  font-size: 0.8rem;
+}
+.concept-article-title {
+  margin: 0 0 18px;
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.concept-article-body {
+  font-size: 1rem;
+  line-height: 1.78;
+}
+
+/* ─── ENCYCLOPEDIC STRUCTURE (DEFINITION, FORMULA, TAKEAWAYS) ─── */
+.concept-section {
+  margin-top: 20px;
+}
+.concept-section-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text3);
+  margin-bottom: 7px;
+}
+.concept-def-box {
+  padding: 15px 18px;
+  border-radius: 10px;
+  background: var(--zero-dim);
+  border-left: 3.5px solid var(--zero);
+  border-top: 1px solid rgba(37, 99, 235, 0.16);
+  border-right: 1px solid rgba(37, 99, 235, 0.16);
+  border-bottom: 1px solid rgba(37, 99, 235, 0.16);
+}
+.concept-def-box .concept-section-eyebrow {
+  color: var(--zero);
+  margin-bottom: 5px;
+}
+.concept-def-box--compact {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.concept-def-text {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.68;
+  color: var(--text);
+  font-weight: 500;
+}
+.concept-def-box--compact .concept-def-text {
+  font-size: 0.94rem;
+  line-height: 1.62;
+}
+
+.concept-formula-box {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  text-align: center;
+}
+.concept-formula-box--compact {
+  padding: 10px 14px;
+  margin-bottom: 6px;
+}
+.concept-formula-box .katex-display {
+  margin: 0.25em 0;
+}
+
+.concept-keypoints-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text2);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.concept-keypoints-list li::marker {
+  color: var(--zero);
+}
+
+.concept-card-def {
+  line-height: 1.62;
+}
+
+/* ─── WIKIPEDIA-STYLE INLINE CONCEPT LINKS ─── */
+.concept-wiki-link {
+  color: #1d4ed8;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(29, 78, 216, 0.28);
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 500;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+.concept-wiki-link:hover,
+.concept-wiki-link:focus-visible {
+  color: #1e40af;
+  border-bottom-color: #1d4ed8;
+  background-color: rgba(37, 99, 235, 0.1);
+  outline: none;
+}
+[data-theme='dark'] .concept-wiki-link {
+  color: #60a5fa;
+  border-bottom-color: rgba(96, 165, 250, 0.35);
+}
+[data-theme='dark'] .concept-wiki-link:hover,
+[data-theme='dark'] .concept-wiki-link:focus-visible {
+  color: #93c5fd;
+  border-bottom-color: #93c5fd;
+  background-color: rgba(96, 165, 250, 0.14);
+}
+
+.concept-zoom-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.concept-zoom-footer .concept-sim-link--zoom {
+  margin-top: 0;
+}
+.concept-fullpage-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--zero);
+  text-decoration: none;
+  margin-left: auto;
+}
+.concept-fullpage-link:hover {
+  text-decoration: underline;
+}
+
+.concept-sim-banner {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.concept-sim-banner-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--zero);
+  margin-bottom: 3px;
+}
+.concept-sim-banner-text {
+  font-size: 0.9rem;
+  color: var(--text2);
+}
+.concept-sim-banner-text strong {
+  color: var(--text);
+}
+
+.concept-related-section {
+  margin-top: 6px;
+}
+.concept-related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+.concept-related-card {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+.concept-related-card:hover {
+  border-color: var(--zero);
+  transform: translateY(-2px);
+}
+
+.concept-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  .concept-related-grid {
+    grid-template-columns: 1fr;
+  }
+  .concept-article-card {
+    padding: 18px;
+  }
 }

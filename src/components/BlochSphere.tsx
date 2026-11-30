@@ -10,6 +10,9 @@ export interface BlochSphereProps {
   vector: BlochVec;
   label?: string;
   animate?: boolean;
+  trajectory?: BlochVec[];
+  trajectoryColor?: string;
+  vectorColor?: string;
   onDrag?: (theta: number, phi: number) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLCanvasElement>) => void;
   ariaLabel?: string;
@@ -22,6 +25,9 @@ export default function BlochSphere({
   vector,
   label = '',
   animate = true,
+  trajectory,
+  trajectoryColor,
+  vectorColor,
   onDrag,
   onKeyDown,
   ariaLabel,
@@ -45,6 +51,9 @@ export default function BlochSphere({
       });
     }
     renderer.cur = { x: vector.x, y: vector.y, z: vector.z };
+    renderer.trajectory = trajectory ?? [];
+    renderer.trajectoryColor = trajectoryColor ?? null;
+    renderer.vectorColor = vectorColor ?? null;
     renderer.draw(vector.x, vector.y, vector.z, label);
 
     return () => {
@@ -65,6 +74,9 @@ export default function BlochSphere({
   useEffect(() => {
     const renderer = rendererRef.current;
     if (!renderer) return;
+    renderer.trajectory = trajectory ?? [];
+    renderer.trajectoryColor = trajectoryColor ?? null;
+    renderer.vectorColor = vectorColor ?? null;
     if (animate) {
       renderer.animateTo(vector.x, vector.y, vector.z, label);
     } else {
@@ -76,7 +88,7 @@ export default function BlochSphere({
       renderer.tgt = { x: vector.x, y: vector.y, z: vector.z };
       renderer.draw(vector.x, vector.y, vector.z, label);
     }
-  }, [vector.x, vector.y, vector.z, label, animate]);
+  }, [vector.x, vector.y, vector.z, label, animate, trajectory, trajectoryColor, vectorColor]);
 
   useEffect(() => {
     const renderer = rendererRef.current;

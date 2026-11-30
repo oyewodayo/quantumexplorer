@@ -5,6 +5,7 @@ import { useProgress } from '../hooks/useProgress.ts';
 import { setAppMode } from '../state/nav.ts';
 import { ROADMAP_LESSONS } from '../content/roadmapContent.ts';
 import { LANGUAGES } from '../i18n/index.ts';
+import GlobalSearch from './GlobalSearch.tsx';
 
 function HomeButton() {
   const { t } = useI18n();
@@ -36,17 +37,27 @@ export default function AppHeader() {
   return (
     <header>
       <div className="logo">
-        <a href="/" aria-label="Quantum Explorer home" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <a
+          href="/"
+          className="logo-link"
+          aria-label="Quantum Explorer home"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            setAppMode('roadmap');
+          }}
+        >
           <span className="logo-badge">
             <img className="logo-badge-img" src="/icons/quantum-explorer.svg" alt="Quantum Explorer" />
           </span>
+          <span className="header-brand-name">{t('header.tag', 'Quantum Explorer')}</span>
         </a>
       </div>
       <div className="mode-grid app-mode-grid">
         <HomeButton />
       </div>
       <div className="header-right">
-        <div className="header-tag">{t('header.tag', 'Quantum Explorer')}</div>
+        <GlobalSearch />
         <select
           className="lang-select"
           id="lang-select"

@@ -1,0 +1,146 @@
+name: Build & Deploy to quantumexplorer.co
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-quantumexplorer-production
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    name: Test, Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build production bundle & prerender SEO routes
+        run: npm run build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantumexplorer-dist
+          path: dist/
+          retention-days: 3
+
+  deploy:
+    name: Deploy to VPS (quantumexplorer.co)
+    needs: verify-and-build
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://quantumexplorer.co
+    steps:
+      - name: Download built dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: quantumexplorer-dist
+          path: dist
+
+      - name: Validate required deployment secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "::error::Missing required GitHub Secrets: VPS_HOST, VPS_USER, and VPS_SSH_KEY must be configured."
+            exit 1
+          fi
+
+      - name: Setup SSH & known hosts
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Atomic zero-downtime rsync release to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/var/www/quantumexplorer.co' }}
+        run: |
+          set -euo pipefail
+          RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          RELEASE_DIR="${VPS_DEPLOY_PATH}/releases/${RELEASE_ID}"
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${VPS_PORT} -o StrictHostKeyChecking=yes -o BatchMode=yes"
+
+          echo "Creating release directory: ${RELEASE_DIR}"
+          ssh ${SSH_OPTS} "${VPS_USER}@${VPS_HOST}" "mkdir -p '${RELEASE_DIR}'"
+
+          echo "Syncing dist/ to VPS..."
+          rsync -az --delete \
+            -e "ssh ${SSH_OPTS}" \
+            dist/ "${VPS_USER}@${VPS_HOST}:${RELEASE_DIR}/"
+
+          echo "Atomically switching current symlink and pruning old releases..."
+          ssh ${SSH_OPTS} "${VPS_USER}@${VPS_HOST}" "
+            set -euo pipefail
+            chmod -R a+rX '${RELEASE_DIR}'
+            ln -sfn '${RELEASE_DIR}' '${VPS_DEPLOY_PATH}/current'
+            cd '${VPS_DEPLOY_PATH}/releases'
+            ls -1dt */ | tail -n +6 | xargs -r rm -rf --
+            echo 'Active release:' \$(readlink -f '${VPS_DEPLOY_PATH}/current')
+          "
+
+      - name: Smoke-test live site (quantumexplorer.co)
+        run: |
+          set -euo pipefail
+          for url in \
+            "https://quantumexplorer.co/" \
+            "https://quantumexplorer.co/concepts/wave-particle-duality" \
+            "https://quantumexplorer.co/sitemap.xml"; do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 15 "$url" || true)"
+            echo "$url -> HTTP $code"
+            if [ "$code" != "200" ]; then
+              echo "::warning::Expected HTTP 200 from $url (got $code). Check DNS/Nginx/SSL if this is your first deploy."
+            fi
+          done
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

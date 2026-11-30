@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://quantumexplorer.com/sitemap.xml
+Sitemap: https://quantumexplorer.co/sitemap.xml

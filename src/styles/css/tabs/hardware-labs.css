@@ -1,0 +1,240 @@
+/* Shared styles for the Hardware & Open-System Physics Labs:
+   RamseyTab, SweetSpotTab, TransmonTab, SpinBlockadeTab, and QEC leakage controls. */
+
+.hw-lab-layout {
+  max-width: 1060px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hw-two-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.hw-center-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hw-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hw-pill {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+}
+.hw-pill:hover {
+  border-color: var(--zero);
+  transform: translateY(-1px);
+}
+.hw-pill.is-active {
+  background: var(--surface);
+  border-color: var(--zero);
+  color: var(--zero);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.hw-badge-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563EB;
+  border: 1px solid rgba(37, 99, 235, 0.3);
+}
+[data-theme='dark'] .hw-badge-pill {
+  color: #93C5FD;
+  background: rgba(96, 165, 250, 0.16);
+}
+
+.hw-graph-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.hw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--text2);
+  font-family: 'JetBrains Mono', monospace;
+}
+.hw-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.hw-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.hw-clock-svg {
+  width: 100%;
+  max-width: 270px;
+  height: auto;
+  display: block;
+  margin: 4px auto;
+}
+
+.hw-honeycomb-svg {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  display: block;
+  margin: 6px auto;
+  cursor: crosshair;
+  border-radius: 8px;
+}
+
+.hw-svg-plot {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.hw-stat-strip {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--text2);
+  font-family: 'JetBrains Mono', monospace;
+}
+.hw-stat-strip strong {
+  color: var(--text);
+}
+
+.hw-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.hw-rabi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hw-rabi-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 185px;
+  flex: 1;
+}
+.hw-kv {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text2);
+  border-bottom: 1px dashed var(--border2);
+  padding-bottom: 3px;
+}
+.hw-kv strong {
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.hw-metric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hw-metric-box {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hw-metric-box span {
+  font-size: 0.74rem;
+  color: var(--text2);
+}
+.hw-metric-box strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.hw-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hw-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.hw-step-item strong {
+  color: var(--text);
+}
+.hw-step-item.is-active {
+  border-color: #0E7C66;
+  background: rgba(14, 124, 102, 0.10);
+}
+.hw-step-num {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--zero);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+@media (max-width: 900px) {
+  .hw-two-grid {
+    grid-template-columns: 1fr;
+  }
+}

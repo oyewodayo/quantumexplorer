@@ -35,7 +35,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     "tab": "important-concepts",
     "badge": "✦",
     "key": "nav.importantConcepts",
-    "label": "Important Concepts"
+    "label": "Concepts"
   },
   {
     "tab": "qubit",
@@ -219,7 +219,31 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     "tab": "noise",
     "badge": "N",
     "key": "nav.noise",
-    "label": "Noise"
+    "label": "Noise & Decoherence"
+  },
+  {
+    "tab": "ramsey",
+    "badge": "R",
+    "key": "nav.ramsey",
+    "label": "Ramsey & CPMG Echo"
+  },
+  {
+    "tab": "sweetspot",
+    "badge": "Ω",
+    "key": "nav.sweetspot",
+    "label": "Rabi & Sweet Spots"
+  },
+  {
+    "tab": "transmon",
+    "badge": "L",
+    "key": "nav.transmon",
+    "label": "Transmon & DRAG"
+  },
+  {
+    "tab": "spinblockade",
+    "badge": "⇅",
+    "key": "nav.spinblockade",
+    "label": "Pauli Spin Blockade"
   },
   {
     "tab": "grover",

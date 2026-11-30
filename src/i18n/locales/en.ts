@@ -16,14 +16,14 @@ export default {
     foundations: 'Foundations',
     phenomena: 'Quantum Phenomena',
     protocols: 'Protocols & Labs',
-    metaBadge: '20 Interactive Simulations · EN / FR / ES',
+    metaBadge: '24 Interactive Simulations · EN / FR / ES',
     backToTop: 'Back to top',
     copyright: 'Copyright © {year} Quantum Explorer'
   },
   nav: {
     home: 'Home',
     introduction: 'Introduction',
-    importantConcepts: 'Important Concepts',
+    importantConcepts: 'Concepts',
     bitsQubits: 'Bits & Qubits',
     mathsConcept: 'Maths Concept',
     gates: 'Gates',
@@ -37,7 +37,11 @@ export default {
     sternGerlach: 'Stern–Gerlach',
     teleport: 'Teleport',
     superdense: 'Superdense Coding',
-    noise: 'Noise',
+    noise: 'Noise & Decoherence',
+    ramsey: 'Ramsey & CPMG Echo',
+    sweetspot: 'Rabi & Sweet Spots',
+    transmon: 'Transmon & DRAG',
+    spinblockade: 'Pauli Spin Blockade',
     grover: 'Grover\'s Search',
     chsh: 'Bell Inequality (CHSH)',
     bb84: 'Quantum Crypto (BB84)',
@@ -369,8 +373,8 @@ export default {
   // head the two .intro-glossary-grid sections; every other key is a
   // <Term>Title/<Term>Body pair for one glossary card.
   concepts: {
-    title: 'Important Concepts',
-    subtitle: 'A glossary of the essential ideas behind quantum mechanics and quantum computing — the vocabulary the rest of this app builds on.',
+    title: 'Quantum Concepts',
+    subtitle: 'An encyclopedic reference of quantum mechanics, quantum computing, and physical qubit hardware — click any card to preview, follow blue linked terms, or expand into a shareable page.',
     searchPlaceholder: 'Search concepts…',
     searchNoResults: 'No concepts match "{query}".',
     mechanicsGroupTitle: 'Quantum Mechanics Fundamentals',

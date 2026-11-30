@@ -86,3 +86,74 @@ export function stateFidelity(target: ThreeQubitState, actual: ThreeQubitState):
   }
   return Math.min(1, Math.max(0, C.mag(overlap) ** 2));
 }
+
+export interface QecLeakageOutcome {
+  /** Logical state fidelity after syndrome check & recovery (or LRU + recovery). */
+  fidelity: number;
+  /** Remaining leaked probability outside {|0>, |1>}^3. */
+  residualLeakage: number;
+  /** Apparent parity syndromes observed by standard 2-level stabilizers. */
+  z0z1Label: string;
+  z1z2Label: string;
+  /** Diagnostic explanation of why standard QEC fails or how LRU rescues it. */
+  status: 'uncorrected-leakage' | 'lru-rescued';
+}
+
+/**
+ * Models computational subspace leakage (|1> -> |2>) on one physical qubit of the
+ * 3-qubit bit-flip code |psi_L> = alpha|000> + beta|111>:
+ *  - Without a Leakage Reduction Unit (LRU): the |111> branch leaks to |...2...>
+ *    outside the code space. Standard Pauli-X gates act trivially on |2>, so the
+ *    |1_L> branch is irreversibly lost from the code space -> F = |alpha|^4 (e.g. 25% for |+>).
+ *  - With an LRU enabled: the LRU actively resets |2> -> |0> before syndrome extraction,
+ *    converting uncorrectable leakage into a standard single-qubit bit flip (|111> -> |011>, etc.)
+ *    which the Z0Z1, Z1Z2 stabilizers then diagnose and restore to 100% fidelity!
+ */
+export function simulateLeakageInQec(
+  theta: number,
+  leakedQubit: 0 | 1 | 2,
+  lruEnabled: boolean,
+  recoveryApplied: boolean
+): QecLeakageOutcome {
+  const p0 = Math.cos(theta / 2) ** 2; // |alpha|^2
+  const p1 = Math.sin(theta / 2) ** 2; // |beta|^2
+
+  if (!lruEnabled) {
+    // Only the |000> branch remains inside the 2-level code space; |111> leaked to |2> on leakedQubit.
+    // Overlap with target alpha|000> + beta|111> is |alpha|^2, so F = |alpha|^4.
+    const fidelity = p0 * p0;
+    const syndromeStr =
+      leakedQubit === 0
+        ? { z0z1Label: '? Ambiguous (|2⟩)', z1z2Label: '+1 (Even)' }
+        : leakedQubit === 1
+          ? { z0z1Label: '? Ambiguous (|2⟩)', z1z2Label: '? Ambiguous (|2⟩)' }
+          : { z0z1Label: '+1 (Even)', z1z2Label: '? Ambiguous (|2⟩)' };
+    return {
+      fidelity,
+      residualLeakage: p1,
+      ...syndromeStr,
+      status: 'uncorrected-leakage',
+    };
+  }
+
+  // LRU resets |2> -> |0>, converting the leaked branch |111> into a single-qubit X-error state
+  // (e.g. Q0 leaked -> |011>, which has exact syndrome Z0Z1 = -1, Z1Z2 = +1!).
+  const z0z1Label = recoveryApplied
+    ? '+1 (Even)'
+    : leakedQubit === 0 || leakedQubit === 1
+      ? '−1 (Odd)'
+      : '+1 (Even)';
+  const z1z2Label = recoveryApplied
+    ? '+1 (Even)'
+    : leakedQubit === 1 || leakedQubit === 2
+      ? '−1 (Odd)'
+      : '+1 (Even)';
+
+  return {
+    fidelity: recoveryApplied ? 1 : p0 * p0,
+    residualLeakage: 0,
+    z0z1Label,
+    z1z2Label,
+    status: 'lru-rescued',
+  };
+}
