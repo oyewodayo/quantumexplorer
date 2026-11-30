@@ -27,7 +27,7 @@ import {
 } from '../../core/circuitExport.ts';
 
 const SLOT_COUNT = 8;
-const CIRCUIT_MULTIQUBIT_MAX_STEPS = 10;
+const CIRCUIT_MULTIQUBIT_MAX_STEPS = 14;
 const CNOT_HIST_COLOR = '#2373F4';
 const TOFFOLI_HIST_COLOR = '#34D399';
 const CIRCUIT2_KETS = ['00', '01', '10', '11'];
@@ -153,6 +153,43 @@ const CIRCUIT3_PRESETS: MultiCircuitPreset[] = [
     outcomeExplain:
       '<strong style="color:var(--success)">Bit-Flip QEC succeeded!</strong> Q0 started as |i⟩ (step 2), was encoded across 3 qubits (step 4), suffered a bit-flip X error on Q0 (step 5), was diagnosed by syndrome (Q1,Q2) = |11⟩ (step 7, where Q0 was corrupted to |-i⟩), and was autonomously restored to <strong>|i⟩</strong> by Toffoli Q1,Q2→Q0 (step 8).<br><br>Click <strong>Run History</strong> steps 2 → 4 → 5 → 7 → 8 (or use the <strong>Step debugger ◀/▶</strong>) to watch Q0\'s Bloch sphere go |i⟩ → mixed → |-i⟩ → |i⟩ — or swap step 5 to X on Q1 or Q2 (or remove it) and re-run: Q0 still returns to |i⟩ every time!',
   },
+  {
+    name: 'Phase-Flip QEC',
+    gates: [
+      { type: 'single', qubit: 0, key: 'H' },
+      { type: 'single', qubit: 0, key: 'S' },
+      { type: 'cnot', control: 0, target: 1 },
+      { type: 'cnot', control: 0, target: 2 },
+      { type: 'single', qubit: 0, key: 'H' },
+      { type: 'single', qubit: 1, key: 'H' },
+      { type: 'single', qubit: 2, key: 'H' },
+      { type: 'single', qubit: 0, key: 'Z' },
+      { type: 'single', qubit: 0, key: 'H' },
+      { type: 'single', qubit: 1, key: 'H' },
+      { type: 'single', qubit: 2, key: 'H' },
+      { type: 'cnot', control: 0, target: 1 },
+      { type: 'cnot', control: 0, target: 2 },
+      { type: 'toffoli', control1: 1, control2: 2, target: 0 },
+    ],
+    stepExplains: [
+      '<strong>Prepare logical qubit (1/2):</strong> H puts Q0 into |+⟩ = (|0⟩ + |1⟩)/√2 while Q1 and Q2 stay at |0⟩.',
+      '<strong>Prepare logical qubit (2/2):</strong> S rotates Q0 to |i⟩ = (|0⟩ + i|1⟩)/√2 (same starting state as Bit-Flip QEC, so you can compare both codes side by side!).',
+      '<strong>Encode (1/5):</strong> CNOT Q0→Q1 begins spreading Q0\'s superposition into a 3-qubit repetition state.',
+      '<strong>Encode (2/5):</strong> CNOT Q0→Q2 finishes the computational-basis encoding (|000⟩ + i|111⟩)/√2.',
+      '<strong>Switch to Hadamard basis (3/5):</strong> H on Q0 rotates Q0 into the {|+⟩, |-⟩} basis, where phase flips (Z) act just like bit flips.',
+      '<strong>Switch to Hadamard basis (4/5):</strong> H on Q1 rotates Q1 into the {|+⟩, |-⟩} basis.',
+      '<strong>Switch to Hadamard basis (5/5):</strong> H on Q2 completes the Phase-Flip encoding (|+++⟩ + i|---⟩)/√2. Notice all three Bloch spheres are <em>mixed (0%)</em>.',
+      '<strong>Phase-flip error on Q0!</strong> An unwanted Pauli-Z noise gate flips |+⟩ ↔ |-⟩ on Q0, corrupting the encoded state to (|-++⟩ + i|+--⟩)/√2.',
+      '<strong>Convert Z error → X error (1/3):</strong> H on Q0 uses the identity H·Z·H = X to turn Q0\'s phase flip into an ordinary bit flip!',
+      '<strong>Convert Z error → X error (2/3):</strong> H on Q1 rotates Q1 back to the computational basis.',
+      '<strong>Convert Z error → X error (3/3):</strong> H on Q2 finishes rotating back — the state is now (|100⟩ + i|011⟩)/√2, identical to a bit-flip error on Q0!',
+      '<strong>Decode &amp; extract syndrome (1/2):</strong> CNOT Q0→Q1 records the mismatch between Q0 and Q1 onto Q1.',
+      '<strong>Decode &amp; extract syndrome (2/2):</strong> CNOT Q0→Q2 records the mismatch onto Q2. Look at the Bloch spheres: Q1 and Q2 are both |1⟩ (syndrome <code>11</code> = "phase flip on Q0!"), while Q0 is disentangled but corrupted to <strong>|-i⟩</strong>.',
+      '<strong>Autonomous Toffoli recovery:</strong> Because syndrome (Q1,Q2) = |11⟩, Toffoli Q1,Q2→Q0 fires and snaps Q0 back from |-i⟩ to <strong>|i⟩</strong> — reversing the Pauli-Z phase flip with 100% fidelity!',
+    ],
+    outcomeExplain:
+      '<strong style="color:var(--success)">Phase-Flip QEC succeeded!</strong> Wrapping the channel in H gates on all three qubits encoded |i⟩ into (|+++⟩ + i|---⟩)/√2 and used <code>H·Z·H = X</code> to convert the Pauli-Z phase flip on Q0 (step 8) into a bit flip, diagnosed by syndrome (Q1,Q2) = |11⟩ (step 13, Q0 = |-i⟩) and restored to <strong>|i⟩</strong> by Toffoli Q1,Q2→Q0 (step 14).<br><br>Try swapping step 8 to <strong>Z on Q1 or Q2</strong> (or removing it) and re-running — Q0 still returns to |i⟩ every time!',
+  },
 ];
 
 interface Circuit1HistoryEntry {
@@ -267,6 +304,38 @@ function describeOutcome3(state: ThreeQubitState, gates: MultiGateEntry[]): stri
       const synMap: Record<number, string> = { 0: '11 (Q0 flipped → Toffoli fired)', 1: '10 (Q1 flipped)', 2: '01 (Q2 flipped)' };
       const synText = errQubit === null ? '00 (no error)' : synMap[errQubit];
       return `<strong style="color:var(--success)">Bit-Flip QEC succeeded!</strong> Syndrome (Q1,Q2) = <code>${synText}</code>, and Q0 returned cleanly to its original <strong>|i⟩</strong> state with 100% fidelity.`;
+    }
+  }
+
+  // Recognize modified Phase-Flip QEC variants (no error, or Z error moved to Q0/Q1/Q2)
+  const isPhaseFlipQecVariant =
+    (gates.length === 13 || gates.length === 14) &&
+    sameGateEntry(gates[0], { type: 'single', qubit: 0, key: 'H' }) &&
+    sameGateEntry(gates[1], { type: 'single', qubit: 0, key: 'S' }) &&
+    sameGateEntry(gates[2], { type: 'cnot', control: 0, target: 1 }) &&
+    sameGateEntry(gates[3], { type: 'cnot', control: 0, target: 2 }) &&
+    sameGateEntry(gates[4], { type: 'single', qubit: 0, key: 'H' }) &&
+    sameGateEntry(gates[5], { type: 'single', qubit: 1, key: 'H' }) &&
+    sameGateEntry(gates[6], { type: 'single', qubit: 2, key: 'H' }) &&
+    sameGateEntry(gates[gates.length - 6], { type: 'single', qubit: 0, key: 'H' }) &&
+    sameGateEntry(gates[gates.length - 5], { type: 'single', qubit: 1, key: 'H' }) &&
+    sameGateEntry(gates[gates.length - 4], { type: 'single', qubit: 2, key: 'H' }) &&
+    sameGateEntry(gates[gates.length - 3], { type: 'cnot', control: 0, target: 1 }) &&
+    sameGateEntry(gates[gates.length - 2], { type: 'cnot', control: 0, target: 2 }) &&
+    sameGateEntry(gates[gates.length - 1], { type: 'toffoli', control1: 1, control2: 2, target: 0 }) &&
+    (gates.length === 13 || (gates[7].type === 'single' && gates[7].key === 'Z'));
+
+  if (isPhaseFlipQecVariant) {
+    const b0 = state.getSingleQubitBloch(0);
+    if (b0.y > 0.99) {
+      const errQubit = gates.length === 14 && gates[7].type === 'single' ? gates[7].qubit : null;
+      const synMap: Record<number, string> = {
+        0: '11 (Z error on Q0 → Toffoli fired)',
+        1: '10 (Z error on Q1)',
+        2: '01 (Z error on Q2)',
+      };
+      const synText = errQubit === null ? '00 (no error)' : synMap[errQubit];
+      return `<strong style="color:var(--success)">Phase-Flip QEC succeeded!</strong> Syndrome (Q1,Q2) = <code>${synText}</code>, and Q0 returned cleanly to its original <strong>|i⟩</strong> state with 100% fidelity.`;
     }
   }
 

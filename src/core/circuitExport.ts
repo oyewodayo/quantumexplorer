@@ -44,7 +44,7 @@ export function decodeCircuitParam(
   }
 
   const maxQ = mode === '1q' ? 1 : mode === '2q' ? 2 : 3;
-  const maxSteps = mode === '1q' ? 8 : 10;
+  const maxSteps = mode === '1q' ? 8 : 14;
   const gates: ExportableGate[] = [];
 
   for (const tok of body.split(',').filter(Boolean)) {
