@@ -55,6 +55,7 @@ body {
   .measure-main-card { flex-direction: column; }
   header { padding: 0 10px; gap: 6px; }
   .header-tag { display: none; }
+  #tour-replay-btn { display: none; }
   .app-mode-grid { max-width: 110px; }
   .app-mode-grid .mode-btn { padding: 6px 10px; font-size: 0.78rem; }
   /* The floating dock collapses into a horizontal, horizontally-

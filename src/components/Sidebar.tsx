@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useI18n } from '../hooks/useI18n.ts';
 import { useNav } from '../hooks/useNav.ts';
 import { useProgress } from '../hooks/useProgress.ts';
@@ -21,6 +22,40 @@ export default function Sidebar() {
   const { t } = useI18n();
   const nav = useNav();
   const { completedLessons } = useProgress();
+  const asideRef = useRef<HTMLElement | null>(null);
+
+  // Auto-center the active pill in the mobile horizontal nav strip (revealing both
+  // previous and upcoming pills) and keep the active item visible in the desktop rail.
+  useEffect(() => {
+    if (nav.mode !== 'sim') return;
+    const aside = asideRef.current;
+    if (!aside) return;
+
+    const raf = requestAnimationFrame(() => {
+      const activeEl = aside.querySelector<HTMLElement>('.tab.active');
+      if (!activeEl) return;
+
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
+      const asideRect = aside.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+
+      if (aside.scrollWidth > aside.clientWidth + 4) {
+        const targetLeft =
+          aside.scrollLeft + (elRect.left - asideRect.left) - (asideRect.width - elRect.width) / 2;
+        aside.scrollTo({ left: Math.max(0, targetLeft), behavior });
+      } else if (aside.scrollHeight > aside.clientHeight + 4) {
+        const pad = 24;
+        if (elRect.top < asideRect.top + pad || elRect.bottom > asideRect.bottom - pad) {
+          const targetTop =
+            aside.scrollTop + (elRect.top - asideRect.top) - (asideRect.height - elRect.height) / 2;
+          aside.scrollTo({ top: Math.max(0, targetTop), behavior });
+        }
+      }
+    });
+
+    return () => cancelAnimationFrame(raf);
+  }, [nav.mode, nav.tab]);
 
   const openTab = (item: SidebarItem, e: React.MouseEvent<HTMLAnchorElement>) => {
     // Allow Ctrl/Cmd/Shift-click or middle-click to open route in a new tab natively
@@ -88,7 +123,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside id="tab-sidebar" style={{ display: nav.mode === 'sim' ? undefined : 'none' }} aria-label="Simulation navigation">
+    <aside ref={asideRef} id="tab-sidebar" style={{ display: nav.mode === 'sim' ? undefined : 'none' }} aria-label="Simulation navigation">
       {SIDEBAR_ITEMS.map((item) => {
         if (!item.subs) return <span key={item.tab} style={{ display: 'contents' }}>{tabLink(item, false)}</span>;
         return (
