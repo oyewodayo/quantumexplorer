@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from '../hooks/useI18n.ts';
-import MathTex from './MathTex.tsx';
+import MathTex, { renderInlineMathHtml } from './MathTex.tsx';
 
 export interface EquationTerm {
   id: string;
@@ -76,12 +76,21 @@ export default function InteractiveEquation({
         {activeTerm ? (
           <div className="eq-inspector-detail">
             <div className="eq-inspector-detail-head">
-              <strong style={{ color: activeTerm.accent || 'var(--zero)' }}>{activeTerm.label}</strong>
+              <strong
+                style={{ color: activeTerm.accent || 'var(--zero)' }}
+                dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(activeTerm.label) }}
+              />
               {activeTerm.liveValue && (
-                <span className="eq-inspector-live">{activeTerm.liveValue}</span>
+                <span
+                  className="eq-inspector-live"
+                  dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(activeTerm.liveValue) }}
+                />
               )}
             </div>
-            <p className="eq-inspector-desc">{activeTerm.explanation}</p>
+            <p
+              className="eq-inspector-desc"
+              dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(activeTerm.explanation) }}
+            />
           </div>
         ) : (
           <p className="eq-inspector-placeholder">

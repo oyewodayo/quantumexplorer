@@ -74,7 +74,10 @@ export default function LabMission({ missions, onReset }: LabMissionProps) {
               ? t('labMission.complete', 'Mission Complete ✓')
               : `${t('labMission.label', 'Lab Mission')} ${activeIdx + 1}/${missions.length}`}
           </span>
-          <strong style={{ fontSize: '0.92rem' }}>{mission.title}</strong>
+          <strong
+            style={{ fontSize: '0.92rem' }}
+            dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(mission.title) }}
+          />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {missions.map((m, idx) => {

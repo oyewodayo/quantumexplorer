@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { renderInlineMathHtml } from './MathTex.tsx';
 
 export interface ExplainerProps {
   html: string;
@@ -28,7 +29,7 @@ export default function Explainer({ html, className = 'bit-explainer', id, style
       className={className}
       id={id}
       style={{ ...style, opacity: dim ? 0.25 : 1 }}
-      dangerouslySetInnerHTML={{ __html: shown }}
+      dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(shown) }}
     />
   );
 }

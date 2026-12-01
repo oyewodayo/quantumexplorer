@@ -7,7 +7,7 @@ import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
-import MathTex from '../MathTex.tsx';
+import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 import InteractiveEquation from '../InteractiveEquation.tsx';
 
 const CLASSICAL_TRYME_FLIPS = 5;
@@ -896,7 +896,12 @@ export default function QubitTab() {
             </div>
           </div>
           <div className="card" style={{ maxWidth: '520px', margin: '20px auto 0' }}>
-            <div className="card-title">{t('qubitTab.jointState', 'Joint State — |ψ_A⟩ ⊗ |ψ_B⟩')}</div>
+            <div
+              className="card-title"
+              dangerouslySetInnerHTML={{
+                __html: renderInlineMathHtml(t('qubitTab.jointState', 'Joint State — |ψ_A⟩ ⊗ |ψ_B⟩')),
+              }}
+            />
             <div className="prob-rows">
               {(['00', '01', '10', '11'] as const).map((ket) => {
                 const pct = q2Joint[ket];
@@ -1016,7 +1021,12 @@ export default function QubitTab() {
             ))}
           </div>
           <div className="card" style={{ maxWidth: '640px', margin: '20px auto 0' }}>
-            <div className="card-title">{t('qubitTab.jointState3', 'Joint State — |ψ_A⟩ ⊗ |ψ_B⟩ ⊗ |ψ_C⟩')}</div>
+            <div
+              className="card-title"
+              dangerouslySetInnerHTML={{
+                __html: renderInlineMathHtml(t('qubitTab.jointState3', 'Joint State — |ψ_A⟩ ⊗ |ψ_B⟩ ⊗ |ψ_C⟩')),
+              }}
+            />
             <div className="prob-rows" id="qubit3-prob-rows">
               {QUBIT3_KETS.map((ket, i) => {
                 const bits = [(i >> 2) & 1, (i >> 1) & 1, i & 1];

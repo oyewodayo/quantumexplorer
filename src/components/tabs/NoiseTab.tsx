@@ -15,7 +15,7 @@ import BlochSphere from '../BlochSphere.tsx';
 import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
-import MathTex from '../MathTex.tsx';
+import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 import InteractiveEquation from '../InteractiveEquation.tsx';
 
 const NOISE_US_PER_SEC = 34;
@@ -399,12 +399,17 @@ export default function NoiseTab() {
         <h1 className="compare-title">
           {t('noise.title', 'Geometry of Decoherence & Single-Qubit Noise Mechanisms')}
         </h1>
-        <p className="compare-subtitle">
-          {t(
-            'noise.subtitle',
-            'Noise shrinks the Bloch vector inward into the interior of the sphere (|r| < 1) and splits into five distinct physical mechanisms: T₁, p_th, T_φ/T₂, T₂* (with Hahn echo), and subspace leakage p_leak.'
-          )}
-        </p>
+        <p
+          className="compare-subtitle"
+          dangerouslySetInnerHTML={{
+            __html: renderInlineMathHtml(
+              t(
+                'noise.subtitle',
+                'Noise shrinks the Bloch vector inward into the interior of the sphere (|r| < 1) and splits into five distinct physical mechanisms: T₁, p_th, T_φ/T₂, T₂* (with Hahn echo), and subspace leakage p_leak.'
+              )
+            ),
+          }}
+        />
       </div>
 
       <div className="noise-layout">
@@ -467,9 +472,8 @@ export default function NoiseTab() {
                 className={`noise-mech-pill${mechanism === m.id ? ' is-active' : ''}`}
                 style={mechanism === m.id ? { borderColor: m.accent, color: m.accent } : undefined}
                 onClick={() => selectMechanism(m.id)}
-              >
-                {m.shortLabel}
-              </button>
+                dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(m.shortLabel) }}
+              />
             ))}
           </div>
         </div>
@@ -564,7 +568,7 @@ export default function NoiseTab() {
                 <span className="noise-stat-val">{(state.subspaceNorm * 100).toFixed(1)}%</span>
               </div>
               <div className="noise-stat">
-                <span className="noise-stat-label">Leaked p_leak (|2⟩)</span>
+                <span className="noise-stat-label">Leaked p<sub>leak</sub> (|2⟩)</span>
                 <span
                   className="noise-stat-val"
                   style={{ color: state.pLeak > 0.01 ? '#C81E3A' : undefined }}
@@ -640,7 +644,7 @@ export default function NoiseTab() {
               <span className="leg-item"><i style={{ background: '#C81E3A' }} /> 2|ρ₀₁(t)|</span>
               <span className="leg-item"><i style={{ background: '#0E7C66' }} /> Purity Tr(ρ²)</span>
               {activeParams.pLeakMax > 0 && (
-                <span className="leg-item"><i style={{ background: '#D97706' }} /> p_leak(t)</span>
+                <span className="leg-item"><i style={{ background: '#D97706' }} /> p<sub>leak</sub>(t)</span>
               )}
             </div>
           </div>
@@ -879,7 +883,7 @@ export default function NoiseTab() {
 
               {(mechanism === 'combined' || mechanism === 'dephasing') && (
                 <div className="slider-row">
-                  <span className="slider-sym">T_φ</span>
+                  <span className="slider-sym">T<sub>φ</sub></span>
                   <input
                     type="range"
                     id="sl-noise-t2"
@@ -899,7 +903,7 @@ export default function NoiseTab() {
 
               {(mechanism === 'combined' || mechanism === 'thermal') && (
                 <div className="slider-row">
-                  <span className="slider-sym">p_th</span>
+                  <span className="slider-sym">p<sub>th</sub></span>
                   <input
                     type="range"
                     min="0"
@@ -946,7 +950,7 @@ export default function NoiseTab() {
 
               {(mechanism === 'combined' || mechanism === 'leakage') && (
                 <div className="slider-row">
-                  <span className="slider-sym">p_leak</span>
+                  <span className="slider-sym">p<sub>leak</sub></span>
                   <input
                     type="range"
                     min="0"
@@ -995,9 +999,11 @@ export default function NoiseTab() {
                   >
                     <td className="mech-name-col">{m.name}</td>
                     <td>{m.effect}</td>
-                    <td className="mech-metric-col" style={{ color: m.accent }}>
-                      {m.metric}
-                    </td>
+                    <td
+                      className="mech-metric-col"
+                      style={{ color: m.accent }}
+                      dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(m.metric) }}
+                    />
                   </tr>
                 ))}
               </tbody>

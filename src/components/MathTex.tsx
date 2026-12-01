@@ -120,11 +120,59 @@ const INLINE_MATH_REPLACEMENTS: Array<[RegExp, string | ((...args: string[]) => 
   [/\b1\/√2/g, () => inlineTex('\\frac{1}{\\sqrt{2}}')],
 ];
 
-/** Converts inline slash-division math expressions in prose/HTML into clean inline KaTeX. */
+const NAMED_SUBSCRIPTS =
+  'th|leak|eq|phi|echo|Gate|DRAG|encoded|now|mix|succ|min|classical|decay|filter|eff|max|drive|ST|SD|G1|G2|g1|g2|ij|ii';
+
+const GREEK_BASE = 'α-ωΑ-ΩħψφωΩΔλρσΓθ';
+
+const INLINE_SUBSCRIPT_REGEXES: Array<[RegExp, string]> = [
+  // Boltzmann factor k_BT -> k<sub>B</sub>T (not k<sub>BT</sub>)
+  [/(?<![A-Za-z_])k_BT\b/g, 'k<sub>B</sub>T'],
+  // Echo coherence time T₂,echo / T_2,echo -> T<sub>2,echo</sub>
+  [/(?<![A-Za-z_])T(?:₂|_2),echo\b/g, 'T<sub>2,echo</sub>'],
+  // Named multi-character physics subscripts on Greek or Latin/digit bases
+  [new RegExp(`(?<![/_])([${GREEK_BASE}])_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
+  [new RegExp(`(?<![A-Za-z/_])([A-Za-z01])_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
+  // Single-character physics/math subscripts (e.g. ω_q, T_φ, k_B, E_Z, Ω_R, Ω_Q, Ω_I, t_π, ψ_A, 0_L, U_2U_1)
+  [new RegExp(`(?<![/_])([${GREEK_BASE}])_([A-Za-z0-9φπδω])(?![a-z0-9_])`, 'g'), '$1<sub>$2</sub>'],
+  [/(?<![A-Za-z/_])([A-Za-z01])_([A-Za-z0-9φπδω])(?![a-z0-9_])/g, '$1<sub>$2</sub>'],
+  // Clean parenthesized exponential superscripts in prose, e.g. e^(iφ) -> e<sup>iφ</sup>
+  [/(?<![A-Za-z0-9_])e\^\(([^()]+)\)/g, 'e<sup>$1</sup>'],
+];
+
+function formatTextSubscripts(text: string): string {
+  // Split on URLs so prose stays intact while URLs are never altered
+  return text
+    .split(/(https?:\/\/\S+)/g)
+    .map((chunk, idx) => {
+      if (idx % 2 === 1) return chunk;
+      let out = chunk;
+      for (const [pattern, replacement] of INLINE_SUBSCRIPT_REGEXES) {
+        out = out.replace(pattern, replacement);
+      }
+      return out;
+    })
+    .join('');
+}
+
+/** Returns true if a string contains inline math expressions handled by renderInlineMathHtml. */
+export function hasInlineMath(input: string): boolean {
+  if (/\/√2|cos\(θ\/2\)|ħ\/2|T(?:₂|_2),echo|e\^\(/.test(input)) return true;
+  return INLINE_SUBSCRIPT_REGEXES.some(([re]) => {
+    re.lastIndex = 0;
+    return re.test(input);
+  });
+}
+
+/** Converts inline math expressions and physics subscripts in prose/HTML into clean KaTeX and <sub>/<sup>. */
 export function renderInlineMathHtml(input: string): string {
   let out = input;
   for (const [pattern, replacement] of INLINE_MATH_REPLACEMENTS) {
     out = typeof replacement === 'function' ? out.replace(pattern, replacement) : out.replace(pattern, replacement);
   }
-  return out;
+  // Only transform text outside <span class="math-tex">...</span> and HTML tags/attributes
+  const parts = out.split(/(<span class="math-tex">[\s\S]*?<\/span>|<[^>]+>)/g);
+  return parts
+    .map((part, idx) => (idx % 2 === 1 ? part : formatTextSubscripts(part)))
+    .join('');
 }

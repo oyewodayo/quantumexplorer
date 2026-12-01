@@ -16,6 +16,7 @@ import { toOpenQASM, toQiskitPython, encodeCircuitParam, decodeCircuitParam } fr
 import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
 import { runBb84Session } from '../src/core/bb84.ts';
 import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity, simulateLeakageInQec } from '../src/core/qec.ts';
+import { renderInlineMathHtml, hasInlineMath } from '../src/components/MathTex.tsx';
 import { computeRamseySnapshot, getPulseTimes } from '../src/core/ramsey.ts';
 import { computeRabiState, evaluateSweetSpot } from '../src/core/rabiSweetSpot.ts';
 import { simulateTransmonDrag } from '../src/core/transmonDrag.ts';
@@ -894,6 +895,25 @@ check('All 82 concepts include formal definitions, keyPoints, and valid Wikipedi
     1,
     'must still link entanglement in normal prose after math span'
   );
+});
+
+check('renderInlineMathHtml formats physics subscripts cleanly without touching HTML tags or URLs', () => {
+  const sample =
+    '<strong>Thermal (p_th = 18%):</strong> e<sup>−ħω/k_BT</sup> pulls to z_eq = 1 − 2p_th, T_φ, T₂,echo, p_leak, ∂ω_q/∂δ = 0, Ω_Q(t) = −(λ/α) dΩ_I/dt, E_ST, U_m⋯U_2U_1|ψ_A⟩, <a href="https://example.com/a_b" data-x_y="p_th">link</a>';
+  const rendered = renderInlineMathHtml(sample);
+  assert.ok(rendered.includes('p<sub>th</sub> = 18%'), 'p_th subscript');
+  assert.ok(rendered.includes('e<sup>−ħω/k<sub>B</sub>T</sup>'), 'k_BT inside sup');
+  assert.ok(rendered.includes('z<sub>eq</sub> = 1 − 2p<sub>th</sub>'), 'z_eq and 2p_th');
+  assert.ok(rendered.includes('T<sub>φ</sub>'), 'T_φ subscript');
+  assert.ok(rendered.includes('T<sub>2,echo</sub>'), 'T₂,echo subscript');
+  assert.ok(rendered.includes('p<sub>leak</sub>'), 'p_leak subscript');
+  assert.ok(rendered.includes('∂ω<sub>q</sub>/∂δ = 0'), 'ω_q subscript');
+  assert.ok(rendered.includes('Ω<sub>Q</sub>(t) = −(λ/α) dΩ<sub>I</sub>/dt'), 'Ω_Q and dΩ_I');
+  assert.ok(rendered.includes('E<sub>ST</sub>'), 'E_ST subscript');
+  assert.ok(rendered.includes('U<sub>m</sub>⋯U<sub>2</sub>U<sub>1</sub>|ψ<sub>A</sub>⟩'), 'chained U_2U_1 and ψ_A');
+  assert.ok(rendered.includes('href="https://example.com/a_b" data-x_y="p_th"'), 'must preserve URLs and HTML attributes');
+  assert.strictEqual(hasInlineMath('Plain sentence with no math.'), false);
+  assert.strictEqual(hasInlineMath('Check p_th and T_φ here.'), true);
 });
 
 console.log(`\n${passed} check(s) passed.`);

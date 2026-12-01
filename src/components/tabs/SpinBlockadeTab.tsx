@@ -219,7 +219,7 @@ export default function SpinBlockadeTab() {
               <line x1={mPad} y1={mapSize - mPad} x2={mapSize - mPad} y2={mapSize - mPad} stroke="var(--text2)" strokeWidth="1.3" />
               <line x1={mPad} y1={mPad} x2={mPad} y2={mapSize - mPad} stroke="var(--text2)" strokeWidth="1.3" />
               <text x={mapSize / 2} y={mapSize - 8} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--text2)">
-                Gate Voltage V_G1 (n_g1)
+                Gate Voltage V<tspan dy="2.5" fontSize="8">G1</tspan><tspan dy="-2.5"> (n</tspan><tspan dy="2.5" fontSize="8">g1</tspan><tspan dy="-2.5">)</tspan>
               </text>
               <text
                 x="13"
@@ -230,7 +230,7 @@ export default function SpinBlockadeTab() {
                 fill="var(--text2)"
                 transform={`rotate(-90, 13, ${mapSize / 2})`}
               >
-                Gate Voltage V_G2 (n_g2)
+                Gate Voltage V<tspan dy="2.5" fontSize="8">G2</tspan><tspan dy="-2.5"> (n</tspan><tspan dy="2.5" fontSize="8">g2</tspan><tspan dy="-2.5">)</tspan>
               </text>
 
               {/* Active operating point */}
@@ -252,7 +252,7 @@ export default function SpinBlockadeTab() {
                 Pulse to PSB Window
               </button>
               <button type="button" className="btn-secondary" style={{ fontSize: '0.78rem', padding: '5px 10px' }} onClick={() => applyPresetPoint('highDet')}>
-                High Detuning (ε &gt; E_ST)
+                High Detuning (ε &gt; E<sub>ST</sub>)
               </button>
             </div>
           </div>
@@ -303,7 +303,7 @@ export default function SpinBlockadeTab() {
 
               <line x1="290" y1={e02TY} x2="392" y2={e02TY} stroke="#C81E3A" strokeWidth="2.6" strokeDasharray="5 3" />
               <text x="341" y={e02TY - 7} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#C81E3A">
-                T(0,2) (+E_ST = {singletTripletMeV.toFixed(1)} meV)
+                T(0,2) (+E<tspan dy="2.5" fontSize="8">ST</tspan><tspan dy="-2.5"> = {singletTripletMeV.toFixed(1)} meV)</tspan>
               </text>
 
               {/* Tunneling arrow or Blocked X */}
@@ -337,7 +337,7 @@ export default function SpinBlockadeTab() {
                 <strong>{readout.detuningMeV.toFixed(2)} meV</strong>
               </div>
               <div className="hw-metric-box">
-                <span>Measured Current I_SD</span>
+                <span>Measured Current I<sub>SD</sub></span>
                 <strong style={{ color: readout.currentSignal > 0.5 ? '#0E7C66' : '#C81E3A' }}>
                   {(readout.currentSignal * 100).toFixed(0)}% {readout.currentSignal > 0.5 ? '(Signal)' : '(Blocked)'}
                 </strong>
@@ -349,7 +349,7 @@ export default function SpinBlockadeTab() {
                 </strong>
               </div>
               <div className="hw-metric-box">
-                <span>Thermal k_B T</span>
+                <span>Thermal k<sub>B</sub>T</span>
                 <strong>{readout.kBTMeV.toFixed(2)} meV ({temperatureK.toFixed(1)} K)</strong>
               </div>
             </div>
@@ -362,7 +362,7 @@ export default function SpinBlockadeTab() {
             <div className="card-title">3. Device &amp; Cryostat Parameters</div>
             <div className="slider-group">
               <div className="slider-row">
-                <span className="slider-sym">E_ST</span>
+                <span className="slider-sym">E<sub>ST</sub></span>
                 <input type="range" min="3" max="25" value={Math.round(singletTripletMeV * 10)} onChange={(e) => setSingletTripletMeV(Number(e.target.value) / 10)} />
                 <span className="slider-val">{singletTripletMeV.toFixed(1)} meV</span>
               </div>
@@ -372,7 +372,7 @@ export default function SpinBlockadeTab() {
                 <span className="slider-val">{temperatureK.toFixed(1)} K</span>
               </div>
               <div className="slider-row">
-                <span className="slider-sym">E_m/E_c</span>
+                <span className="slider-sym">E<sub>m</sub>/E<sub>c</sub></span>
                 <input type="range" min="5" max="42" value={Math.round(mutualCoupling * 100)} onChange={(e) => setMutualCoupling(Number(e.target.value) / 100)} />
                 <span className="slider-val">{mutualCoupling.toFixed(2)}</span>
               </div>

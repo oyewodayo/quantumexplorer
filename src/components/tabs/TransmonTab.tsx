@@ -98,7 +98,7 @@ export default function TransmonTab() {
           <div className="hw-two-grid" style={{ alignItems: 'center' }}>
             <div className="slider-group">
               <div className="slider-row">
-                <span className="slider-sym">t_Gate</span>
+                <span className="slider-sym">t<sub>Gate</sub></span>
                 <input type="range" min="6" max="36" value={gateDurationNs} onChange={(e) => setGateDurationNs(Number(e.target.value))} />
                 <span className="slider-val">{gateDurationNs} ns</span>
               </div>
@@ -109,7 +109,7 @@ export default function TransmonTab() {
               </div>
               {dragEnabled && (
                 <div className="slider-row">
-                  <span className="slider-sym">λ_DRAG</span>
+                  <span className="slider-sym">λ<sub>DRAG</sub></span>
                   <input type="range" min="0" max="120" value={Math.round(dragLambda * 100)} onChange={(e) => setDragLambda(Number(e.target.value) / 100)} />
                   <span className="slider-val">{dragLambda.toFixed(2)}</span>
                 </div>
@@ -119,7 +119,7 @@ export default function TransmonTab() {
             <div>
               <label className="noise-echo-toggle" style={{ marginTop: 0 }}>
                 <input type="checkbox" checked={dragEnabled} onChange={(e) => setDragEnabled(e.target.checked)} />
-                <span>Enable DRAG Quadrature Shaping: Ω_Q(t) = −(λ/α) dΩ_I/dt</span>
+                <span>Enable DRAG Quadrature Shaping: Ω<sub>Q</sub>(t) = −(λ/α) dΩ<sub>I</sub>/dt</span>
               </label>
               <div className="hw-metric-grid" style={{ marginTop: 10 }}>
                 <div className="hw-metric-box">
@@ -127,7 +127,7 @@ export default function TransmonTab() {
                   <strong style={{ color: res.finalP1 > 0.99 ? '#0E7C66' : '#2563EB' }}>{(res.finalP1 * 100).toFixed(2)}%</strong>
                 </div>
                 <div className="hw-metric-box">
-                  <span>Final Leakage p_leak</span>
+                  <span>Final Leakage p<sub>leak</sub></span>
                   <strong style={{ color: res.finalLeakage > 0.01 ? '#C81E3A' : '#0E7C66' }}>
                     {(res.finalLeakage * 100).toFixed(3)}%
                   </strong>
@@ -219,7 +219,7 @@ export default function TransmonTab() {
             />
           </div>
           <p className="bit-explainer" style={{ marginTop: 8 }}>
-            By the time–frequency uncertainty relation, shortening a Gaussian gate pulse to t_Gate ~ 6–10 ns broadens its spectrum across the anharmonicity α = ω₁₂ − ω₀₁, exciting |1⟩ → |2⟩ leakage. Adding the derivative quadrature component Ω_Q(t) = −(λ/α) dΩ_I/dt shifts the spectral zero directly onto ω₁₂, suppressing leakage by an order of magnitude without slowing down the gate!
+            By the time–frequency uncertainty relation, shortening a Gaussian gate pulse to t<sub>Gate</sub> ~ 6–10 ns broadens its spectrum across the anharmonicity α = ω₁₂ − ω₀₁, exciting |1⟩ → |2⟩ leakage. Adding the derivative quadrature component Ω<sub>Q</sub>(t) = −(λ/α) dΩ<sub>I</sub>/dt shifts the spectral zero directly onto ω₁₂, suppressing leakage by an order of magnitude without slowing down the gate!
           </p>
         </div>
       </div>

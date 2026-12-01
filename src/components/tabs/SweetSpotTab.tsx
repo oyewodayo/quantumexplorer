@@ -143,7 +143,7 @@ export default function SweetSpotTab() {
       <div className="compare-header">
         <h1 className="compare-title">Rabi Hamiltonian Control &amp; Sweet-Spot Engineering</h1>
         <p className="compare-subtitle">
-          Sculpt single-qubit gates via resonant Rabi driving H = (ħ/2)(ΔZ + ΩX), then tune a physical qubit to its first-order noise-protected sweet spot (∂ω_q/∂δ = 0) to suppress charge-noise dephasing.
+          Sculpt single-qubit gates via resonant Rabi driving H = (ħ/2)(ΔZ + ΩX), then tune a physical qubit to its first-order noise-protected sweet spot (∂ω<sub>q</sub>/∂δ = 0) to suppress charge-noise dephasing.
         </p>
       </div>
 
@@ -194,8 +194,8 @@ export default function SweetSpotTab() {
                 <div className="hw-kv"><span>Pulse time t</span><strong>{pulseTimeNs.toFixed(1)} ns</strong></div>
                 <div className="hw-kv"><span>Excited P(|1⟩)</span><strong style={{ color: '#2563EB' }}>{(rabi.p1 * 100).toFixed(1)}%</strong></div>
                 <div className="hw-kv"><span>Max contrast</span><strong>{(rabi.maxPopulation * 100).toFixed(1)}%</strong></div>
-                <div className="hw-kv"><span>Gen. Ω_R / 2π</span><strong>{rabi.generalizedRabiMHz.toFixed(1)} MHz</strong></div>
-                <div className="hw-kv"><span>t_π (X gate)</span><strong>{Number.isFinite(rabi.piPulseNs) ? `${rabi.piPulseNs.toFixed(1)} ns` : '∞'}</strong></div>
+                <div className="hw-kv"><span>Gen. Ω<sub>R</sub> / 2π</span><strong>{rabi.generalizedRabiMHz.toFixed(1)} MHz</strong></div>
+                <div className="hw-kv"><span>t<sub>π</sub> (X gate)</span><strong>{Number.isFinite(rabi.piPulseNs) ? `${rabi.piPulseNs.toFixed(1)} ns` : '∞'}</strong></div>
                 <div className="hw-pill-row" style={{ marginTop: 6 }}>
                   <button type="button" className="btn-secondary" style={{ padding: '4px 9px', fontSize: '0.78rem' }} onClick={() => snapToPulse(0.5)}>
                     π/2 pulse
@@ -238,7 +238,7 @@ export default function SweetSpotTab() {
           {/* RIGHT: SWEET-SPOT NOISE INSPECTOR */}
           <div className="card">
             <div className="hw-graph-head">
-              <div className="card-title" style={{ marginBottom: 0 }}>2. Sweet-Spot Noise Protection (∂ω_q / ∂δ = 0)</div>
+              <div className="card-title" style={{ marginBottom: 0 }}>2. Sweet-Spot Noise Protection (∂ω<sub>q</sub> / ∂δ = 0)</div>
               <label className="noise-toggle-pill">
                 <input type="checkbox" checked={noiseOn} onChange={(e) => setNoiseOn(e.target.checked)} />
                 <span>Live charge noise Δδ(t)</span>
@@ -275,7 +275,7 @@ export default function SweetSpotTab() {
               {/* Sweet spot tangent at delta=0 */}
               <line x1={dxOf(-0.55)} y1={dyOf(ssBest.freqGHz)} x2={dxOf(0.55)} y2={dyOf(ssBest.freqGHz)} stroke="#0E7C66" strokeWidth="1.6" strokeDasharray="4 3" />
               <text x={dxOf(0)} y={dyOf(ssBest.freqGHz) + 16} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E7C66">
-                Sweet Spot (∂ω_q/∂δ = 0)
+                Sweet Spot (∂ω<tspan dy="2.5" fontSize="7">q</tspan><tspan dy="-2.5">/∂δ = 0)</tspan>
               </text>
 
               {/* Current nominal point + live jittering marker */}
@@ -308,7 +308,7 @@ export default function SweetSpotTab() {
 
             <div className="hw-metric-grid" style={{ marginTop: 12 }}>
               <div className="hw-metric-box">
-                <span>Slope |∂ω_q/∂δ|</span>
+                <span>Slope |∂ω<sub>q</sub>/∂δ|</span>
                 <strong style={{ color: ss.isSweetSpot ? '#0E7C66' : '#C81E3A' }}>
                   {Math.abs(ss.firstDeriv).toFixed(3)} GHz
                 </strong>

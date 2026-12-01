@@ -318,7 +318,9 @@ export default function QecTab() {
               </div>
             </div>
             <div className="adv-stat-box" style={{ marginTop: 10 }}>
-              <div className="adv-stat-label">Logical State Fidelity F = |⟨ψ_encoded|ψ_now⟩|²</div>
+              <div className="adv-stat-label">
+                Logical State Fidelity F = |⟨ψ<sub>encoded</sub>|ψ<sub>now</sub>⟩|²
+              </div>
               <div className="adv-stat-val" style={{ color: fidelity > 0.99 ? 'var(--success)' : 'var(--danger)' }}>
                 {(fidelity * 100).toFixed(1)}%
               </div>
