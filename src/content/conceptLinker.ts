@@ -202,20 +202,47 @@ const EXTRA_ALIASES: Array<[string, string]> = [
   ['Leakage Reduction Units', 'leakage-reduction-units'],
   ['Leakage Reduction Unit', 'leakage-reduction-units'],
   ['LRUs', 'leakage-reduction-units'],
+  ['Kraus operators', 'kraus-operators'],
+  ['Kraus operator', 'kraus-operators'],
+  ['operator-sum representation', 'kraus-operators'],
+  ['error discretization', 'error-discretization'],
+  ['discretization of quantum errors', 'error-discretization'],
+  ['Knill–Laflamme conditions', 'knill-laflamme-conditions'],
+  ['Knill–Laflamme condition', 'knill-laflamme-conditions'],
+  ['Knill–Laflamme', 'knill-laflamme-conditions'],
+  ['Knill-Laflamme', 'knill-laflamme-conditions'],
+  ['stabilizer formalism', 'stabilizer-formalism'],
+  ['stabilizer codes', 'stabilizer-formalism'],
+  ['stabilizer code', 'stabilizer-formalism'],
+  ['Pauli group', 'stabilizer-formalism'],
+  ['syndrome extraction', 'syndrome-extraction-and-decoding'],
+  ['error syndrome', 'syndrome-extraction-and-decoding'],
+  ['error syndromes', 'syndrome-extraction-and-decoding'],
+  ['Minimum-Weight Perfect Matching', 'syndrome-extraction-and-decoding'],
+  ['MWPM', 'syndrome-extraction-and-decoding'],
+  ['Pauli frame', 'syndrome-extraction-and-decoding'],
+  ['CSS codes', 'css-codes'],
+  ['CSS code', 'css-codes'],
+  ['Steane code', 'css-codes'],
+  ['Shor code', 'css-codes'],
+  ['code distance', 'code-distance'],
+  ['transversal gates', 'transversal-gates'],
+  ['transversal gate', 'transversal-gates'],
+  ['Eastin–Knill theorem', 'eastin-knill-theorem'],
+  ['Eastin-Knill theorem', 'eastin-knill-theorem'],
+  ['Eastin–Knill', 'eastin-knill-theorem'],
+  ['Threshold Theorem', 'threshold-theorem'],
+  ['error threshold', 'threshold-theorem'],
+  ['below-threshold', 'threshold-theorem'],
+  ['qLDPC codes', 'quantum-ldpc-codes'],
+  ['qLDPC', 'quantum-ldpc-codes'],
+  ['Quantum LDPC', 'quantum-ldpc-codes'],
   ['qubits', 'qubit'],
   ['qubit', 'qubit'],
 ];
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function escapeAttr(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 }
 
 // Build deduplicated, longest-first rules verified against ALL_CONCEPTS.
@@ -247,7 +274,7 @@ const PHRASE_TO_SLUG = new Map<string, string>(
 const CASE_SENSITIVE_EXACT = new Map<string, string>(
   [
     'QFT', 'QPE', 'PSB', 'CPMG', 'DRAG', 'CNOT', 'QKD', 'QEC',
-    'VQE', 'QAOA', 'NISQ', 'FTQC', 'MBQC', 'AQC', 'CPTP', 'BB84', 'LRUs', 'EPR',
+    'VQE', 'QAOA', 'NISQ', 'FTQC', 'MBQC', 'AQC', 'CPTP', 'BB84', 'LRUs', 'EPR', 'MWPM', 'qLDPC',
   ].map((s) => [s.toLowerCase(), s])
 );
 
@@ -312,10 +339,7 @@ export function linkifyConceptsHtml(
       if (!target) return match;
 
       alreadyLinked.add(targetSlug);
-      const tooltip = `${target.titleDefault}: ${target.definition.slice(0, 140)}${
-        target.definition.length > 140 ? '…' : ''
-      }`;
-      return `<a href="${conceptPath(targetSlug)}" class="concept-wiki-link" data-concept-slug="${targetSlug}" title="${escapeAttr(tooltip)}">${match}</a>`;
+      return `<a href="${conceptPath(targetSlug)}" class="concept-wiki-link" data-concept-slug="${targetSlug}">${match}</a>`;
     });
   }
 

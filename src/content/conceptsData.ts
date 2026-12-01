@@ -1538,6 +1538,210 @@ export const CONCEPT_GROUPS: ConceptGroup[] = [
       },
     ],
   },
+  {
+    groupKey: 'concepts.qecGroupTitle',
+    groupDefault: 'Quantum Error Correction & Fault Tolerance',
+    concepts: [
+      {
+        titleKey: 'concepts.krausOperatorsTitle',
+        slug: 'kraus-operators',
+        titleDefault: 'Kraus Operators (Operator-Sum Representation)',
+        definition:
+          'Kraus operators {E_a} are linear operators providing the canonical operator-sum representation of any physically valid open-system quantum channel (completely positive, trace-preserving map) acting on a density matrix ρ.',
+        formula: '\\mathcal{E}(\\rho) = \\sum_{a} E_a \\rho E_a^{\\dagger}, \\qquad \\sum_{a} E_a^{\\dagger} E_a = I',
+        bodyKey: 'concepts.krausOperatorsBody',
+        bodyDefault:
+          'When a qubit interacts unitarily with an uncontrolled environment and the environment is traced out, the resulting non-unitary evolution of the system density matrix ρ is always expressible as a sum over Kraus operators E_a = ⟨e_a|U|e_0⟩. Each E_a corresponds to a distinct environmental trajectory or noise event—for instance, the single-qubit bit-flip channel uses E_0 = √(1 − p) I and E_1 = √p X, giving ℰ(ρ) = (1 − p)ρ + p XρX. The completeness relation Σ_a E_a† E_a = I guarantees conservation of total probability Tr(ℰ(ρ)) = 1. Crucially, Kraus decompositions are not unique (any unitary remixing of the E_a yields the same channel), which is the mathematical foundation for error discretization and the Knill–Laflamme conditions.',
+        keyPoints: [
+          'Every completely positive, trace-preserving (CPTP) noise channel admits an operator-sum Kraus representation ℰ(ρ) = Σ_a E_a ρ E_a†.',
+          'The completeness condition Σ_a E_a† E_a = I enforces probability conservation Tr(ℰ(ρ)) = 1 across all physical states.',
+          'Directly models bit-flip, phase-flip, depolarizing, amplitude-damping (T₁), and dephasing (T_φ) hardware channels.',
+        ],
+        simTab: 'noise',
+        simLabel: 'Noise & Decoherence',
+      },
+      {
+        titleKey: 'concepts.errorDiscretizationTitle',
+        slug: 'error-discretization',
+        titleDefault: 'Discretization of Quantum Errors',
+        definition:
+          'Error discretization is the fundamental quantum phenomenon whereby projective syndrome measurement collapses any continuous, arbitrary single-qubit coherent or incoherent error into a discrete set of correctable Pauli errors {I, X, Y, Z}.',
+        formula: 'E = c_I I + c_X X + c_Y Y + c_Z Z \\xrightarrow{\\text{syndrome measurement}} \\text{discrete } P \\in \\{I, X, Y, Z\\}',
+        bodyKey: 'concepts.errorDiscretizationBody',
+        bodyDefault:
+          'At first glance, quantum errors appear impossible to correct because a qubit state can drift by any continuous angle δθ on the Bloch sphere rather than flipping cleanly from 0 to 1. However, the four Pauli matrices {I, X, Y, Z} span the complete space of 2×2 operators, so any arbitrary single-qubit error operator E (including tiny coherent over-rotations like exp(−iεX)) expands linearly as c_I I + c_X X + c_Y Y + c_Z Z. By linearity of quantum mechanics, applying E to an encoded codeword produces a coherent superposition of the no-error state and discrete Pauli-error states. Measuring the stabilizer syndrome projects the system cleanly into a single definite syndrome eigenspace—turning a continuous analog drift into a discrete, digitally correctable Pauli fault.',
+        keyPoints: [
+          'Any single-qubit error operator is a linear combination of the four Pauli operators {I, X, Y, Z}.',
+          'Because the error-correction recovery map is linear, correcting a basis of discrete Pauli errors automatically corrects arbitrary continuous combinations of them.',
+          'Syndrome measurement digitizes continuous analog noise into discrete syndrome outcomes without measuring the logical state.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.knillLaflammeTitle',
+        slug: 'knill-laflamme-conditions',
+        titleDefault: 'Knill–Laflamme Conditions',
+        definition:
+          'The Knill–Laflamme conditions give the exact necessary and sufficient algebraic criterion for a quantum code with code-space projector P to permit exact recovery from a set of Kraus error operators {E_a}.',
+        formula: 'P E_a^{\\dagger} E_b P = C_{ab} P \\quad \\Longleftrightarrow \\quad \\langle i_L | E_a^{\\dagger} E_b | j_L \\rangle = C_{ab}\\,\\delta_{ij}',
+        bodyKey: 'concepts.knillLaflammeBody',
+        bodyDefault:
+          'Formulated by Emanuel Knill and Raymond Laflamme (1997), the condition ⟨i_L|E_a† E_b|j_L⟩ = C_ab δ_ij (where C_ab is a Hermitian matrix completely independent of the logical basis indices i, j) captures the two physical requirements of exact quantum error correction. First, the Kronecker delta δ_ij ensures that distinct logical codewords remain orthogonal after errors—preventing the environment from distinguishing |0_L⟩ from |1_L⟩. Second, the state-independence of C_ab guarantees that the error probabilities and overlaps do not depend on the unknown logical amplitudes α and β, so syndrome measurements extract information strictly about which error occurred while leaking zero information about the encoded quantum state. When C_ab is full-rank the code is non-degenerate; when C_ab is rank-deficient (as in the surface code), distinct errors act identically on the code space (degenerate QEC).',
+        keyPoints: [
+          'Necessary and sufficient criterion for exact recovery from Kraus error operators {E_a}: P E_a† E_b P = C_ab P.',
+          'The δ_ij factor forbids errors from mixing orthogonal logical codewords; state-independence of C_ab forbids leaking logical information to the environment.',
+          'Diagonalizing the Hermitian matrix C_ab constructs an explicit orthogonal set of error subspaces and the exact recovery channel.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.stabilizerFormalismTitle',
+        slug: 'stabilizer-formalism',
+        titleDefault: 'Stabilizer Formalism & Pauli Group',
+        definition:
+          'The stabilizer formalism defines a quantum error-correcting code as the simultaneous +1 eigenspace of an abelian subgroup S of the n-qubit Pauli group G_n that does not contain −I.',
+        formula: '\\mathcal{C} = \\big\\{ |\\psi_L\\rangle : S_i |\\psi_L\\rangle = +|\\psi_L\\rangle \\;\\; \\forall\\, S_i \\in \\mathcal{S} \\big\\}, \\qquad [[n, k, d]]',
+        bodyKey: 'concepts.stabilizerFormalismBody',
+        bodyDefault:
+          'Introduced by Daniel Gottesman (1997), the stabilizer framework describes most practical quantum codes—including the 3-qubit repetition code, Shor code, Steane code, surface code, and qLDPC codes—compactly using algebra on the n-qubit Pauli group G_n rather than exponentially large 2ⁿ state vectors. Choosing n − k independent, mutually commuting Pauli generators S_1, …, S_{n−k} pins down a 2ᵏ-dimensional code subspace encoding k logical qubits into n physical qubits. Because any two Pauli strings either commute or anticommute, a Pauli error E that anticommutes with generator S_i flips its measurement outcome from +1 to −1, yielding an error syndrome. Logical operators live in the normalizer N(S) \\ S: they commute with all stabilizers (producing a trivial syndrome) yet act nontrivially within the encoded logical subspace.',
+        keyPoints: [
+          'An [[n, k, d]] stabilizer code uses n − k independent commuting Pauli generators on n physical qubits to encode k logical qubits at distance d.',
+          'Detectable Pauli errors anticommute with one or more stabilizer generators, flipping their eigenvalues from +1 to −1.',
+          'Nontrivial logical Pauli operators belong to N(S) \\ S—commuting with every stabilizer while transforming encoded logical states.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.syndromeDecodingTitle',
+        slug: 'syndrome-extraction-and-decoding',
+        titleDefault: 'Syndrome Extraction & Decoding (MWPM)',
+        definition:
+          'Syndrome extraction is the non-destructive measurement of stabilizer parity checks via ancilla qubits to locate errors without collapsing the logical state, while decoding is the classical inference algorithm—such as Minimum-Weight Perfect Matching (MWPM)—that maps syndrome defects to a recovery operation.',
+        formula: 's_i \\in \\{+1, -1\\} \\xleftrightarrow{\\text{ancilla } a_i} m_i \\in \\{0, 1\\}, \\qquad R(s_1, \\dots, s_{n-k})',
+        bodyKey: 'concepts.syndromeDecodingBody',
+        bodyDefault:
+          'In stabilizer quantum error correction, multi-qubit parity operators such as S_1 = Z_1 Z_2 and S_2 = Z_2 Z_3 are measured indirectly by coupling data qubits to initialized ancilla qubits via CNOT gates and performing mid-circuit projective readout on the ancillas alone. During the CNOTs, each ancilla momentarily entangles with the data register before disentangling cleanly into |0⟩ (+1 parity) or |1⟩ (−1 parity), leaving the logical superposition amplitudes α and β untouched. In multi-round topological codes like the surface code, measurement errors themselves occur, so changes in stabilizer outcomes across consecutive rounds form space-time detection events. A classical decoder—such as Minimum-Weight Perfect Matching (MWPM), Union-Find, belief propagation, or neural decoders—pairs defects in real time to infer a correction in the right homological equivalence class, often tracked purely in software via a Pauli frame update.',
+        keyPoints: [
+          'Ancilla CNOT circuits extract multi-qubit parity eigenvalues without ever measuring individual data qubits or collapsing α and β.',
+          'In realistic noisy hardware, repeated syndrome rounds create a (2+1)-dimensional space-time graph of detection events.',
+          'Decoders such as MWPM need not guess the exact microscopic error—only an equivalent recovery chain leaving zero net logical error.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.cssCodesTitle',
+        slug: 'css-codes',
+        titleDefault: 'CSS Codes (Calderbank–Shor–Steane)',
+        definition:
+          'Calderbank–Shor–Steane (CSS) codes are a foundational class of stabilizer codes constructed from two classical linear codes C_1 and C_2 (with C_2 ⊆ C_1) that separate X-type and Z-type parity checks to correct bit-flip and phase-flip errors simultaneously.',
+        formula: 'H_X H_Z^{T} = 0 \\pmod{2}, \\qquad [[n,\\, k_1 - k_2,\\, d]]',
+        bodyKey: 'concepts.cssCodesBody',
+        bodyDefault:
+          'Because a 3-qubit bit-flip code corrects only X errors and a 3-qubit phase-flip code corrects only Z errors, general quantum error correction requires protecting both bases at once. Robert Calderbank, Peter Shor, and Andrew Steane independently showed that any pair of classical linear codes satisfying the orthogonality condition H_X H_Zᵀ = 0 (mod 2) yields a valid quantum stabilizer code whose Z-stabilizers detect X (bit-flip) errors and whose X-stabilizers detect Z (phase-flip) errors—while Y = iXZ errors trigger both syndromes simultaneously. Landmark examples include the 7-qubit Steane code [[7, 1, 3]], the 9-qubit Shor code [[9, 1, 3]], planar surface codes, and modern quantum LDPC codes. CSS structure also simplifies decoding (allowing separate X and Z decoders) and guarantees transversal CNOT gates between code blocks.',
+        keyPoints: [
+          'Every stabilizer generator in a CSS code is either purely X-type or purely Z-type, commuting via H_X H_Zᵀ = 0 (mod 2).',
+          'Decouples bit-flip and phase-flip error diagnosis so classical coding theory can directly generate powerful quantum codes.',
+          'Includes the [[7, 1, 3]] Steane code, the [[9, 1, 3]] Shor code, surface codes, and most high-rate qLDPC codes.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.codeDistanceTitle',
+        slug: 'code-distance',
+        titleDefault: 'Code Distance (d)',
+        definition:
+          'The code distance d of a quantum error-correcting code is the minimum Pauli weight (number of physical qubits acted on nontrivially) of any logical operator in N(S) \\ S that maps one valid logical state to another without triggering a syndrome.',
+        formula: 'd = \\min_{L \\in N(\\mathcal{S}) \\setminus \\mathcal{S}} \\operatorname{wt}(L), \\qquad t = \\left\\lfloor \\frac{d - 1}{2} \\right\\rfloor',
+        bodyKey: 'concepts.codeDistanceBody',
+        bodyDefault:
+          'Code distance quantifies the structural fault resilience of a quantum code. A distance-d code is guaranteed to detect any error of weight up to d − 1 and to uniquely correct any arbitrary error affecting up to t = ⌊(d − 1)/2⌋ physical qubits. For example, the 3-qubit repetition code and 7-qubit Steane code have d = 3 (correcting t = 1 error), while a distance-5 surface code corrects t = 2 arbitrary errors and a distance-7 code corrects t = 3. Geometrically, in a 2D planar surface code, d equals the lattice width (the shortest chain of physical errors spanning between opposite boundaries), so the physical-qubit footprint per logical qubit scales as O(d²)—creating a direct engineering trade-off between hardware overhead and exponential logical-error suppression.',
+        keyPoints: [
+          'A distance-d code corrects up to t = ⌊(d − 1)/2⌋ arbitrary single-qubit errors (e.g., d = 3 → t = 1, d = 5 → t = 2, d = 7 → t = 3).',
+          'Errors of weight ≥ (d + 1)/2 can fool the decoder into applying a complementary chain that completes a weight-d logical error.',
+          'In 2D planar surface codes, physical qubit count per logical patch scales as O(d²) (~2d² − 1 data plus ancilla qubits).',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.transversalGatesTitle',
+        slug: 'transversal-gates',
+        titleDefault: 'Transversal Gates',
+        definition:
+          'A transversal logical gate is a fault-tolerant operation implemented by applying independent physical gates bitwise across corresponding physical qubits of one or more code blocks, preventing a single physical fault from spreading to multiple qubits inside the same block.',
+        formula: '\\overline{U} = U_1 \\otimes U_2 \\otimes \\cdots \\otimes U_n \\quad (\\text{bitwise across code blocks})',
+        bodyKey: 'concepts.transversalGatesBody',
+        bodyDefault:
+          'In fault-tolerant quantum computing, applying an arbitrary multi-qubit gate directly inside a single code block is dangerous because a single physical error on one wire can propagate through entangling gates into a high-weight correlated error exceeding the code distance d. Transversal gates eliminate within-block error proliferation by construction: each physical qubit in block A interacts with at most one physical qubit in block B (for example, bitwise CNOTs across two CSS code blocks implement a logical CNOT). Consequently, a single physical gate failure causes at most one error per code block—well within the code\'s error-correcting capacity. However, by the Eastin–Knill theorem, transversal gates alone can never form a universal gate set.',
+        keyPoints: [
+          'Prevents a single physical fault from cascading into a multi-qubit uncorrectable error within any single code block.',
+          'All CSS codes natively support transversal logical CNOT, and the Steane [[7, 1, 3]] code supports the entire Clifford group transversally.',
+          'Must be supplemented by magic-state distillation, lattice surgery, or code switching to achieve universal quantum computation.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.eastinKnillTitle',
+        slug: 'eastin-knill-theorem',
+        titleDefault: 'Eastin–Knill Theorem',
+        definition:
+          'The Eastin–Knill theorem is a fundamental no-go theorem proving that no quantum error-correcting code capable of detecting arbitrary single-qubit errors can implement a universal set of quantum gates using transversal operations alone.',
+        formula: '\\mathcal{G}_{\\text{transversal}} \\text{ is discrete (finite)} \\;\\Longrightarrow\\; \\mathcal{G}_{\\text{transversal}} \\neq \\text{universal } SU(2^k)',
+        bodyKey: 'concepts.eastinKnillBody',
+        bodyDefault:
+          'Proved by Bryan Eastin and Emanuel Knill (2009), the theorem shows that the group of local transversal unitaries preserving a non-trivial error-detecting code subspace must be a finite (discrete) subgroup of logical operations—such as the Clifford group—and therefore cannot densely generate all continuous rotations in SU(2ᵏ). For example, the 2D surface code supports fault-tolerant Clifford gates (via lattice surgery and transversal Paulis) but cannot perform a transversal non-Clifford T gate. Overcoming the Eastin–Knill barrier is one of the largest resource drivers in fault-tolerant quantum computing, requiring techniques such as magic-state distillation and injection (which consume noisy T states to synthesize high-fidelity logical T gates) or 3D code switching between complementary codes.',
+        keyPoints: [
+          'Proves no single QEC code can have a universal transversal gate set—there is always at least one missing non-Clifford gate (such as T).',
+          'Explains why Clifford gates are relatively cheap in fault-tolerant architectures while non-Clifford T gates dominate resource budgets.',
+          'Circumvented in practice via magic-state distillation, code switching, or gauge fixing in subsystem codes.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.thresholdTheoremTitle',
+        slug: 'threshold-theorem',
+        titleDefault: 'The Threshold Theorem & Exponential Below-Threshold Suppression',
+        definition:
+          'The Threshold Theorem guarantees that if the physical error rate p of noisy quantum gates, measurements, and memory falls below a nonzero critical threshold p_th, then arbitrarily long fault-tolerant quantum computations can be executed with exponentially suppressed logical error rate p_L(d) as code distance d grows.',
+        formula: 'p < p_{\\text{th}} \\;\\Longrightarrow\\; p_L(d) \\approx A \\left(\\frac{p}{p_{\\text{th}}}\\right)^{\\frac{d+1}{2}} = \\frac{A}{\\Lambda^{(d+1)/2}}',
+        bodyKey: 'concepts.thresholdTheoremBody',
+        bodyDefault:
+          'Established in the late 1990s (Aharonov & Ben-Or; Kitaev; Knill, Laflamme & Zurek), the Threshold Theorem answers the deepest foundational question in quantum computing: can noisy physical hardware ever scale to arbitrary algorithmic depth? Below threshold (p < p_th), the suppression factor Λ = p_th / p exceeds 1, so each step up in code distance d → d + 2 cuts the logical error rate by a factor of Λ—producing exponential error suppression at only polylogarithmic (or O(d²) per surface-code patch) physical-qubit overhead. Importantly, p_th is not a single universal constant: it depends on the code family (~0.5%–1% circuit-level threshold for the 2D surface code), gate schedule, connectivity, leakage rate, and decoder quality. In 2025, Google Quantum AI demonstrated below-threshold exponential suppression on its 105-qubit Willow processor, achieving Λ = 2.14 ± 0.02 from d = 3 to d = 5 and d = 7.',
+        keyPoints: [
+          'Below threshold (p < p_th), increasing code distance d suppresses logical errors exponentially: p_L(d) ≈ A (p / p_th)<sup>(d+1)/2</sup>.',
+          'Above threshold (p > p_th), adding more noisy physical qubits introduces faults faster than QEC removes them, making the logical qubit worse.',
+          'Demonstrated experimentally below threshold on superconducting surface-code memories (e.g., Google Willow, Λ = 2.14 ± 0.02 per Δd = 2).',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+      {
+        titleKey: 'concepts.qldpcCodesTitle',
+        slug: 'quantum-ldpc-codes',
+        titleDefault: 'Quantum LDPC (qLDPC) Codes',
+        definition:
+          'Quantum Low-Density Parity-Check (qLDPC) codes are sparse stabilizer codes where every stabilizer check touches only a bounded constant number of qubits and every qubit participates in only a bounded number of checks, enabling constant encoding rate k/n and drastically lower qubit overhead than the 2D surface code.',
+        formula: '[[n, k, d]] \\quad \\text{with } \\operatorname{wt}(S_i) = \\mathcal{O}(1), \\quad k = \\Theta(n), \\; d = \\Theta(n)\\text{ (asymptotically good)}',
+        bodyKey: 'concepts.qldpcCodesBody',
+        bodyDefault:
+          'While the 2D planar surface code offers strictly nearest-neighbor local checks and a high ~1% threshold, it encodes only k = 1 logical qubit per O(d²) physical qubits—meaning a million-qubit machine may be needed for large-scale algorithms. Quantum LDPC codes—such as hypergraph product codes, lifted product codes, and IBM\'s bivariate bicycle codes (e.g., [[144, 12, 12]])—break the 2D Bravyi–Poulin–Terhal locality bound by introducing a small number of non-local (long-range) couplers. By keeping check weights sparse (typically weight 6–8), qLDPC codes achieve 5× to 10× fewer physical qubits per logical qubit at comparable logical error rates, making them a leading frontier in both superconducting modular architectures and reconfigurable neutral-atom / trapped-ion hardware.',
+        keyPoints: [
+          'Every stabilizer generator acts on O(1) qubits, keeping syndrome extraction circuits shallow and manageable.',
+          'Overcomes the 2D surface code\'s vanishing rate (k/n → 0) by encoding many logical qubits per code block (e.g., [[144, 12, 12]]).',
+          'Requires limited non-local connectivity (such as multi-layer routing, optical shuttling, or photonic interconnects) and advanced BP+OSD decoders.',
+        ],
+        simTab: 'qec',
+        simLabel: 'Error Correction',
+      },
+    ],
+  },
 ];
 
 export const ALL_CONCEPTS: ConceptEntry[] = CONCEPT_GROUPS.flatMap((group) =>

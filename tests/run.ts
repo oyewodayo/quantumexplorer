@@ -15,7 +15,7 @@ import { linkifyConceptsHtml } from '../src/content/conceptLinker.ts';
 import { toOpenQASM, toQiskitPython, encodeCircuitParam, decodeCircuitParam } from '../src/core/circuitExport.ts';
 import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
 import { runBb84Session } from '../src/core/bb84.ts';
-import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity, simulateLeakageInQec } from '../src/core/qec.ts';
+import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity, simulateLeakageInQec, simulateSyndromeCircuit, generateSyndromeQiskitCode } from '../src/core/qec.ts';
 import { renderInlineMathHtml, hasInlineMath } from '../src/components/MathTex.tsx';
 import { computeRamseySnapshot, getPulseTimes } from '../src/core/ramsey.ts';
 import { computeRabiState, evaluateSweetSpot } from '../src/core/rabiSweetSpot.ts';
@@ -766,6 +766,53 @@ check('QEC Leakage + LRU: uncorrected |2> leakage degrades |+> fidelity to 25%, 
   approxEqual(rescued.residualLeakage, 0, 1e-9, 'LRU clears leakage');
 });
 
+check('5-Qubit Stabilizer & Syndrome Extraction Circuit: entangles/disentangles ancillas and restores 100% fidelity across all 4 errors', () => {
+  const expected: Array<{ err: 0 | 1 | 2 | null; bits: [0 | 1, 0 | 1]; eig: [1 | -1, 1 | -1]; rec: string }> = [
+    { err: null, bits: [0, 0], eig: [1, 1], rec: 'I' },
+    { err: 0, bits: [1, 0], eig: [-1, 1], rec: 'X₁' },
+    { err: 1, bits: [1, 1], eig: [-1, -1], rec: 'X₂' },
+    { err: 2, bits: [0, 1], eig: [1, -1], rec: 'X₃' },
+  ];
+
+  for (const c of expected) {
+    const steps = simulateSyndromeCircuit(Math.PI / 2, Math.PI / 3, c.err);
+    assert.strictEqual(steps.length, 10, 'should have 10 steps (0..9)');
+
+    // Normalization holds at every single step
+    for (const s of steps) {
+      let norm = 0;
+      for (let i = 0; i < 32; i++) norm += s.state.prob(i);
+      approxEqual(norm, 1, 1e-9, `err=${c.err} step=${s.step} norm`);
+    }
+
+    // Step 2: encoded fidelity = 1
+    approxEqual(steps[2].dataFidelity, 1, 1e-9, `err=${c.err} encoded fidelity`);
+
+    // Step 4: ancilla a1 temporarily entangles with superposition data (mixed Bloch length ~ 0)
+    assert.ok(steps[4].blochLengths[3] < 0.05, `err=${c.err} step 4 a1 should be entangled`);
+    assert.strictEqual(steps[4].ancillaEntangled, true);
+
+    // Step 5: ancilla a1 completely disentangles to pure |m1>
+    approxEqual(steps[5].blochLengths[3], 1, 1e-9, `err=${c.err} step 5 a1 disentangled`);
+
+    // Step 6: ancilla a2 temporarily entangles, Step 7: disentangles cleanly
+    assert.ok(steps[6].blochLengths[4] < 0.05, `err=${c.err} step 6 a2 should be entangled`);
+    approxEqual(steps[7].blochLengths[4], 1, 1e-9, `err=${c.err} step 7 a2 disentangled`);
+    assert.strictEqual(steps[7].ancillaEntangled, false);
+
+    // Step 8: deterministic syndrome readout
+    assert.deepStrictEqual(steps[8].measuredBits, c.bits);
+    assert.deepStrictEqual(steps[8].syndromeEigenvalues, c.eig);
+
+    // Step 9: conditional recovery restores 100% logical fidelity
+    assert.strictEqual(steps[9].recoveryApplied, c.rec);
+    approxEqual(steps[9].dataFidelity, 1, 1e-9, `err=${c.err} recovered fidelity`);
+  }
+
+  const py = generateSyndromeQiskitCode(Math.PI / 2, Math.PI / 2, 1);
+  assert.ok(py.includes('QuantumRegister(3, "q")') && py.includes('QuantumRegister(2, "a")') && py.includes('qc.x(1)'));
+});
+
 check('Ramsey & Dynamical Decoupling: Hahn echo refocuses quasi-static Gaussian dephasing, CPMG-8 beats drifting bath', () => {
   assert.deepStrictEqual(getPulseTimes('hahn', 100), [50]);
   assert.strictEqual(getPulseTimes('cpmg8', 100).length, 8);
@@ -868,8 +915,12 @@ check('Double Quantum Dot & Pauli Spin Blockade: honeycomb occupations and Singl
   assert.ok(singlet.readoutContrast > 0.7, `High PSB contrast expected at 1.5 K, got ${singlet.readoutContrast}`);
 });
 
-check('All 82 concepts include formal definitions, keyPoints, and valid Wikipedia cross-links', () => {
-  assert.strictEqual(ALL_CONCEPTS.length, 82, `expected 82 concepts, got ${ALL_CONCEPTS.length}`);
+check('All 93 concepts include formal definitions, keyPoints, and valid Wikipedia cross-links', () => {
+  assert.strictEqual(ALL_CONCEPTS.length, 93, `expected 93 concepts, got ${ALL_CONCEPTS.length}`);
+  assert.strictEqual(getConceptBySlug('knill-laflamme-conditions')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('eastin-knill-theorem')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('threshold-theorem')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('kraus-operators')?.simTab, 'noise');
   for (const c of ALL_CONCEPTS) {
     assert.ok(c.definition.length >= 60, `concept ${c.slug} definition too short`);
     assert.ok(c.bodyDefault.length >= 120, `concept ${c.slug} bodyDefault too short`);

@@ -488,8 +488,10 @@ export class BlochRenderer {
     ctx.stroke();
     ctx.restore();
 
-    // Smart state badge: skip if it duplicates an axis label right next to the tip
+    // Smart state badge: skip if it duplicates an axis label right next to the tip,
+    // or if the sphere is a compact mini-Bloch canvas where the pill would obscure the sphere.
     if (!label) return;
+    if (Math.min(this.cssWidth, this.cssHeight) < 155) return;
     const normalizedLabel = label.replace(/\s+/g, '');
     const nearDuplicateHotspot = this.hotspots.some(
       (h) => h.text.replace(/\s+/g, '') === normalizedLabel && Math.hypot(h.sx - tip.sx, h.sy - tip.sy) < r * 0.36

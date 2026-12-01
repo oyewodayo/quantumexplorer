@@ -121,7 +121,7 @@ const INLINE_MATH_REPLACEMENTS: Array<[RegExp, string | ((...args: string[]) => 
 ];
 
 const NAMED_SUBSCRIPTS =
-  'th|leak|eq|phi|echo|Gate|DRAG|encoded|now|mix|succ|min|classical|decay|filter|eff|max|drive|ST|SD|G1|G2|g1|g2|ij|ii';
+  'th|leak|eq|phi|echo|Gate|DRAG|encoded|now|mix|succ|min|classical|decay|filter|eff|max|drive|ST|SD|G1|G2|g1|g2|ij|ii|ab';
 
 const GREEK_BASE = 'α-ωΑ-ΩħψφωΩΔλρσΓθ';
 
@@ -130,6 +130,8 @@ const INLINE_SUBSCRIPT_REGEXES: Array<[RegExp, string]> = [
   [/(?<![A-Za-z_])k_BT\b/g, 'k<sub>B</sub>T'],
   // Echo coherence time T₂,echo / T_2,echo -> T<sub>2,echo</sub>
   [/(?<![A-Za-z_])T(?:₂|_2),echo\b/g, 'T<sub>2,echo</sub>'],
+  // Braced subscripts like S_{n−k} -> S<sub>n−k</sub>
+  [new RegExp(`(?<![/_])([A-Za-z01${GREEK_BASE}])_\\{([^}]+)\\}`, 'g'), '$1<sub>$2</sub>'],
   // Named multi-character physics subscripts on Greek or Latin/digit bases
   [new RegExp(`(?<![/_])([${GREEK_BASE}])_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
   [new RegExp(`(?<![A-Za-z/_])([A-Za-z01])_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],

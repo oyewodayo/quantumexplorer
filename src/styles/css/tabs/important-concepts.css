@@ -388,6 +388,116 @@
   background-color: rgba(96, 165, 250, 0.14);
 }
 
+/* ─── WIKIPEDIA-STYLE HOVER PREVIEW POPOVER ─── */
+.concept-wiki-popover {
+  position: fixed;
+  z-index: 600;
+  width: min(368px, calc(100vw - 24px));
+  padding: 13px 15px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.08);
+  color: var(--text);
+  animation: wiki-popover-in 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.concept-wiki-popover.is-above {
+  transform: translateY(-100%);
+}
+.concept-wiki-popover.is-below {
+  transform: translateY(0);
+}
+.concept-wiki-popover::after {
+  content: '';
+  position: absolute;
+  left: var(--popover-arrow-left, 28px);
+  width: 10px;
+  height: 10px;
+  background: var(--surface);
+  border-right: 1px solid var(--border2);
+  border-bottom: 1px solid var(--border2);
+  transform: translateX(-50%) rotate(45deg);
+}
+.concept-wiki-popover.is-above::after {
+  bottom: -6px;
+}
+.concept-wiki-popover.is-below::after {
+  top: -6px;
+  transform: translateX(-50%) rotate(-135deg);
+}
+@keyframes wiki-popover-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.concept-wiki-popover-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--zero);
+  margin-bottom: 4px;
+}
+.concept-wiki-popover-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.28;
+  margin-bottom: 6px;
+}
+.concept-wiki-popover-def {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.54;
+  color: var(--text2);
+}
+.concept-wiki-popover-formula {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  text-align: center;
+  overflow-x: auto;
+}
+.concept-wiki-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.76rem;
+}
+.concept-wiki-popover-link {
+  color: var(--zero);
+  font-weight: 700;
+  text-decoration: none;
+}
+.concept-wiki-popover-link:hover {
+  text-decoration: underline;
+}
+.concept-wiki-popover-sim {
+  color: var(--text2);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.14s, color 0.14s;
+}
+.concept-wiki-popover-sim:hover {
+  border-color: var(--zero);
+  color: var(--zero);
+}
+@media (prefers-reduced-motion: reduce) {
+  .concept-wiki-popover { animation: none; }
+}
+
 .concept-zoom-footer {
   display: flex;
   align-items: center;

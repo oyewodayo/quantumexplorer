@@ -1,9 +1,9 @@
 // 3-Qubit Bit-Flip Quantum Error Correction (QEC) code engine.
 // Encodes |ψ⟩ = α|0⟩ + β|1⟩ -> α|000⟩ + β|111⟩, detects single-qubit X flips
 // via Z₀Z₁ and Z₁Z₂ parity syndromes without collapsing α or β, and recovers |ψ⟩.
-import { C } from './complex.ts';
+import { C, type Complex } from './complex.ts';
 import { GATES } from './gates.ts';
-import { Qubit } from './qubit.ts';
+import { Qubit, type BlochVec } from './qubit.ts';
 import { ThreeQubitState } from './threeQubit.ts';
 
 export interface QecSyndrome {
@@ -156,4 +156,461 @@ export function simulateLeakageInQec(
     z1z2Label,
     status: 'lru-rescued',
   };
+}
+
+// ─── 5-QUBIT STABILIZER & SYNDROME EXTRACTION CIRCUIT ENGINE ──────────
+// Qubit ordering: 0 = q₁, 1 = q₂, 2 = q₃ (data register), 3 = a₁, 4 = a₂ (syndrome ancillas).
+// Basis index = (q1 << 4) | (q2 << 3) | (q3 << 2) | (a1 << 1) | a2  ∈ [0..31].
+
+function formatAmpLatex(a: Complex): { coef: string; neg: boolean } {
+  const invS2 = Math.SQRT1_2;
+  const fmtMag = (v: number) => {
+    const abs = Math.abs(v);
+    if (Math.abs(abs - 1) < 0.002) return '';
+    if (Math.abs(abs - invS2) < 0.002) return '\\frac{1}{\\sqrt{2}}';
+    if (Math.abs(abs - 0.5) < 0.002) return '\\frac{1}{2}';
+    return `${Math.round(abs * 100) / 100}`;
+  };
+  const isReal = Math.abs(a.i) < 0.001;
+  const isImag = Math.abs(a.r) < 0.001;
+  if (isReal) return { coef: fmtMag(a.r), neg: a.r < 0 };
+  if (isImag) return { coef: `${fmtMag(a.i)}i`, neg: a.i < 0 };
+  const re = Math.round(a.r * 100) / 100;
+  const im = Math.round(a.i * 100) / 100;
+  return { coef: `(${re}${im >= 0 ? '+' : ''}${im}i)`, neg: false };
+}
+
+function formatKetSum(entries: Array<{ ket: string; a: Complex }>): string {
+  const active = entries.filter(({ a }) => C.mag(a) > 0.0005);
+  if (active.length === 0) return '0';
+
+  const invS2 = Math.SQRT1_2;
+  const allRealInvS2 =
+    active.length >= 2 &&
+    active.every(({ a }) => Math.abs(a.i) < 0.001 && Math.abs(Math.abs(a.r) - invS2) < 0.002);
+  if (allRealInvS2) {
+    const num = active
+      .map(({ ket, a }, idx) => {
+        const neg = a.r < 0;
+        if (idx === 0) return `${neg ? '-' : ''}${ket}`;
+        return `${neg ? ' - ' : ' + '}${ket}`;
+      })
+      .join('');
+    return `\\frac{${num}}{\\sqrt{2}}`;
+  }
+
+  let out = '';
+  for (const { ket, a } of active) {
+    const { coef, neg } = formatAmpLatex(a);
+    const term = `${coef}${ket}`;
+    if (out === '') out = (neg ? '-' : '') + term;
+    else out += (neg ? ' - ' : ' + ') + term;
+  }
+  return out;
+}
+
+/** Exact 5-qubit pure statevector (32 amplitudes: q₁, q₂, q₃ data + a₁, a₂ ancillas). */
+export class FiveQubitState {
+  amps: Complex[];
+
+  constructor() {
+    this.amps = Array.from({ length: 32 }, (_, i) => ({ r: i === 0 ? 1 : 0, i: 0 }));
+  }
+
+  clone(): FiveQubitState {
+    const out = new FiveQubitState();
+    out.amps = this.amps.map((a) => ({ ...a }));
+    return out;
+  }
+
+  /** Applies Pauli-X to qubitIndex ∈ {0..4}. */
+  applyX(qubitIdx: number): void {
+    const mask = 1 << (4 - qubitIdx);
+    const next: Complex[] = new Array(32);
+    for (let idx = 0; idx < 32; idx++) {
+      next[idx ^ mask] = this.amps[idx];
+    }
+    this.amps = next;
+  }
+
+  /** Applies CNOT(control -> target) on qubits ∈ {0..4}. */
+  applyCNOT(control: number, target: number): void {
+    const cMask = 1 << (4 - control);
+    const tMask = 1 << (4 - target);
+    const next: Complex[] = new Array(32);
+    for (let idx = 0; idx < 32; idx++) {
+      const dst = (idx & cMask) !== 0 ? idx ^ tMask : idx;
+      next[dst] = this.amps[idx];
+    }
+    this.amps = next;
+  }
+
+  prob(idx: number): number {
+    return C.mag(this.amps[idx]) ** 2;
+  }
+
+  /** Marginal probability P(qubitIdx = 1). */
+  probOne(qubitIdx: number): number {
+    const mask = 1 << (4 - qubitIdx);
+    let p = 0;
+    for (let idx = 0; idx < 32; idx++) {
+      if ((idx & mask) !== 0) p += this.prob(idx);
+    }
+    return p;
+  }
+
+  /** Reduced single-qubit Bloch vector for qubitIdx ∈ {0..4}, tracing out the other 4 qubits. */
+  getSingleQubitBloch(qubitIdx: number): BlochVec {
+    const mask = 1 << (4 - qubitIdx);
+    let rho00 = 0;
+    let rho11 = 0;
+    let rho01: Complex = { r: 0, i: 0 };
+    for (let idx = 0; idx < 32; idx++) {
+      if ((idx & mask) !== 0) continue;
+      const a0 = this.amps[idx];
+      const a1 = this.amps[idx | mask];
+      rho00 += C.mag(a0) ** 2;
+      rho11 += C.mag(a1) ** 2;
+      rho01 = C.add(rho01, C.mul(a0, C.conj(a1)));
+    }
+    return { x: 2 * rho01.r, y: -2 * rho01.i, z: rho00 - rho11 };
+  }
+
+  /** Exact fidelity of the 3-qubit data register against a target pure state, tracing out ancillas. */
+  dataFidelity(targetData: ThreeQubitState): number {
+    let fid = 0;
+    for (let anc = 0; anc < 4; anc++) {
+      let overlap: Complex = { r: 0, i: 0 };
+      for (let d = 0; d < 8; d++) {
+        overlap = C.add(overlap, C.mul(C.conj(targetData.amps[d]), this.amps[(d << 2) | anc]));
+      }
+      fid += C.mag(overlap) ** 2;
+    }
+    return Math.min(1, Math.max(0, fid));
+  }
+
+  /** Formats the 5-qubit state as LaTeX, factoring out |a₁a₂⟩ whenever ancillas are separable. */
+  getLatexFormula(): string {
+    const activeAnc = new Set<number>();
+    for (let idx = 0; idx < 32; idx++) {
+      if (this.prob(idx) > 1e-6) activeAnc.add(idx & 3);
+    }
+
+    if (activeAnc.size === 1) {
+      const anc = [...activeAnc][0];
+      const ancStr = anc.toString(2).padStart(2, '0');
+      const dataEntries: Array<{ ket: string; a: Complex }> = [];
+      for (let d = 0; d < 8; d++) {
+        const a = this.amps[(d << 2) | anc];
+        if (C.mag(a) > 0.0005) {
+          dataEntries.push({ ket: `|${d.toString(2).padStart(3, '0')}\\rangle`, a });
+        }
+      }
+      const dataStr = formatKetSum(dataEntries);
+      const wrapped = dataEntries.length > 1 ? `\\left(${dataStr}\\right)` : dataStr;
+      return `|\\Psi\\rangle = ${wrapped}_{\\text{data}} \\otimes |${ancStr}\\rangle_{\\text{anc}}`;
+    }
+
+    const entries: Array<{ ket: string; a: Complex }> = [];
+    for (let idx = 0; idx < 32; idx++) {
+      const a = this.amps[idx];
+      if (C.mag(a) > 0.0005) {
+        const dStr = (idx >> 2).toString(2).padStart(3, '0');
+        const aStr = (idx & 3).toString(2).padStart(2, '0');
+        entries.push({ ket: `|${dStr}\\rangle|${aStr}\\rangle`, a });
+      }
+    }
+    return `|\\Psi\\rangle = ${formatKetSum(entries)}`;
+  }
+}
+
+export type SyndromeCircuitStage = 'init' | 'encode' | 'noise' | 'syndrome' | 'measure' | 'recover';
+
+export interface SyndromeCircuitStep {
+  step: number;
+  stage: SyndromeCircuitStage;
+  gateLabel: string;
+  title: string;
+  explanation: string;
+  state: FiveQubitState;
+  bloch: [BlochVec, BlochVec, BlochVec, BlochVec, BlochVec];
+  blochLengths: [number, number, number, number, number];
+  ancilla1Prob1: number;
+  ancilla2Prob1: number;
+  ancillaEntangled: boolean;
+  measuredBits: [0 | 1, 0 | 1] | null;
+  syndromeEigenvalues: [1 | -1, 1 | -1] | null;
+  recoveryApplied: 'I' | 'X₁' | 'X₂' | 'X₃' | null;
+  dataFidelity: number;
+  latexFormula: string;
+}
+
+/**
+ * Simulates the full 5-qubit 3-data + 2-ancilla Bit-Flip Stabilizer & Syndrome Extraction Circuit
+ * step-by-step (steps 0..9):
+ *   0: Initial |ψ⟩|00⟩ ⊗ |00⟩
+ *   1: CNOT q₁→q₂  (Encoding 1/2)
+ *   2: CNOT q₁→q₃  (Encoding 2/2 -> α|000⟩ + β|111⟩)
+ *   3: Noise E ∈ {I, X₁, X₂, X₃}
+ *   4: CNOT q₁→a₁  (Syndrome S₁ = Z₁Z₂, 1/2 — a₁ temporarily entangles!)
+ *   5: CNOT q₂→a₁  (Syndrome S₁ = Z₁Z₂, 2/2 — a₁ disentangles to parity q₁⊕q₂!)
+ *   6: CNOT q₂→a₂  (Syndrome S₂ = Z₂Z₃, 1/2 — a₂ temporarily entangles!)
+ *   7: CNOT q₃→a₂  (Syndrome S₂ = Z₂Z₃, 2/2 — a₂ disentangles to parity q₂⊕q₃!)
+ *   8: Measure a₁, a₂ -> classical syndrome (m₁, m₂) ↔ (s₁, s₂) ∈ {+1, -1}² without collapsing α, β
+ *   9: Conditional recovery R(s₁, s₂) -> restores α|000⟩ + β|111⟩ at 100% fidelity!
+ */
+export function simulateSyndromeCircuit(
+  theta: number,
+  phi: number,
+  errorQubit: 0 | 1 | 2 | null
+): SyndromeCircuitStep[] {
+  const targetEncoded = encodeLogicalQubit(theta, phi);
+  const logical = new Qubit();
+  logical.setState(theta, phi);
+
+  const st = new FiveQubitState();
+  st.amps[0] = { ...logical.alpha }; // |000⟩|00⟩
+  st.amps[16] = { ...logical.beta }; // |100⟩|00⟩
+
+  const errName = errorQubit === null ? 'I (no error)' : `X${errorQubit + 1}`;
+  const errShort: 'I' | 'X₁' | 'X₂' | 'X₃' =
+    errorQubit === null ? 'I' : errorQubit === 0 ? 'X₁' : errorQubit === 1 ? 'X₂' : 'X₃';
+
+  const makeSnapshot = (
+    step: number,
+    stage: SyndromeCircuitStage,
+    gateLabel: string,
+    title: string,
+    explanation: string,
+    measuredBits: [0 | 1, 0 | 1] | null = null,
+    syndromeEigenvalues: [1 | -1, 1 | -1] | null = null,
+    recoveryApplied: 'I' | 'X₁' | 'X₂' | 'X₃' | null = null
+  ): SyndromeCircuitStep => {
+    const snap = st.clone();
+    const bloch: [BlochVec, BlochVec, BlochVec, BlochVec, BlochVec] = [
+      snap.getSingleQubitBloch(0),
+      snap.getSingleQubitBloch(1),
+      snap.getSingleQubitBloch(2),
+      snap.getSingleQubitBloch(3),
+      snap.getSingleQubitBloch(4),
+    ];
+    const blochLengths: [number, number, number, number, number] = [
+      Math.hypot(bloch[0].x, bloch[0].y, bloch[0].z),
+      Math.hypot(bloch[1].x, bloch[1].y, bloch[1].z),
+      Math.hypot(bloch[2].x, bloch[2].y, bloch[2].z),
+      Math.hypot(bloch[3].x, bloch[3].y, bloch[3].z),
+      Math.hypot(bloch[4].x, bloch[4].y, bloch[4].z),
+    ];
+    return {
+      step,
+      stage,
+      gateLabel,
+      title,
+      explanation,
+      state: snap,
+      bloch,
+      blochLengths,
+      ancilla1Prob1: snap.probOne(3),
+      ancilla2Prob1: snap.probOne(4),
+      ancillaEntangled: blochLengths[3] < 0.99 || blochLengths[4] < 0.99,
+      measuredBits,
+      syndromeEigenvalues,
+      recoveryApplied,
+      dataFidelity: snap.dataFidelity(targetEncoded),
+      latexFormula: snap.getLatexFormula(),
+    };
+  };
+
+  const steps: SyndromeCircuitStep[] = [];
+
+  // Step 0: Initial state
+  steps.push(
+    makeSnapshot(
+      0,
+      'init',
+      'Init |ψ⟩|00⟩|00⟩',
+      'Step 0 · Prepare Data & Ancilla Registers',
+      'Data qubit q₁ holds the unknown logical state |ψ⟩ = α|0⟩ + β|1⟩, while partner data qubits q₂, q₃ and syndrome ancillas a₁, a₂ all start cleanly in |0⟩.'
+    )
+  );
+
+  // Step 1: CNOT q₁ -> q₂
+  st.applyCNOT(0, 1);
+  steps.push(
+    makeSnapshot(
+      1,
+      'encode',
+      'CNOT q₁ → q₂',
+      'Step 1 · Entangling Encoding (1/2)',
+      'CNOT q₁ → q₂ correlates q₂ with q₁ without cloning |ψ⟩ — turning (α|0⟩ + β|1⟩)|00⟩ into (α|000⟩ + β|110⟩). Notice q₁ and q₂ become entangled.'
+    )
+  );
+
+  // Step 2: CNOT q₁ -> q₃
+  st.applyCNOT(0, 2);
+  steps.push(
+    makeSnapshot(
+      2,
+      'encode',
+      'CNOT q₁ → q₃',
+      'Step 2 · Entangling Encoding Complete',
+      'CNOT q₁ → q₃ completes the 3-qubit repetition code: |ψ_L⟩ = α|000⟩ + β|111⟩. Both stabilizers S₁ = Z₁Z₂ and S₂ = Z₂Z₃ have eigenvalue +1 on this code space.'
+    )
+  );
+
+  // Step 3: Bit-Flip Noise Channel
+  if (errorQubit !== null) st.applyX(errorQubit);
+  steps.push(
+    makeSnapshot(
+      3,
+      'noise',
+      `Noise: ${errShort}`,
+      `Step 3 · Noise Channel (${errName})`,
+      errorQubit === null
+        ? 'No bit-flip error occurred (E = I). The encoded logical state stays intact inside the code space span{|000⟩, |111⟩} with 100% fidelity.'
+        : `A physical Pauli-X bit flip hits data qubit q${errorQubit + 1}, knocking the logical state into an orthogonal error subspace. Because X anticommutes with Z on q${errorQubit + 1}, it flips the sign of every parity stabilizer touching q${errorQubit + 1}.`
+    )
+  );
+
+  // Step 4: CNOT q₁ -> a₁
+  st.applyCNOT(0, 3);
+  steps.push(
+    makeSnapshot(
+      4,
+      'syndrome',
+      'CNOT q₁ → a₁',
+      'Step 4 · Stabilizer Check S₁ = Z₁Z₂ (1/2)',
+      'CNOT q₁ → a₁ copies q₁\'s Z-basis bit into ancilla a₁. Watch a₁\'s Bloch sphere: for a superposition, a₁ is now temporarily entangled (mixed) with the data register — measuring a₁ now would destroy α and β!'
+    )
+  );
+
+  // Step 5: CNOT q₂ -> a₁
+  st.applyCNOT(1, 3);
+  const m1: 0 | 1 = st.probOne(3) > 0.5 ? 1 : 0;
+  const s1: 1 | -1 = m1 === 0 ? 1 : -1;
+  steps.push(
+    makeSnapshot(
+      5,
+      'syndrome',
+      'CNOT q₂ → a₁',
+      'Step 5 · Stabilizer Check S₁ = Z₁Z₂ Complete',
+      `CNOT q₂ → a₁ computes parity q₁ ⊕ q₂ onto a₁. Watch the magic: a₁ completely disentangles back into the pure state |${m1}⟩ (eigenvalue S₁ = ${s1 === 1 ? '+1' : '−1'}) while α and β stay completely untouched in the data register!`
+    )
+  );
+
+  // Step 6: CNOT q₂ -> a₂
+  st.applyCNOT(1, 4);
+  steps.push(
+    makeSnapshot(
+      6,
+      'syndrome',
+      'CNOT q₂ → a₂',
+      'Step 6 · Stabilizer Check S₂ = Z₂Z₃ (1/2)',
+      'CNOT q₂ → a₂ begins measuring the second commuting stabilizer S₂ = Z₂Z₃ by coupling q₂ to ancilla a₂. Just like step 4, a₂ temporarily entangles with the data qubits.'
+    )
+  );
+
+  // Step 7: CNOT q₃ -> a₂
+  st.applyCNOT(2, 4);
+  const m2: 0 | 1 = st.probOne(4) > 0.5 ? 1 : 0;
+  const s2: 1 | -1 = m2 === 0 ? 1 : -1;
+  steps.push(
+    makeSnapshot(
+      7,
+      'syndrome',
+      'CNOT q₃ → a₂',
+      'Step 7 · Stabilizer Check S₂ = Z₂Z₃ Complete',
+      `CNOT q₃ → a₂ finishes computing parity q₂ ⊕ q₃ onto a₂. Both ancillas are now completely factorized as |${m1}${m2}⟩_anc (S₁ = ${s1 === 1 ? '+1' : '−1'}, S₂ = ${s2 === 1 ? '+1' : '−1'}) — ready for non-destructive readout!`
+    )
+  );
+
+  // Step 8: Measure a₁, a₂ (already in a product eigenstate |m₁ m₂⟩, so projective Z readout is deterministic and non-destructive!)
+  let diagnosedQubit: 0 | 1 | 2 | null = null;
+  if (m1 === 1 && m2 === 0) diagnosedQubit = 0;
+  else if (m1 === 1 && m2 === 1) diagnosedQubit = 1;
+  else if (m1 === 0 && m2 === 1) diagnosedQubit = 2;
+
+  const recLabel: 'I' | 'X₁' | 'X₂' | 'X₃' =
+    diagnosedQubit === null ? 'I' : diagnosedQubit === 0 ? 'X₁' : diagnosedQubit === 1 ? 'X₂' : 'X₃';
+
+  steps.push(
+    makeSnapshot(
+      8,
+      'measure',
+      `Measure → (${m1},${m2})`,
+      `Step 8 · Projective Ancilla Measurement → Syndrome (${s1 === 1 ? '+1' : '−1'}, ${s2 === 1 ? '+1' : '−1'})`,
+      `Measuring a₁ and a₂ in the Z basis yields classical syndrome bits (m₁, m₂) = (${m1}, ${m2}) ↔ (s₁, s₂) = (${s1 === 1 ? '+1' : '−1'}, ${s2 === 1 ? '+1' : '−1'}). Because the 5-qubit state factorized as |ψ_err⟩_data ⊗ |${m1}${m2}⟩_anc, readout collapses zero logical information — diagnosing recovery R = ${recLabel}.`,
+      [m1, m2],
+      [s1, s2],
+      null
+    )
+  );
+
+  // Step 9: Conditional Recovery R(s₁, s₂)
+  if (diagnosedQubit !== null) st.applyX(diagnosedQubit);
+  steps.push(
+    makeSnapshot(
+      9,
+      'recover',
+      `Recover: ${recLabel}`,
+      `Step 9 · Conditional Recovery R(s₁, s₂) = ${recLabel}`,
+      diagnosedQubit === null
+        ? 'Syndrome (+1, +1) confirms no bit flip occurred — applying R = I keeps |ψ_L⟩ = α|000⟩ + β|111⟩ continuously encoded at 100.0% fidelity.'
+        : `Classical syndrome (${m1}, ${m2}) triggers conditional recovery ${recLabel} on data qubit q${diagnosedQubit + 1}, restoring the exact encoded logical state α|000⟩ + β|111⟩ at 100.0% fidelity — without ever decoding or learning α and β!`,
+      [m1, m2],
+      [s1, s2],
+      recLabel
+    )
+  );
+
+  return steps;
+}
+
+/** Generates runnable 5-qubit Qiskit Python code for the Stabilizer & Syndrome Extraction Circuit. */
+export function generateSyndromeQiskitCode(
+  theta: number,
+  phi: number,
+  errorQubit: 0 | 1 | 2 | null
+): string {
+  const thStr = theta.toFixed(4);
+  const phStr = phi.toFixed(4);
+  const errLine =
+    errorQubit === null
+      ? 'qc.id(0)  # Noise channel: E = I (no bit flip)'
+      : `qc.x(${errorQubit})   # Noise channel: bit-flip X_${errorQubit + 1} on q${errorQubit + 1}`;
+  return [
+    'from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister',
+    '',
+    'data = QuantumRegister(3, "q")     # q1, q2, q3',
+    'anc  = QuantumRegister(2, "a")     # a1 (S1=Z1Z2), a2 (S2=Z2Z3)',
+    'syn  = ClassicalRegister(2, "s")   # classical syndrome bits',
+    'qc = QuantumCircuit(data, anc, syn)',
+    '',
+    '# 0. Prepare arbitrary logical state |ψ⟩ on q1',
+    `qc.ry(${thStr}, data[0])`,
+    ...(Math.abs(phi) > 1e-4 ? [`qc.rz(${phStr}, data[0])`] : []),
+    '',
+    '# 1. Entangling Encoding: |ψ⟩|00⟩ -> α|000⟩ + β|111⟩',
+    'qc.cx(data[0], data[1])',
+    'qc.cx(data[0], data[2])',
+    'qc.barrier()',
+    '',
+    '# 2. Physical Bit-Flip Noise Channel',
+    errLine,
+    'qc.barrier()',
+    '',
+    '# 3. Non-Destructive Stabilizer Syndrome Extraction (S1=Z1Z2, S2=Z2Z3)',
+    'qc.cx(data[0], anc[0])',
+    'qc.cx(data[1], anc[0])',
+    'qc.cx(data[1], anc[1])',
+    'qc.cx(data[2], anc[1])',
+    'qc.measure(anc[0], syn[0])',
+    'qc.measure(anc[1], syn[1])',
+    '',
+    '# 4. Conditional Recovery R(s1, s2) using classical syndrome feedback',
+    'with qc.if_test((syn, 0b01)): qc.x(data[0])  # m1=1, m2=0 -> X1',
+    'with qc.if_test((syn, 0b11)): qc.x(data[1])  # m1=1, m2=1 -> X2',
+    'with qc.if_test((syn, 0b10)): qc.x(data[2])  # m1=0, m2=1 -> X3',
+    'print(qc.draw())',
+  ].join('\n');
 }

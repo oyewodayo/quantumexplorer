@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import { openConceptPage, switchToTab } from '../../state/nav.ts';
@@ -255,6 +255,32 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
   );
 }
 
+interface WikiPreviewState {
+  slug: string;
+  left: number;
+  top: number;
+  placement: 'above' | 'below';
+  arrowLeft: number;
+}
+
+const POPOVER_WIDTH = 368;
+
+function computePopoverPosition(anchor: HTMLElement): Omit<WikiPreviewState, 'slug'> {
+  const rect = anchor.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const width = Math.min(POPOVER_WIDTH, vw - 24);
+  const centerX = rect.left + rect.width / 2;
+  const left = Math.max(12, Math.min(vw - width - 12, centerX - width / 2));
+  const arrowLeft = Math.max(18, Math.min(width - 18, centerX - left));
+
+  const spaceAbove = rect.top;
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const placement: 'above' | 'below' = spaceAbove >= 230 || spaceAbove > spaceBelow ? 'above' : 'below';
+  const top = placement === 'above' ? rect.top - 10 : rect.bottom + 10;
+
+  return { left, top, placement, arrowLeft };
+}
+
 export default function ImportantConceptsTab() {
   const { t, lang } = useI18n();
   const nav = useNav();
@@ -263,10 +289,129 @@ export default function ImportantConceptsTab() {
   const [query, setQuery] = useState('');
   const [zoomedSlug, setZoomedSlug] = useState<string | null>(null);
   const [zoomVisible, setZoomVisible] = useState(false);
+  const [hoverPreview, setHoverPreview] = useState<WikiPreviewState | null>(null);
+
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   const activeSingleConcept = nav.conceptSlug ? getConceptBySlug(nav.conceptSlug) ?? null : null;
   const zoomedConcept = zoomedSlug ? getConceptBySlug(zoomedSlug) ?? null : null;
+  const previewConcept = hoverPreview ? getConceptBySlug(hoverPreview.slug) ?? null : null;
   const normalizedQuery = query.trim().toLowerCase();
+
+  function clearPreviewTimers() {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }
+
+  function hidePreviewNow() {
+    clearPreviewTimers();
+    setHoverPreview(null);
+  }
+
+  function schedulePreviewOpen(anchor: HTMLAnchorElement, immediate = false) {
+    const slug = anchor.dataset.conceptSlug;
+    if (!slug || !getConceptBySlug(slug)) return;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    const show = () => {
+      const pos = computePopoverPosition(anchor);
+      setHoverPreview({ slug, ...pos });
+    };
+    if (immediate) {
+      show();
+    } else {
+      openTimerRef.current = window.setTimeout(show, 160);
+    }
+  }
+
+  function schedulePreviewClose() {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      setHoverPreview(null);
+      closeTimerRef.current = null;
+    }, 220);
+  }
+
+  function handleSectionMouseOver(e: MouseEvent<HTMLElement>) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('.concept-wiki-popover')) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      return;
+    }
+    const anchor = target?.closest<HTMLAnchorElement>('a.concept-wiki-link');
+    if (!anchor) return;
+    const related = e.relatedTarget as HTMLElement | null;
+    if (related && anchor.contains(related)) return;
+    schedulePreviewOpen(anchor);
+  }
+
+  function handleSectionMouseOut(e: MouseEvent<HTMLElement>) {
+    const target = e.target as HTMLElement | null;
+    const related = e.relatedTarget as HTMLElement | null;
+    const leavingAnchor = target?.closest<HTMLAnchorElement>('a.concept-wiki-link');
+    const leavingPopover = target?.closest('.concept-wiki-popover');
+    if (!leavingAnchor && !leavingPopover) return;
+    if (leavingAnchor && related && leavingAnchor.contains(related)) return;
+    if (leavingPopover && related && leavingPopover.contains(related)) return;
+    if (related?.closest('.concept-wiki-popover') || related?.closest('a.concept-wiki-link')) return;
+    schedulePreviewClose();
+  }
+
+  function handleSectionFocus(e: FocusEvent<HTMLElement>) {
+    const anchor = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a.concept-wiki-link');
+    if (anchor) schedulePreviewOpen(anchor, true);
+  }
+
+  function handleSectionBlur(e: FocusEvent<HTMLElement>) {
+    const leavingAnchor = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a.concept-wiki-link');
+    if (!leavingAnchor) return;
+    const next = e.relatedTarget as HTMLElement | null;
+    if (next?.closest('.concept-wiki-popover')) return;
+    schedulePreviewClose();
+  }
+
+  useEffect(() => {
+    const onScroll = () => {
+      setHoverPreview(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHoverPreview(null);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('keydown', onKey);
+    return () => {
+      clearPreviewTimers();
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setHoverPreview(null), 0);
+    return () => window.clearTimeout(id);
+  }, [nav.conceptSlug, isActive]);
 
   useEffect(() => {
     if (!zoomedSlug) {
@@ -334,6 +479,10 @@ export default function ImportantConceptsTab() {
       id="tab-important-concepts"
       className={`tab-content${isActive ? ' active' : ''}`}
       style={{ display: nav.mode === 'sim' ? undefined : 'none' }}
+      onMouseOver={handleSectionMouseOver}
+      onMouseOut={handleSectionMouseOut}
+      onFocus={handleSectionFocus}
+      onBlur={handleSectionBlur}
     >
       {activeSingleConcept ? (
         <SingleConceptView concept={activeSingleConcept} />
@@ -404,7 +553,7 @@ export default function ImportantConceptsTab() {
                     >
                       <div className="concept-card-head">
                         <div className="card-title" style={{ marginBottom: 0 }}>
-                          <b>{item.title}</b>
+                          <b dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(item.title) }} />
                         </div>
                         <a
                           href={conceptPath(item.slug)}
@@ -553,6 +702,73 @@ export default function ImportantConceptsTab() {
                 </a>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Wikipedia-style hover preview card for inline .concept-wiki-link terms */}
+      {hoverPreview && previewConcept && (
+        <div
+          className={`concept-wiki-popover is-${hoverPreview.placement}`}
+          role="tooltip"
+          style={{
+            left: `${hoverPreview.left}px`,
+            top: `${hoverPreview.top}px`,
+            ['--popover-arrow-left' as string]: `${hoverPreview.arrowLeft}px`,
+          }}
+        >
+          <div className="concept-wiki-popover-eyebrow">
+            {t(previewConcept.groupKey, previewConcept.groupDefault)}
+          </div>
+          <div
+            className="concept-wiki-popover-title"
+            dangerouslySetInnerHTML={{
+              __html: renderInlineMathHtml(
+                lang === 'en' ? previewConcept.titleDefault : t(previewConcept.titleKey, previewConcept.titleDefault)
+              ),
+            }}
+          />
+          <p
+            className="concept-wiki-popover-def"
+            dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(previewConcept.definition) }}
+          />
+          {previewConcept.formula && (
+            <div className="concept-wiki-popover-formula">
+              <MathTex tex={previewConcept.formula} />
+            </div>
+          )}
+          <div className="concept-wiki-popover-footer">
+            <a
+              href={conceptPath(previewConcept.slug)}
+              className="concept-wiki-popover-link"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                const targetSlug = previewConcept.slug;
+                hidePreviewNow();
+                closeZoom();
+                openConceptPage(targetSlug);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              Read full concept →
+            </a>
+            {previewConcept.simTab && (
+              <a
+                href={tabToPath(previewConcept.simTab)}
+                className="concept-wiki-popover-sim"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  const targetTab = previewConcept.simTab!;
+                  hidePreviewNow();
+                  closeZoom();
+                  switchToTab(targetTab);
+                }}
+              >
+                {previewConcept.simLabel ?? previewConcept.simTab} Lab ↗
+              </a>
+            )}
           </div>
         </div>
       )}
