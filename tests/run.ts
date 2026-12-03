@@ -31,6 +31,7 @@ import {
   resetProgress,
 } from '../src/state/progress.ts';
 import { TunnelSolver, TUNNEL_N, type TunnelBarrier } from '../src/core/tunnelSolver.ts';
+import { injectMetaAndBody, buildLlmsTxt } from '../scripts/prerender.ts';
 
 // ─── TUNNEL SOLVER (src/core/tunnelSolver.ts) ─────────────────────────
 const solver = new TunnelSolver();
@@ -965,6 +966,72 @@ check('renderInlineMathHtml formats physics subscripts cleanly without touching 
   assert.ok(rendered.includes('href="https://example.com/a_b" data-x_y="p_th"'), 'must preserve URLs and HTML attributes');
   assert.strictEqual(hasInlineMath('Plain sentence with no math.'), false);
   assert.strictEqual(hasInlineMath('Check p_th and T_φ here.'), true);
+});
+
+check('prerender injectMetaAndBody replaces #root on Vite-built HTML and buildLlmsTxt lists all routes & concepts', () => {
+  const viteBuiltSample = `<!doctype html>
+<html lang="en">
+  <head>
+    <title>Old</title>
+    <meta name="description" content="Old desc" />
+    <link rel="canonical" href="https://quantumexplorer.co/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://quantumexplorer.co/" />
+    <meta property="og:title" content="Old" />
+    <meta property="og:description" content="Old desc" />
+    <meta name="twitter:url" content="https://quantumexplorer.co/" />
+    <meta name="twitter:title" content="Old" />
+    <meta name="twitter:description" content="Old desc" />
+    <script type="application/ld+json">{"old":true}</script>
+    <script type="module" crossorigin src="/assets/index-abc.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <main class="seo-fallback"><h1>Homepage Stub</h1></main>
+    </div>
+  </body>
+</html>`;
+
+  const rendered = injectMetaAndBody(viteBuiltSample, {
+    title: 'Wave–Particle Duality · Quantum Explorer',
+    description: 'Costs $0 and shows $$\\psi$$ cleanly.',
+    canonicalUrl: 'https://quantumexplorer.co/concepts/wave-particle-duality',
+    ogType: 'article',
+    jsonLd: '{"@type":"Article"}',
+    bodyHtml: '<main class="seo-fallback"><h1>Wave–Particle Duality</h1><p>Price $0, formula $$E=hf$$.</p></main>',
+  });
+
+  assert.ok(rendered.includes('<h1>Wave–Particle Duality</h1>'), 'must inject prerendered body HTML');
+  assert.ok(!rendered.includes('<h1>Homepage Stub</h1>'), 'must replace old homepage stub');
+  assert.ok(rendered.includes('Price $0, formula $$E=hf$$.'), 'must preserve $ and $$ sequences literally');
+  assert.ok(
+    rendered.includes('<link rel="canonical" href="https://quantumexplorer.co/concepts/wave-particle-duality" />'),
+    'must update canonical URL'
+  );
+  assert.throws(
+    () =>
+      injectMetaAndBody(viteBuiltSample.replace('<div id="root">', '<div id="missing">'), {
+        title: 'T',
+        description: 'D',
+        canonicalUrl: 'https://quantumexplorer.co/x',
+        jsonLd: '{}',
+        bodyHtml: '<main></main>',
+      }),
+    /Prerender failed/,
+    'must throw instead of silently skipping broken #root replacement'
+  );
+
+  const llms = buildLlmsTxt();
+  assert.ok(llms.startsWith('# Quantum Explorer\n'), 'llms.txt should start with H1 title');
+  for (const r of ROUTES) {
+    assert.ok(llms.includes(`https://quantumexplorer.co/${r.slug}`), `llms.txt missing route /${r.slug}`);
+  }
+  for (const c of ALL_CONCEPTS) {
+    assert.ok(
+      llms.includes(`https://quantumexplorer.co/concepts/${c.slug}`),
+      `llms.txt missing concept /concepts/${c.slug}`
+    );
+  }
 });
 
 console.log(`\n${passed} check(s) passed.`);

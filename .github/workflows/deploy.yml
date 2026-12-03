@@ -133,7 +133,8 @@ jobs:
           for url in \
             "https://quantumexplorer.co/" \
             "https://quantumexplorer.co/concepts/wave-particle-duality" \
-            "https://quantumexplorer.co/sitemap.xml"; do
+            "https://quantumexplorer.co/sitemap.xml" \
+            "https://quantumexplorer.co/llms.txt"; do
             code="$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 15 "$url" || true)"
             echo "$url -> HTTP $code"
             if [ "$code" != "200" ]; then

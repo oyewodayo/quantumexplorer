@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ROUTES, SITE_URL, tabToPath, type RouteMeta } from '../src/state/routes.ts';
 import { ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
 import {
@@ -183,7 +184,14 @@ function buildConceptJsonLd(concept: ConceptEntry, canonicalUrl: string, plainDe
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
 }
 
-function injectMetaAndBody(
+function replaceOrThrow(html: string, pattern: RegExp, replacement: string, label: string): string {
+  if (!pattern.test(html)) {
+    throw new Error(`Prerender failed: could not find ${label} in base HTML.`);
+  }
+  return html.replace(pattern, () => replacement);
+}
+
+export function injectMetaAndBody(
   baseHtml: string,
   opts: {
     title: string;
@@ -198,52 +206,111 @@ function injectMetaAndBody(
   const safeDesc = escapeHtml(opts.description);
   const ogType = opts.ogType ?? 'website';
   let html = baseHtml;
-  html = html.replace(/<title>[^<]*<\/title>/, `<title>${safeTitle}</title>`);
-  html = html.replace(
+  html = replaceOrThrow(html, /<title>[^<]*<\/title>/, `<title>${safeTitle}</title>`, '<title>');
+  html = replaceOrThrow(
+    html,
     /<meta name="description" content="[^"]*"\s*\/>/,
-    `<meta name="description" content="${safeDesc}" />`
+    `<meta name="description" content="${safeDesc}" />`,
+    'meta[name="description"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<link rel="canonical" href="[^"]*"\s*\/>/,
-    `<link rel="canonical" href="${opts.canonicalUrl}" />`
+    `<link rel="canonical" href="${opts.canonicalUrl}" />`,
+    'link[rel="canonical"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta property="og:type" content="[^"]*"\s*\/>/,
-    `<meta property="og:type" content="${ogType}" />`
+    `<meta property="og:type" content="${ogType}" />`,
+    'meta[property="og:type"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta property="og:url" content="[^"]*"\s*\/>/,
-    `<meta property="og:url" content="${opts.canonicalUrl}" />`
+    `<meta property="og:url" content="${opts.canonicalUrl}" />`,
+    'meta[property="og:url"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta property="og:title" content="[^"]*"\s*\/>/,
-    `<meta property="og:title" content="${safeTitle}" />`
+    `<meta property="og:title" content="${safeTitle}" />`,
+    'meta[property="og:title"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta property="og:description" content="[^"]*"\s*\/>/,
-    `<meta property="og:description" content="${safeDesc}" />`
+    `<meta property="og:description" content="${safeDesc}" />`,
+    'meta[property="og:description"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta name="twitter:url" content="[^"]*"\s*\/>/,
-    `<meta name="twitter:url" content="${opts.canonicalUrl}" />`
+    `<meta name="twitter:url" content="${opts.canonicalUrl}" />`,
+    'meta[name="twitter:url"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta name="twitter:title" content="[^"]*"\s*\/>/,
-    `<meta name="twitter:title" content="${safeTitle}" />`
+    `<meta name="twitter:title" content="${safeTitle}" />`,
+    'meta[name="twitter:title"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<meta name="twitter:description" content="[^"]*"\s*\/>/,
-    `<meta name="twitter:description" content="${safeDesc}" />`
+    `<meta name="twitter:description" content="${safeDesc}" />`,
+    'meta[name="twitter:description"]'
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
     /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
-    `<script type="application/ld+json">${opts.jsonLd}</script>`
+    `<script type="application/ld+json">${opts.jsonLd}</script>`,
+    'JSON-LD script'
   );
-  html = html.replace(
-    /<div id="root">[\s\S]*?<\/div>\s*<script/,
-    `<div id="root">${opts.bodyHtml}</div>\n    <script`
+  html = replaceOrThrow(
+    html,
+    /<div id="root">[\s\S]*?<\/div>(?=\s*(?:<script\b|<\/body>))/,
+    `<div id="root">\n      ${opts.bodyHtml}\n    </div>`,
+    '<div id="root"> container'
   );
   return html;
+}
+
+export function buildLlmsTxt(): string {
+  const lines: string[] = [
+    '# Quantum Explorer',
+    '',
+    '> Free interactive web platform for learning quantum computing, quantum mechanics, and physical qubit hardware through real-time browser simulations, guided lessons, and a 93-concept encyclopedia.',
+    '',
+    `- Website: ${SITE_URL}/`,
+    '- Author & Founder: Temidayo Oyewo',
+    '- Tech Stack: React 19, TypeScript, Vite, Three.js (WebGL 3D Bloch sphere & visualizations), KaTeX, custom real-time physics & state-vector engines',
+    '- Languages: English (en), French (fr), Spanish (es)',
+    '- Access: Free, no login required, all simulations run client-side in the browser',
+    `- Sitemap: ${SITE_URL}/sitemap.xml`,
+    '',
+    '## Interactive Simulations & Learning Modules',
+    '',
+  ];
+
+  for (const route of ROUTES) {
+    const cleanTitle = route.title.replace(/\s*·\s*Quantum Explorer$/, '');
+    lines.push(`- [${cleanTitle}](${SITE_URL}/${route.slug}): ${route.description}`);
+  }
+
+  lines.push('', '## Quantum Concepts Encyclopedia', '');
+
+  for (const group of CONCEPT_GROUPS) {
+    lines.push(`### ${group.groupDefault}`, '');
+    for (const concept of group.concepts) {
+      const plainDef = stripHtmlTags(concept.definition).replace(/\s+/g, ' ').trim();
+      const shortDef = plainDef.length > 180 ? `${plainDef.slice(0, 177)}…` : plainDef;
+      lines.push(`- [${concept.titleDefault}](${SITE_URL}${conceptPath(concept.slug)}): ${shortDef}`);
+    }
+    lines.push('');
+  }
+
+  return `${lines.join('\n').trimEnd()}\n`;
 }
 
 function prerender(): void {
@@ -317,9 +384,19 @@ ${urls
 </urlset>
 `;
   fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemap, 'utf8');
+
+  // 5. Write machine-readable llms.txt index for AI agents and crawlers
+  const llmsTxt = buildLlmsTxt();
+  fs.writeFileSync(path.join(DIST_DIR, 'llms.txt'), llmsTxt, 'utf8');
+
   console.log(
-    `Prerendered ${ROUTES.length} routes + ${ALL_CONCEPTS.length} concept pages (${urls.length} sitemap URLs) into dist/.`
+    `Prerendered ${ROUTES.length} routes + ${ALL_CONCEPTS.length} concept pages (${urls.length} sitemap URLs) + llms.txt into dist/.`
   );
 }
 
-prerender();
+const isMainModule =
+  Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMainModule) {
+  prerender();
+}
