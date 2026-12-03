@@ -1,4 +1,5 @@
 import assert from 'node:assert';
+import katex from 'katex';
 import { C } from '../src/core/complex.ts';
 import { Qubit } from '../src/core/qubit.ts';
 import { GATES, rotationMatrix, type GateKey, type RotationAxis } from '../src/core/gates.ts';
@@ -916,16 +917,36 @@ check('Double Quantum Dot & Pauli Spin Blockade: honeycomb occupations and Singl
   assert.ok(singlet.readoutContrast > 0.7, `High PSB contrast expected at 1.5 K, got ${singlet.readoutContrast}`);
 });
 
-check('All 93 concepts include formal definitions, keyPoints, and valid Wikipedia cross-links', () => {
-  assert.strictEqual(ALL_CONCEPTS.length, 93, `expected 93 concepts, got ${ALL_CONCEPTS.length}`);
+check('All 105 concepts include formal definitions, keyPoints, and valid Wikipedia cross-links', () => {
+  assert.strictEqual(ALL_CONCEPTS.length, 105, `expected 105 concepts, got ${ALL_CONCEPTS.length}`);
   assert.strictEqual(getConceptBySlug('knill-laflamme-conditions')?.simTab, 'qec');
   assert.strictEqual(getConceptBySlug('eastin-knill-theorem')?.simTab, 'qec');
   assert.strictEqual(getConceptBySlug('threshold-theorem')?.simTab, 'qec');
   assert.strictEqual(getConceptBySlug('kraus-operators')?.simTab, 'noise');
+  assert.strictEqual(getConceptBySlug('magic-state-distillation')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('hook-errors')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('five-qubit-code-and-hamming-bound')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('clifford-group-and-gottesman-knill')?.simTab, 'gates');
+  assert.strictEqual(getConceptBySlug('code-switching-and-gauge-fixing')?.simTab, 'qec');
+  assert.strictEqual(getConceptBySlug('biased-noise-and-bosonic-codes')?.simTab, 'qec');
   for (const c of ALL_CONCEPTS) {
     assert.ok(c.definition.length >= 60, `concept ${c.slug} definition too short`);
     assert.ok(c.bodyDefault.length >= 120, `concept ${c.slug} bodyDefault too short`);
     assert.ok(c.keyPoints.length >= 2, `concept ${c.slug} needs at least 2 keyPoints`);
+    if (c.formula) {
+      assert.doesNotThrow(
+        () => katex.renderToString(c.formula!, { displayMode: true, throwOnError: true, strict: false }),
+        `concept ${c.slug} has invalid KaTeX formula: ${c.formula}`
+      );
+    }
+    if (c.lastReviewed) {
+      assert.match(c.lastReviewed, /^\d{4}-\d{2}-\d{2}$/, `concept ${c.slug} lastReviewed must be YYYY-MM-DD`);
+    }
+    if (c.references) {
+      for (const ref of c.references) {
+        assert.ok(ref.trim().length >= 15, `concept ${c.slug} has overly short reference: ${ref}`);
+      }
+    }
   }
 
   // Cross-linker links referenced concepts once, never self-links, and skips KaTeX math spans
@@ -947,6 +968,16 @@ check('All 93 concepts include formal definitions, keyPoints, and valid Wikipedi
     1,
     'must still link entanglement in normal prose after math span'
   );
+
+  // FTQC alias cross-linking checks
+  const ftqcLinked = linkifyConceptsHtml(
+    'Bitwise gates cannot beat Eastin–Knill, so Magic State Distillation and hook errors matter.',
+    'surface-code',
+    new Set()
+  );
+  assert.ok(ftqcLinked.includes('href="/concepts/transversal-gates"'), 'bitwise gates links to transversal-gates');
+  assert.ok(ftqcLinked.includes('href="/concepts/magic-state-distillation"'), 'magic state distillation links to dedicated concept');
+  assert.ok(ftqcLinked.includes('href="/concepts/hook-errors"'), 'hook errors links to hook-errors');
 });
 
 check('renderInlineMathHtml formats physics subscripts cleanly without touching HTML tags or URLs', () => {

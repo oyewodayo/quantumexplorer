@@ -128,6 +128,13 @@ function buildConceptBody(concept: ConceptEntry): string {
     .filter((c) => c.slug !== concept.slug)
     .slice(0, 6);
 
+  const referencesHtml =
+    concept.references && concept.references.length > 0
+      ? `<section><h2>Primary References</h2><ul>${concept.references
+          .map((ref) => `<li>${escapeHtml(ref)}</li>`)
+          .join('\n')}</ul></section>`
+      : '';
+
   const simCta = concept.simTab
     ? `<p><a href="${tabToPath(concept.simTab)}">Try ${escapeHtml(concept.titleDefault)} in the interactive ${escapeHtml(concept.simLabel ?? concept.simTab)} simulation →</a></p>`
     : '';
@@ -145,6 +152,7 @@ function buildConceptBody(concept: ConceptEntry): string {
           <section><h2>Definition</h2><p>${defHtml}</p></section>
           <section><h2>Explanation &amp; Context</h2><p>${bodyHtml}</p></section>
           ${keyPointsHtml}
+          ${referencesHtml}
           ${simCta}
         </article>
         ${relatedHtml}
@@ -280,7 +288,7 @@ export function buildLlmsTxt(): string {
   const lines: string[] = [
     '# Quantum Explorer',
     '',
-    '> Free interactive web platform for learning quantum computing, quantum mechanics, and physical qubit hardware through real-time browser simulations, guided lessons, and a 93-concept encyclopedia.',
+    `> Free interactive web platform for learning quantum computing, quantum mechanics, and physical qubit hardware through real-time browser simulations, guided lessons, and a ${ALL_CONCEPTS.length}-concept encyclopedia.`,
     '',
     `- Website: ${SITE_URL}/`,
     '- Author & Founder: Temidayo Oyewo',

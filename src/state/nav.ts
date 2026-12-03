@@ -3,7 +3,8 @@ import { MINDMAP_NODE_BY_ID } from '../content/roadmapContent.ts';
 import { t } from '../i18n/index.ts';
 import { showBlochTooltip, hideBlochTooltip } from '../core/blochRenderer.ts';
 import { HOME_META, SITE_URL, getConceptSlugFromPath, getRouteByPath, getRouteByTab, tabToPath } from './routes.ts';
-import { getConceptBySlug, stripHtmlTags } from '../content/conceptsData.ts';
+import { stripHtmlTags } from '../content/concepts/types.ts';
+import { getLoadedConceptBySlug, loadConceptsData } from '../content/conceptsLoader.ts';
 
 export type AppMode = 'roadmap' | 'sim';
 
@@ -99,7 +100,8 @@ export function syncLocationAndTitle(push = false): void {
   if (home) {
     ['theta', 'phi', 'circuit'].forEach((k) => params.delete(k));
   } else if (state.tab === 'important-concepts' && state.conceptSlug) {
-    const concept = getConceptBySlug(state.conceptSlug);
+    const slug = state.conceptSlug;
+    const concept = getLoadedConceptBySlug(slug);
     if (concept) {
       const cTitle = concept.titleDefault;
       const cDef = stripHtmlTags(concept.definition);
@@ -108,7 +110,18 @@ export function syncLocationAndTitle(push = false): void {
       description = cDef.length > 160 ? `${cDef.slice(0, 157)}…` : cDef;
       ogType = 'article';
     } else {
-      targetPath = '/concepts';
+      // Concepts chunk not yet loaded: preserve the current concept URL and
+      // re-sync metadata (or fall back to /concepts if invalid) once loaded.
+      targetPath = `/concepts/${slug}`;
+      ogType = 'article';
+      void loadConceptsData().then((mod) => {
+        const cur = getNav();
+        if (cur.tab !== 'important-concepts' || cur.conceptSlug !== slug) return;
+        if (!mod.getConceptBySlug(slug)) {
+          setNav({ conceptSlug: null });
+        }
+        syncLocationAndTitle(false);
+      });
     }
     ['theta', 'phi', 'circuit'].forEach((k) => params.delete(k));
   } else {
@@ -239,8 +252,13 @@ export function initNavFromURL(): boolean {
   if (pathRoute && SIDEBAR_TAB_IDS.has(pathRoute.tab)) {
     const rawConceptSlug =
       pathRoute.tab === 'important-concepts' ? getConceptSlugFromPath(location.pathname) : null;
-    const validConceptSlug = rawConceptSlug && getConceptBySlug(rawConceptSlug) ? rawConceptSlug : null;
-    setNav({ mode: 'sim', tab: pathRoute.tab, openGroup: pathRoute.tab, conceptSlug: validConceptSlug });
+    const loadedConcept = rawConceptSlug ? getLoadedConceptBySlug(rawConceptSlug) : undefined;
+    const conceptSlug = rawConceptSlug
+      ? loadedConcept
+        ? loadedConcept.slug
+        : rawConceptSlug
+      : null;
+    setNav({ mode: 'sim', tab: pathRoute.tab, openGroup: pathRoute.tab, conceptSlug });
     if (sharedQubitState && pathRoute.tab === 'qubit') {
       setTabSub('qubit', { qubitMode: 'quantum', qubitSubmode: '1q' });
     }

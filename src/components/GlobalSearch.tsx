@@ -3,7 +3,8 @@ import { useI18n } from '../hooks/useI18n.ts';
 import { openConceptPage, switchToTab } from '../state/nav.ts';
 import { ROUTES, tabToPath } from '../state/routes.ts';
 import { SIDEBAR_ITEMS } from './sidebarItems.ts';
-import { ALL_CONCEPTS, conceptPath, stripHtmlTags } from '../content/conceptsData.ts';
+import { conceptPath, stripHtmlTags, type ConceptEntry } from '../content/concepts/types.ts';
+import { getLoadedConcepts, loadConceptsData } from '../content/conceptsLoader.ts';
 
 interface SearchResult {
   id: string;
@@ -21,11 +22,24 @@ export default function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [concepts, setConcepts] = useState<ConceptEntry[]>(() => getLoadedConcepts() ?? []);
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const q = query.trim().toLowerCase();
+
+  // Lazy-load the concept encyclopedia chunk only when the user interacts with search
+  useEffect(() => {
+    if ((!open && !mobileOpen && !q) || concepts.length > 0) return;
+    let cancelled = false;
+    void loadConceptsData().then((mod) => {
+      if (!cancelled) setConcepts(mod.ALL_CONCEPTS);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, mobileOpen, q, concepts.length]);
 
   const results: SearchResult[] = useMemo(() => {
     if (!q) return [];
@@ -55,13 +69,16 @@ export default function GlobalSearch() {
     simMatches.sort((a, b) => b.score - a.score);
 
     const conceptMatches: Array<{ score: number; item: SearchResult }> = [];
-    for (const c of ALL_CONCEPTS) {
+    for (const c of concepts) {
       const title = lang === 'en' ? c.titleDefault : t(c.titleKey, c.titleDefault);
       const group = t(c.groupKey, c.groupDefault);
       const body = stripHtmlTags(lang === 'en' ? c.bodyDefault : t(c.bodyKey, c.bodyDefault));
-      const haystack = `${title} ${group} ${c.definition} ${body} ${c.keyPoints.join(' ')} ${c.slug}`.toLowerCase();
+      const aliasText = c.aliases ? c.aliases.join(' ') : '';
+      const haystack = `${title} ${group} ${aliasText} ${c.definition} ${body} ${c.keyPoints.join(' ')} ${c.slug}`.toLowerCase();
       if (!haystack.includes(q)) continue;
-      const titleHit = title.toLowerCase().includes(q);
+      const titleHit =
+        title.toLowerCase().includes(q) ||
+        (c.aliases?.some((a) => a.toLowerCase().includes(q)) ?? false);
       conceptMatches.push({
         score: titleHit ? 2 : 0.5,
         item: {
@@ -81,7 +98,7 @@ export default function GlobalSearch() {
       ...simMatches.slice(0, 5).map((m) => m.item),
       ...conceptMatches.slice(0, 6).map((m) => m.item),
     ];
-  }, [q, t, lang]);
+  }, [q, t, lang, concepts]);
 
   useEffect(() => {
     setActiveIdx(0);

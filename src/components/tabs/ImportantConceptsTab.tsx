@@ -107,7 +107,20 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
         }}
       >
         <div className="concept-article-top">
-          <span className="concept-category-pill">{groupTitle}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className="concept-category-pill">{groupTitle}</span>
+            {concept.lastReviewed && (
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  color: 'var(--text3)',
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}
+              >
+                Reviewed {concept.lastReviewed}
+              </span>
+            )}
+          </div>
           <button type="button" className="btn-secondary concept-share-btn" onClick={copyShareUrl}>
             {copied ? '✓ Link Copied' : '🔗 Share Concept'}
           </button>
@@ -150,6 +163,18 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
             <ul className="concept-keypoints-list">
               {rendered.keyPointsHtml.map((kpHtml, idx) => (
                 <li key={idx} dangerouslySetInnerHTML={{ __html: kpHtml }} />
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* 4b. Primary References (when present) */}
+        {concept.references && concept.references.length > 0 && (
+          <div className="concept-section">
+            <div className="concept-section-eyebrow">Primary References</div>
+            <ul className="concept-keypoints-list">
+              {concept.references.map((ref, idx) => (
+                <li key={idx}>{ref}</li>
               ))}
             </ul>
           </div>
