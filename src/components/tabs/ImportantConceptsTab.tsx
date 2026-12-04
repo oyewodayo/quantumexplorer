@@ -12,6 +12,7 @@ import {
   type ConceptEntry,
 } from '../../content/conceptsData.ts';
 import { linkifyConceptsHtml } from '../../content/conceptLinker.ts';
+import { buildConceptBibTeX, linkifyReferenceHtml } from '../../content/citationUtils.ts';
 import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 
 function ExpandIcon() {
@@ -51,6 +52,19 @@ function formatLinkedHtml(text: string, currentSlug: string, linkedSet: Set<stri
 function SingleConceptView({ concept }: { concept: ConceptEntry }) {
   const { t, lang } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [showBibtex, setShowBibtex] = useState(false);
+  const [copiedBibtex, setCopiedBibtex] = useState(false);
+
+  const bibtexText = useMemo(() => buildConceptBibTeX(concept), [concept]);
+
+  // Close BibTeX panel when navigating to another concept
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setShowBibtex(false);
+      setCopiedBibtex(false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [concept.slug]);
 
   const title = lang === 'en' ? concept.titleDefault : t(concept.titleKey, concept.titleDefault);
   const body = lang === 'en' ? concept.bodyDefault : t(concept.bodyKey, concept.bodyDefault);
@@ -80,6 +94,25 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }).catch(() => {});
+  }
+
+  function copyBibtex() {
+    navigator.clipboard?.writeText(bibtexText).then(() => {
+      setCopiedBibtex(true);
+      setTimeout(() => setCopiedBibtex(false), 1800);
+    }).catch(() => {});
+  }
+
+  function downloadBibtex() {
+    const blob = new Blob([`${bibtexText}\n`], { type: 'application/x-bibtex;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quantumexplorer-${concept.slug}.bib`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -121,10 +154,49 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
               </span>
             )}
           </div>
-          <button type="button" className="btn-secondary concept-share-btn" onClick={copyShareUrl}>
-            {copied ? '✓ Link Copied' : '🔗 Share Concept'}
-          </button>
+          <div className="concept-article-actions">
+            <button
+              type="button"
+              className={`btn-secondary concept-share-btn${showBibtex ? ' is-open' : ''}`}
+              aria-expanded={showBibtex}
+              onClick={() => setShowBibtex((v) => !v)}
+            >
+              {copiedBibtex ? '✓ BibTeX Copied' : '❝ Cite (BibTeX)'}
+            </button>
+            <button type="button" className="btn-secondary concept-share-btn" onClick={copyShareUrl}>
+              {copied ? '✓ Link Copied' : '🔗 Share Concept'}
+            </button>
+          </div>
         </div>
+
+        {showBibtex && (
+          <div className="concept-bibtex-panel" role="region" aria-label="BibTeX citation">
+            <div className="concept-bibtex-header">
+              <span className="concept-section-eyebrow" style={{ marginBottom: 0 }}>
+                BibTeX Citation
+              </span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-run"
+                  style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                  onClick={copyBibtex}
+                >
+                  {copiedBibtex ? '✓ Copied' : 'Copy BibTeX'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                  onClick={downloadBibtex}
+                >
+                  Download .bib
+                </button>
+              </div>
+            </div>
+            <pre className="concept-bibtex-pre">{bibtexText}</pre>
+          </div>
+        )}
 
         <h1 className="concept-article-title">{title}</h1>
 
@@ -168,13 +240,13 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
           </div>
         )}
 
-        {/* 4b. Primary References (when present) */}
+        {/* 4b. Primary References (auto-linked DOIs, arXiv IDs & HTTPS URLs) */}
         {concept.references && concept.references.length > 0 && (
           <div className="concept-section">
             <div className="concept-section-eyebrow">Primary References</div>
-            <ul className="concept-keypoints-list">
+            <ul className="concept-keypoints-list concept-references-list">
               {concept.references.map((ref, idx) => (
-                <li key={idx}>{ref}</li>
+                <li key={idx} dangerouslySetInnerHTML={{ __html: linkifyReferenceHtml(ref) }} />
               ))}
             </ul>
           </div>

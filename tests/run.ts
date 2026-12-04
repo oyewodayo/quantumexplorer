@@ -11,12 +11,33 @@ import { layoutMindmap } from '../src/core/mindmapLayout.ts';
 import { MINDMAP_TREE, ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
 import { EXTRA_QUIZ_QUESTIONS, getQuestionsForLesson, LEARNING_TRACKS } from '../src/content/learningData.ts';
 import { ROUTES, getConceptSlugFromPath, getRouteByPath, tabToPath } from '../src/state/routes.ts';
-import { ALL_CONCEPTS, getConceptBySlug } from '../src/content/conceptsData.ts';
+import { ALL_CONCEPTS, CONCEPT_GROUPS, getConceptBySlug } from '../src/content/conceptsData.ts';
 import { linkifyConceptsHtml } from '../src/content/conceptLinker.ts';
+import { buildConceptBibTeX, linkifyReferenceHtml } from '../src/content/citationUtils.ts';
+import enLocale from '../src/i18n/locales/en.ts';
+import frLocale from '../src/i18n/locales/fr.ts';
+import esLocale from '../src/i18n/locales/es.ts';
 import { toOpenQASM, toQiskitPython, encodeCircuitParam, decodeCircuitParam } from '../src/core/circuitExport.ts';
 import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
 import { runBb84Session } from '../src/core/bb84.ts';
-import { encodeLogicalQubit, injectBitFlip, measureSyndrome, applyRecovery, stateFidelity, simulateLeakageInQec, simulateSyndromeCircuit, generateSyndromeQiskitCode } from '../src/core/qec.ts';
+import {
+  encodeLogicalQubit,
+  injectBitFlip,
+  measureSyndrome,
+  applyRecovery,
+  stateFidelity,
+  simulateLeakageInQec,
+  simulateSyndromeCircuit,
+  generateSyndromeQiskitCode,
+  repetitionCodeIdealPL,
+  repetitionCodeExactPL,
+  findRepetitionBreakEvenThreshold,
+  runRepetitionMonteCarlo,
+  verifySurfaceCodeD3Algebra,
+  decodeSurfaceCodeD3,
+  simulateAncillaHookFault,
+  type PauliOp,
+} from '../src/core/qec.ts';
 import { renderInlineMathHtml, hasInlineMath } from '../src/components/MathTex.tsx';
 import { computeRamseySnapshot, getPulseTimes } from '../src/core/ramsey.ts';
 import { computeRabiState, evaluateSweetSpot } from '../src/core/rabiSweetSpot.ts';
@@ -815,6 +836,73 @@ check('5-Qubit Stabilizer & Syndrome Extraction Circuit: entangles/disentangles 
   assert.ok(py.includes('QuantumRegister(3, "q")') && py.includes('QuantumRegister(2, "a")') && py.includes('qc.x(1)'));
 });
 
+check('3-Qubit Threshold & Monte Carlo: exact P_L(p) = 3p^2 - 2p^3, noisy threshold drop, and MC convergence', () => {
+  for (const p of [0, 0.01, 0.1, 0.25, 0.5, 0.8, 1]) {
+    const ideal = repetitionCodeIdealPL(p);
+    const dp = repetitionCodeExactPL(p, 0, 0);
+    approxEqual(dp, ideal, 1e-12, `exact DP equals 3p^2 - 2p^3 at p=${p}`);
+  }
+  approxEqual(repetitionCodeIdealPL(0.5), 0.5, 1e-12, 'exact break-even at p = 0.5');
+  approxEqual(findRepetitionBreakEvenThreshold('code-capacity', 0), 0.5, 1e-9, 'code-capacity threshold = 0.5');
+
+  const pThPhenom = findRepetitionBreakEvenThreshold('phenomenological', 1.0);
+  const pThCircuit = findRepetitionBreakEvenThreshold('circuit-level', 0.5);
+  approxEqual(pThPhenom, 1 - Math.SQRT1_2, 1e-9, 'phenomenological (γ=1) exact threshold = 1 - 1/√2');
+  assert.ok(pThCircuit > 0.05 && pThCircuit < pThPhenom, `circuit-level threshold (${pThCircuit}) should be lower still`);
+
+  // Verify Monte Carlo matches exact DP for all 3 models
+  for (const model of ['code-capacity', 'phenomenological', 'circuit-level'] as const) {
+    const mc = runRepetitionMonteCarlo(0.12, 15000, model, 0.5);
+    const se = Math.sqrt((mc.exactLogicalRate * (1 - mc.exactLogicalRate)) / mc.trials);
+    assert.ok(
+      Math.abs(mc.empiricalLogicalRate - mc.exactLogicalRate) < Math.max(0.01, 4.5 * se),
+      `${model} MC (${mc.empiricalLogicalRate.toFixed(4)}) should match exact (${mc.exactLogicalRate.toFixed(4)})`
+    );
+  }
+});
+
+check('d = 3 Rotated Surface Code ([[9, 1, 3]]): stabilizer algebra, exact distance 3, single-error recovery, and hook schedules', () => {
+  const alg = verifySurfaceCodeD3Algebra();
+  assert.strictEqual(alg.allStabilizersCommute, true, 'all X and Z stabilizers must commute');
+  assert.strictEqual(alg.logicalOperatorsCommuteWithStabilizers, true, 'X_L and Z_L must commute with all stabilizers');
+  assert.strictEqual(alg.logicalOperatorsAnticommute, true, 'X_L and Z_L must anticommute');
+  assert.strictEqual(alg.exactDistanceX, 3, 'exact X distance must be 3');
+  assert.strictEqual(alg.exactDistanceZ, 3, 'exact Z distance must be 3');
+  assert.strictEqual(alg.hookSafeTickCollisionFree, true, 'hook-safe CNOT schedule must have zero tick collisions');
+  assert.strictEqual(alg.hookSafeCommutationPreserving, true, 'hook-safe CNOT schedule must preserve X/Z commutation parity');
+
+  // Every single-qubit X, Y, or Z error (27 cases) must decode with zero logical error
+  for (let q = 0; q < 9; q++) {
+    for (const op of ['X', 'Z', 'Y'] as const) {
+      const errs: PauliOp[] = Array(9).fill('I');
+      errs[q] = op;
+      const res = decodeSurfaceCodeD3(errs);
+      assert.strictEqual(res.isHomologicallyTrivial, true, `single error ${op}_${q} must recover homologically`);
+      assert.strictEqual(res.logicalOutcome, 'I_L', `single error ${op}_${q} must yield I_L`);
+    }
+  }
+
+  // Weight-2 error along a logical column (X0 X3) tricks MWPM into applying X6 -> logical X_L error
+  const w2Fail: PauliOp[] = ['X', 'I', 'I', 'X', 'I', 'I', 'I', 'I', 'I'];
+  assert.strictEqual(decodeSurfaceCodeD3(w2Fail).logicalOutcome, 'X_L', 'X0 X3 should cause logical X_L');
+
+  // Hook-safe vs. non-hook-safe ancilla fault injection on ALL 4 bulk plaquettes
+  for (const pid of ['Z0', 'Z1', 'X0', 'X1'] as const) {
+    const safeHook = simulateAncillaHookFault(pid, 'hook-safe');
+    assert.strictEqual(safeHook.isParallelToLogical, false, `${pid} hook-safe must be perpendicular to logical`);
+    const safeDec = decodeSurfaceCodeD3(safeHook.errors);
+    assert.strictEqual(safeDec.isHomologicallyTrivial, true, `${pid} hook-safe fault must be recovered (R·E ∈ S)`);
+    assert.strictEqual(safeDec.logicalOutcome, 'I_L', `${pid} hook-safe must yield I_L`);
+
+    const badHook = simulateAncillaHookFault(pid, 'non-hook-safe');
+    assert.strictEqual(badHook.isParallelToLogical, true, `${pid} non-hook-safe must be parallel to logical`);
+    const badDec = decodeSurfaceCodeD3(badHook.errors);
+    assert.strictEqual(badDec.isHomologicallyTrivial, false, `${pid} non-hook-safe fault must cause logical error`);
+    const expectedLogical = pid.startsWith('X') ? 'X_L' : 'Z_L';
+    assert.strictEqual(badDec.logicalOutcome, expectedLogical, `${pid} non-hook-safe must yield ${expectedLogical}`);
+  }
+});
+
 check('Ramsey & Dynamical Decoupling: Hahn echo refocuses quasi-static Gaussian dephasing, CPMG-8 beats drifting bath', () => {
   assert.deepStrictEqual(getPulseTimes('hahn', 100), [50]);
   assert.strictEqual(getPulseTimes('cpmg8', 100).length, 8);
@@ -939,13 +1027,18 @@ check('All 105 concepts include formal definitions, keyPoints, and valid Wikiped
         `concept ${c.slug} has invalid KaTeX formula: ${c.formula}`
       );
     }
-    if (c.lastReviewed) {
-      assert.match(c.lastReviewed, /^\d{4}-\d{2}-\d{2}$/, `concept ${c.slug} lastReviewed must be YYYY-MM-DD`);
-    }
-    if (c.references) {
-      for (const ref of c.references) {
-        assert.ok(ref.trim().length >= 15, `concept ${c.slug} has overly short reference: ${ref}`);
-      }
+    assert.ok(c.lastReviewed, `concept ${c.slug} must have a lastReviewed ISO date`);
+    assert.match(c.lastReviewed!, /^\d{4}-\d{2}-\d{2}$/, `concept ${c.slug} lastReviewed must be YYYY-MM-DD`);
+    assert.ok(
+      c.references && c.references.length >= 2,
+      `concept ${c.slug} must have at least 2 verified primary references`
+    );
+    for (const ref of c.references!) {
+      assert.ok(ref.trim().length >= 20, `concept ${c.slug} has overly short reference: ${ref}`);
+      assert.ok(
+        /(doi:10\.|arXiv:|https:\/\/)/i.test(ref),
+        `concept ${c.slug} reference must include a DOI, arXiv ID, or HTTPS URL: ${ref}`
+      );
     }
   }
 
@@ -978,6 +1071,29 @@ check('All 105 concepts include formal definitions, keyPoints, and valid Wikiped
   assert.ok(ftqcLinked.includes('href="/concepts/transversal-gates"'), 'bitwise gates links to transversal-gates');
   assert.ok(ftqcLinked.includes('href="/concepts/magic-state-distillation"'), 'magic state distillation links to dedicated concept');
   assert.ok(ftqcLinked.includes('href="/concepts/hook-errors"'), 'hook errors links to hook-errors');
+
+  // Citation auto-linking & BibTeX generation checks
+  const doiLinked = linkifyReferenceHtml(
+    'B. Eastin & E. Knill, "Restrictions," Phys. Rev. Lett. 102, 110502 (2009), doi:10.1103/PhysRevLett.102.110502.'
+  );
+  assert.ok(
+    doiLinked.includes('<a href="https://doi.org/10.1103/PhysRevLett.102.110502" target="_blank" rel="noopener noreferrer" class="concept-ref-link">doi:10.1103/PhysRevLett.102.110502</a>.'),
+    'must auto-link doi: cleanly and preserve trailing period'
+  );
+  const arxivLinked = linkifyReferenceHtml('D. Gottesman, Ph.D. Thesis (1997), arXiv:quant-ph/9705052.');
+  assert.ok(
+    arxivLinked.includes('href="https://arxiv.org/abs/quant-ph/9705052"'),
+    'must auto-link arXiv: identifiers cleanly'
+  );
+  const httpsLinked = linkifyReferenceHtml('See https://quantumexplorer.co/concepts/surface-code, and <script>bad</script>.');
+  assert.ok(httpsLinked.includes('href="https://quantumexplorer.co/concepts/surface-code"'), 'must auto-link https:// URLs');
+  assert.ok(!httpsLinked.includes('<script>'), 'must HTML-escape unsafe tags in references');
+
+  const bib = buildConceptBibTeX(getConceptBySlug('surface-code')!);
+  assert.ok(bib.startsWith('@misc{quantumexplorer_surface_code,'), 'BibTeX key should match slug');
+  assert.ok(bib.includes('author       = {{Quantum Explorer}}'), 'BibTeX should attribute the platform, not an individual');
+  assert.ok(bib.includes('url          = {https://quantumexplorer.co/concepts/surface-code}'), 'BibTeX must include canonical URL');
+  assert.ok(bib.includes('Last reviewed: 2026-12-03'), 'BibTeX must include lastReviewed date');
 });
 
 check('renderInlineMathHtml formats physics subscripts cleanly without touching HTML tags or URLs', () => {
@@ -1062,6 +1178,57 @@ check('prerender injectMetaAndBody replaces #root on Vite-built HTML and buildLl
       llms.includes(`https://quantumexplorer.co/concepts/${c.slug}`),
       `llms.txt missing concept /concepts/${c.slug}`
     );
+  }
+});
+
+check('i18n parity & coverage: en/fr/es share identical keys and cover all 105 concepts at 100%', () => {
+  function flattenLocale(obj: Record<string, unknown>, prefix = ''): Map<string, unknown> {
+    const out = new Map<string, unknown>();
+    for (const [k, v] of Object.entries(obj)) {
+      const key = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        for (const [subK, subV] of flattenLocale(v as Record<string, unknown>, key)) {
+          out.set(subK, subV);
+        }
+      } else {
+        out.set(key, v);
+      }
+    }
+    return out;
+  }
+
+  const enMap = flattenLocale(enLocale as unknown as Record<string, unknown>);
+  const frMap = flattenLocale(frLocale as unknown as Record<string, unknown>);
+  const esMap = flattenLocale(esLocale as unknown as Record<string, unknown>);
+
+  const missingFr = [...enMap.keys()].filter((k) => !frMap.has(k));
+  const missingEs = [...enMap.keys()].filter((k) => !esMap.has(k));
+  const extraFr = [...frMap.keys()].filter((k) => !enMap.has(k));
+  const extraEs = [...esMap.keys()].filter((k) => !enMap.has(k));
+
+  const frPct = (((enMap.size - missingFr.length) / enMap.size) * 100).toFixed(1);
+  const esPct = (((enMap.size - missingEs.length) / enMap.size) * 100).toFixed(1);
+  console.log(
+    `        i18n coverage: en=${enMap.size}/${enMap.size} (100.0%), fr=${enMap.size - missingFr.length}/${enMap.size} (${frPct}%), es=${enMap.size - missingEs.length}/${enMap.size} (${esPct}%)`
+  );
+
+  assert.strictEqual(missingFr.length, 0, `fr.ts missing ${missingFr.length} keys: ${missingFr.slice(0, 10).join(', ')}`);
+  assert.strictEqual(missingEs.length, 0, `es.ts missing ${missingEs.length} keys: ${missingEs.slice(0, 10).join(', ')}`);
+  assert.strictEqual(extraFr.length, 0, `fr.ts has ${extraFr.length} orphaned keys: ${extraFr.join(', ')}`);
+  assert.strictEqual(extraEs.length, 0, `es.ts has ${extraEs.length} orphaned keys: ${extraEs.join(', ')}`);
+
+  // Every concept group title, concept title, and concept body key must exist in all 3 locales
+  for (const g of CONCEPT_GROUPS) {
+    assert.ok(enMap.has(g.groupKey), `en.ts missing groupKey ${g.groupKey}`);
+    assert.ok(frMap.has(g.groupKey), `fr.ts missing groupKey ${g.groupKey}`);
+    assert.ok(esMap.has(g.groupKey), `es.ts missing groupKey ${g.groupKey}`);
+  }
+  for (const c of ALL_CONCEPTS) {
+    for (const key of [c.titleKey, c.bodyKey]) {
+      assert.ok(enMap.has(key), `en.ts missing concept key ${key}`);
+      assert.ok(frMap.has(key), `fr.ts missing concept key ${key}`);
+      assert.ok(esMap.has(key), `es.ts missing concept key ${key}`);
+    }
   }
 });
 

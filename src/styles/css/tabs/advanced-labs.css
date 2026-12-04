@@ -329,6 +329,51 @@
   max-height: 230px;
 }
 
+/* ─── THRESHOLD CURVE EXPLORER & d = 3 SURFACE CODE PATCH ─── */
+.qec-threshold-plot-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.qec-threshold-svg {
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  height: auto;
+}
+.qec-plot-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: var(--text2);
+}
+.qec-plot-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qec-plot-legend i {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+.surface-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.surface-svg {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  height: auto;
+  user-select: none;
+}
+
 /* ─── INTERACTIVE EQUATION INSPECTOR ─────────────────── */
 .eq-inspector {
   background: var(--surface);

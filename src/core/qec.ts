@@ -614,3 +614,279 @@ export function generateSyndromeQiskitCode(
     'print(qc.draw())',
   ].join('\n');
 }
+
+// ─── 3-QUBIT BIT-FLIP THRESHOLD & MONTE CARLO ENGINE ─────────────────
+
+export type QecThresholdNoiseModel = 'code-capacity' | 'phenomenological' | 'circuit-level';
+
+export interface ThresholdCurvePoint {
+  p: number;
+  unencoded: number;
+  idealLogical: number;
+  noisyLogical: number;
+}
+
+export interface MonteCarloTrialResult {
+  p: number;
+  trials: number;
+  logicalErrors: number;
+  unencodedErrors: number;
+  empiricalLogicalRate: number;
+  empiricalUnencodedRate: number;
+  /** Standard error √(p̂(1−p̂)/N) for 1σ/95% error bars. */
+  logicalStdErr: number;
+  exactLogicalRate: number;
+}
+
+/** Exact idealized code-capacity logical error rate of the 3-qubit bit-flip code: P_L(p) = 3p² − 2p³. */
+export function repetitionCodeIdealPL(p: number): number {
+  const clamped = Math.min(1, Math.max(0, p));
+  return 3 * clamped * clamped - 2 * clamped * clamped * clamped;
+}
+
+/**
+ * Computes the EXACT logical bit-flip error rate P_L of a 1-round 5-qubit syndrome
+ * extraction cycle (3 data qubits + 2 ancillas) by propagating the full 32-state binary
+ * error probability distribution through:
+ *   1. Independent data bit-flip noise with rate `p` on q₁, q₂, q₃
+ *   2. 4 sequential CNOTs (q₁→a₁, q₂→a₁, q₂→a₂, q₃→a₂), each followed by 2Q X-fault
+ *      {X_c, X_t, X_c X_t} with total rate `pGate` (each branch `pGate / 3`)
+ *   3. Ancilla prep/readout bit-flip noise with rate `pMeas` on a₁, a₂
+ *   4. Classical lookup recovery R(m₁, m₂) -> {I, X₁, X₂, X₃}
+ *   5. Logical failure check: residual data weight ≥ 2 (majority flipped)
+ *
+ * When pGate = 0 and pMeas = 0, reduces algebraically to P_L(p) = 3p² − 2p³.
+ */
+export function repetitionCodeExactPL(p: number, pMeas = 0, pGate = 0): number {
+  const pData = Math.min(1, Math.max(0, p));
+  const pm = Math.min(0.5, Math.max(0, pMeas));
+  const pg = Math.min(0.75, Math.max(0, pGate));
+
+  // State index: (e0 << 4) | (e1 << 3) | (e2 << 2) | (a0 << 1) | a1
+  let dist = new Float64Array(32);
+  dist[0] = 1;
+
+  // 1. Data channel flips on qubits 0, 1, 2
+  for (let q = 0; q < 3; q++) {
+    const mask = 1 << (4 - q);
+    const next = new Float64Array(32);
+    for (let s = 0; s < 32; s++) {
+      const prob = dist[s];
+      if (prob === 0) continue;
+      next[s] += prob * (1 - pData);
+      next[s ^ mask] += prob * pData;
+    }
+    dist = next;
+  }
+
+  // 2. Four syndrome extraction CNOTs with optional 2Q X-fault channel
+  const cnots: Array<[number, number]> = [
+    [0, 3],
+    [1, 3],
+    [1, 4],
+    [2, 4],
+  ];
+  for (const [ctrl, targ] of cnots) {
+    const cMask = 1 << (4 - ctrl);
+    const tMask = 1 << (4 - targ);
+    const afterIdeal = new Float64Array(32);
+    for (let s = 0; s < 32; s++) {
+      const prob = dist[s];
+      if (prob === 0) continue;
+      const dst = (s & cMask) !== 0 ? s ^ tMask : s;
+      afterIdeal[dst] += prob;
+    }
+    if (pg > 0) {
+      const next = new Float64Array(32);
+      const keep = 1 - pg;
+      const branch = pg / 3;
+      for (let s = 0; s < 32; s++) {
+        const prob = afterIdeal[s];
+        if (prob === 0) continue;
+        next[s] += prob * keep;
+        next[s ^ cMask] += prob * branch;
+        next[s ^ tMask] += prob * branch;
+        next[s ^ cMask ^ tMask] += prob * branch;
+      }
+      dist = next;
+    } else {
+      dist = afterIdeal;
+    }
+  }
+
+  // 3. Ancilla measurement / readout flip noise on a₁ (idx 3) and a₂ (idx 4)
+  if (pm > 0) {
+    for (const a of [3, 4]) {
+      const mask = 1 << (4 - a);
+      const next = new Float64Array(32);
+      for (let s = 0; s < 32; s++) {
+        const prob = dist[s];
+        if (prob === 0) continue;
+        next[s] += prob * (1 - pm);
+        next[s ^ mask] += prob * pm;
+      }
+      dist = next;
+    }
+  }
+
+  // 4 & 5. Apply syndrome lookup recovery R(m₁, m₂) and sum logical-error probability (wt(r) >= 2)
+  let logicalFail = 0;
+  for (let s = 0; s < 32; s++) {
+    const prob = dist[s];
+    if (prob === 0) continue;
+    let e0 = (s >> 4) & 1;
+    let e1 = (s >> 3) & 1;
+    let e2 = (s >> 2) & 1;
+    const m0 = (s >> 1) & 1;
+    const m1 = s & 1;
+    if (m0 === 1 && m1 === 0) e0 ^= 1;
+    else if (m0 === 1 && m1 === 1) e1 ^= 1;
+    else if (m0 === 0 && m1 === 1) e2 ^= 1;
+    if (e0 + e1 + e2 >= 2) logicalFail += prob;
+  }
+  return logicalFail;
+}
+
+/** Evaluates P_L(p) under one of the three named noise models for ratio γ = p_anc/p. */
+export function evaluateRepetitionModelPL(
+  p: number,
+  model: QecThresholdNoiseModel,
+  circuitNoiseRatio = 0.5
+): number {
+  if (model === 'code-capacity') return repetitionCodeIdealPL(p);
+  if (model === 'phenomenological') {
+    return repetitionCodeExactPL(p, circuitNoiseRatio * p, 0);
+  }
+  // circuit-level: both ancilla readout and CNOT 2Q faults scale with γ · p
+  return repetitionCodeExactPL(p, circuitNoiseRatio * p, circuitNoiseRatio * p);
+}
+
+/**
+ * Finds the exact break-even threshold p_th ∈ (0, 0.5] where P_L(p) first crosses
+ * above the unencoded error rate p (returns 0 if P_L(p) >= p for all small p > 0).
+ */
+export function findRepetitionBreakEvenThreshold(
+  model: QecThresholdNoiseModel,
+  circuitNoiseRatio = 0.5
+): number {
+  if (model === 'code-capacity' || circuitNoiseRatio <= 0) return 0.5;
+  const f = (x: number) => evaluateRepetitionModelPL(x, model, circuitNoiseRatio) - x;
+  if (f(1e-4) >= 0) return 0;
+
+  // Bracket the first interior sign change on (0, 0.5) since f(0.5) = 0 identically
+  const steps = 500;
+  let lo = 1e-4;
+  let hi = 0.5;
+  let foundBracket = false;
+  for (let i = 1; i < steps; i++) {
+    const x = (0.5 * i) / steps;
+    if (f(x) >= 0) {
+      hi = x;
+      foundBracket = true;
+      break;
+    }
+    lo = x;
+  }
+  if (!foundBracket) return 0.5;
+
+  for (let iter = 0; iter < 52; iter++) {
+    const mid = 0.5 * (lo + hi);
+    if (f(mid) < 0) lo = mid;
+    else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+/** Runs `trials` independent Monte Carlo shots of the 5-qubit bit-flip QEC circuit at physical rate `p`. */
+export function runRepetitionMonteCarlo(
+  p: number,
+  trials: number,
+  model: QecThresholdNoiseModel,
+  circuitNoiseRatio = 0.5,
+  rng: () => number = Math.random
+): MonteCarloTrialResult {
+  const pData = Math.min(1, Math.max(0, p));
+  const pm = model === 'code-capacity' ? 0 : Math.min(0.5, Math.max(0, circuitNoiseRatio * pData));
+  const pg = model === 'circuit-level' ? Math.min(0.75, Math.max(0, circuitNoiseRatio * pData)) : 0;
+
+  let logicalErrors = 0;
+  let unencodedErrors = 0;
+
+  for (let t = 0; t < trials; t++) {
+    // Independent unencoded physical qubit reference trial
+    if (rng() < pData) unencodedErrors++;
+
+    // 1. Data bit-flip noise on q₁, q₂, q₃
+    let e0 = rng() < pData ? 1 : 0;
+    let e1 = rng() < pData ? 1 : 0;
+    let e2 = rng() < pData ? 1 : 0;
+    let a0 = 0;
+    let a1 = 0;
+
+    // 2. Four syndrome CNOTs with optional 2Q X-faults
+    // CNOT q₁ -> a₁
+    a0 ^= e0;
+    if (pg > 0) {
+      const r = rng();
+      if (r < pg / 3) e0 ^= 1;
+      else if (r < (2 * pg) / 3) a0 ^= 1;
+      else if (r < pg) { e0 ^= 1; a0 ^= 1; }
+    }
+    // CNOT q₂ -> a₁
+    a0 ^= e1;
+    if (pg > 0) {
+      const r = rng();
+      if (r < pg / 3) e1 ^= 1;
+      else if (r < (2 * pg) / 3) a0 ^= 1;
+      else if (r < pg) { e1 ^= 1; a0 ^= 1; }
+    }
+    // CNOT q₂ -> a₂
+    a1 ^= e1;
+    if (pg > 0) {
+      const r = rng();
+      if (r < pg / 3) e1 ^= 1;
+      else if (r < (2 * pg) / 3) a1 ^= 1;
+      else if (r < pg) { e1 ^= 1; a1 ^= 1; }
+    }
+    // CNOT q₃ -> a₂
+    a1 ^= e2;
+    if (pg > 0) {
+      const r = rng();
+      if (r < pg / 3) e2 ^= 1;
+      else if (r < (2 * pg) / 3) a1 ^= 1;
+      else if (r < pg) { e2 ^= 1; a1 ^= 1; }
+    }
+
+    // 3. Ancilla measurement readout errors
+    if (pm > 0) {
+      if (rng() < pm) a0 ^= 1;
+      if (rng() < pm) a1 ^= 1;
+    }
+
+    // 4. Conditional recovery
+    if (a0 === 1 && a1 === 0) e0 ^= 1;
+    else if (a0 === 1 && a1 === 1) e1 ^= 1;
+    else if (a0 === 0 && a1 === 1) e2 ^= 1;
+
+    // 5. Logical failure check
+    if (e0 + e1 + e2 >= 2) logicalErrors++;
+  }
+
+  const empiricalLogicalRate = trials > 0 ? logicalErrors / trials : 0;
+  const empiricalUnencodedRate = trials > 0 ? unencodedErrors / trials : 0;
+  const logicalStdErr =
+    trials > 0 ? Math.sqrt((empiricalLogicalRate * (1 - empiricalLogicalRate)) / trials) : 0;
+
+  return {
+    p: pData,
+    trials,
+    logicalErrors,
+    unencodedErrors,
+    empiricalLogicalRate,
+    empiricalUnencodedRate,
+    logicalStdErr,
+    exactLogicalRate: evaluateRepetitionModelPL(pData, model, circuitNoiseRatio),
+  };
+}
+
+export * from './surfaceCode.ts';

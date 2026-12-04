@@ -15,6 +15,8 @@ import LabMission from '../LabMission.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import MathTex from '../MathTex.tsx';
 import QecSyndromeCircuit from '../QecSyndromeCircuit.tsx';
+import QecThresholdExplorer from '../QecThresholdExplorer.tsx';
+import SurfaceCodePatch from '../SurfaceCodePatch.tsx';
 
 const LOGICAL_PRESETS = [
   { label: '|+⟩', theta: Math.PI / 2, phi: 0 },
@@ -60,7 +62,7 @@ export default function QecTab() {
   const nav = useNav();
   const isActive = nav.mode === 'sim' && nav.tab === 'qec';
 
-  const [labMode, setLabMode] = useState<'circuit' | 'leakage'>('circuit');
+  const [labMode, setLabMode] = useState<'circuit' | 'surface' | 'threshold' | 'leakage'>('circuit');
   const [theta, setTheta] = useState(Math.PI / 2);
   const [phi, setPhi] = useState(Math.PI / 2); // default |i⟩ so phase survival is visibly obvious
   const [errorQubit, setErrorQubit] = useState<0 | 1 | 2 | null>(0); // default X₁ error on q₁
@@ -70,6 +72,11 @@ export default function QecTab() {
   const [playing, setPlaying] = useState(false);
   const [sawStep4Mixed, setSawStep4Mixed] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // Surface code & threshold mission telemetry
+  const [sawHookFailure, setSawHookFailure] = useState(false);
+  const [sawHookRescued, setSawHookRescued] = useState(false);
+  const [sawNoisyThreshold, setSawNoisyThreshold] = useState(false);
 
   // Leakage & LRU lab state
   const [leakedQubit, setLeakedQubit] = useState<0 | 1 | 2>(1);
@@ -210,7 +217,7 @@ export default function QecTab() {
       <div className="compare-header">
         <h1 className="compare-title">{t('nav.qec', 'Quantum Error Correction')}</h1>
         <p className="compare-subtitle">
-          Simulate the full 5-qubit Encoding, Stabilizer Checks, and Syndrome Extraction Circuit (3 data qubits + 2 syndrome ancillas), then explore how computational subspace leakage (|1⟩ → |2⟩) breaks standard QEC and how a Leakage Reduction Unit (LRU) restores fault tolerance.
+          Simulate the 5-qubit Stabilizer &amp; Syndrome Extraction Circuit, explore the interactive d = 3 Rotated Surface Code ([[9, 1, 3]]) with hook-safe CNOT schedules &amp; MWPM homology checking, measure 3-qubit threshold curves via live Monte Carlo, and rescue subspace leakage (|1⟩ → |2⟩) with a Leakage Reduction Unit (LRU).
         </p>
       </div>
 
@@ -224,7 +231,31 @@ export default function QecTab() {
             className={`preset-btn qec-mode-btn${labMode === 'circuit' ? ' active' : ''}`}
             onClick={() => setLabMode('circuit')}
           >
-            5-Qubit Stabilizer &amp; Syndrome Circuit
+            5-Qubit Syndrome Circuit
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={labMode === 'surface'}
+            className={`preset-btn qec-mode-btn${labMode === 'surface' ? ' active' : ''}`}
+            onClick={() => {
+              setPlaying(false);
+              setLabMode('surface');
+            }}
+          >
+            d = 3 Surface Code &amp; Hook Errors
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={labMode === 'threshold'}
+            className={`preset-btn qec-mode-btn${labMode === 'threshold' ? ' active' : ''}`}
+            onClick={() => {
+              setPlaying(false);
+              setLabMode('threshold');
+            }}
+          >
+            3-Qubit Threshold &amp; Monte Carlo
           </button>
           <button
             type="button"
@@ -236,7 +267,7 @@ export default function QecTab() {
               setLabMode('leakage');
             }}
           >
-            Subspace Leakage (|1⟩ → |2⟩) &amp; LRU
+            Subspace Leakage &amp; LRU
           </button>
         </div>
 
@@ -266,9 +297,23 @@ export default function QecTab() {
                 activeSnap.blochLengths[3] > 0.99,
             },
             {
+              id: 'qec-surface-hook-safe',
+              title: 'Break d = 3 with a non-hook-safe ancilla fault — then fix with Tomita–Svore scheduling',
+              goal: 'Open the "d = 3 Surface Code & Hook Errors" tab, switch to the Non-Hook-Safe schedule, trigger a mid-cycle ancilla fault to observe a logical error, then switch back to Hook-Safe (Z/N) to restore R·E ∈ S.',
+              hint: 'Switch to the d = 3 Surface Code tab, click "Non-Hook-Safe", click "⚡ X₁ ancilla", then switch to "Hook-Safe (Tomita–Svore Z/N)".',
+              check: () => labMode === 'surface' && sawHookFailure && sawHookRescued,
+            },
+            {
+              id: 'qec-threshold-curve',
+              title: 'Compare ideal vs. noisy-circuit break-even thresholds',
+              goal: 'Open the "3-Qubit Threshold & Monte Carlo" tab and inspect a noisy syndrome model (Phenomenological or Circuit-Level) to see how noisy ancillas and CNOTs lower p_th below 50%.',
+              hint: 'Open the Threshold tab and click "Noisy Ancilla Readout" or "Noisy CNOTs & Readout".',
+              check: () => labMode === 'threshold' && sawNoisyThreshold,
+            },
+            {
               id: 'qec-leakage-lru',
               title: 'Break standard QEC with leakage — then rescue with an LRU',
-              goal: 'Switch to the "Subspace Leakage (|1⟩→|2⟩) & LRU" lab on |+⟩ to see fidelity crash to 25%, then enable the Leakage Reduction Unit (LRU) and recover 100% fidelity.',
+              goal: 'Switch to the "Subspace Leakage & LRU" lab on |+⟩ to see fidelity crash to 25%, then enable the Leakage Reduction Unit (LRU) and recover 100% fidelity.',
               hint: 'Open the Leakage & LRU tab above, enable the LRU checkbox, and click "Apply Recovery X".',
               check: () =>
                 labMode === 'leakage' &&
@@ -285,12 +330,16 @@ export default function QecTab() {
             setErrorQubit(0);
             setCurrentStep(0);
             setSawStep4Mixed(false);
+            setSawHookFailure(false);
+            setSawHookRescued(false);
+            setSawNoisyThreshold(false);
             setLruEnabled(false);
             setLeakRecovered(false);
           }}
         />
 
-        {/* Shared Logical Input & Noise Setup Card */}
+        {/* Shared Logical Input & Noise Setup Card (for 5-Qubit Circuit & Leakage modes) */}
+        {(labMode === 'circuit' || labMode === 'leakage') && (
         <div className="card">
           <div className="adv-two-grid" style={{ alignItems: 'center' }}>
             <div>
@@ -406,6 +455,34 @@ export default function QecTab() {
             )}
           </div>
         </div>
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════
+            MODE 2: INTERACTIVE d = 3 ROTATED SURFACE CODE PATCH & HOOK ERRORS
+            ════════════════════════════════════════════════════════════════ */}
+        {labMode === 'surface' && (
+          <SurfaceCodePatch
+            onHookObservation={({ scheduleMode, isHomologicallyTrivial }) => {
+              if (scheduleMode === 'non-hook-safe' && !isHomologicallyTrivial) {
+                setSawHookFailure(true);
+              }
+              if (scheduleMode === 'hook-safe' && isHomologicallyTrivial) {
+                setSawHookRescued(true);
+              }
+            }}
+          />
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════
+            MODE 3: 3-QUBIT BIT-FLIP THRESHOLD & MONTE CARLO CURVE EXPLORER
+            ════════════════════════════════════════════════════════════════ */}
+        {labMode === 'threshold' && (
+          <QecThresholdExplorer
+            onObservedThreshold={({ model }) => {
+              if (model !== 'code-capacity') setSawNoisyThreshold(true);
+            }}
+          />
+        )}
 
         {/* ════════════════════════════════════════════════════════════════
             MODE 1: 5-QUBIT ENCODING, STABILIZER CHECKS & SYNDROME CIRCUIT

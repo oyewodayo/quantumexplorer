@@ -272,6 +272,57 @@
   padding: 5px 12px;
   font-size: 0.8rem;
 }
+.concept-article-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.concept-share-btn.is-open {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+}
+.concept-bibtex-panel {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+}
+.concept-bibtex-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.concept-bibtex-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre;
+}
+.concept-ref-link {
+  color: var(--zero);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84em;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--zero) 35%, transparent);
+  word-break: break-word;
+}
+.concept-ref-link:hover {
+  border-bottom-color: var(--zero);
+  text-decoration: none;
+}
 .concept-article-title {
   margin: 0 0 18px;
   font-size: clamp(1.5rem, 3vw, 2.05rem);

@@ -11,6 +11,7 @@ import {
   type ConceptEntry,
 } from '../src/content/conceptsData.ts';
 import { linkifyConceptsHtml } from '../src/content/conceptLinker.ts';
+import { linkifyReferenceHtml } from '../src/content/citationUtils.ts';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
@@ -131,7 +132,7 @@ function buildConceptBody(concept: ConceptEntry): string {
   const referencesHtml =
     concept.references && concept.references.length > 0
       ? `<section><h2>Primary References</h2><ul>${concept.references
-          .map((ref) => `<li>${escapeHtml(ref)}</li>`)
+          .map((ref) => `<li>${linkifyReferenceHtml(ref)}</li>`)
           .join('\n')}</ul></section>`
       : '';
 
