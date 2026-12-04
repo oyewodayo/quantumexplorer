@@ -238,6 +238,7 @@ export default function AlgorithmsTab() {
                     <span className="slider-sym">φ</span>
                     <input
                       type="range"
+                      data-val-scale="1000"
                       min="0"
                       max="999"
                       value={Math.round(truePhase * 1000)}

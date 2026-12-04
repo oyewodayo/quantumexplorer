@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { parseOpenQASM, type ExportableGate } from '../core/circuitExport.ts';
-import { noiseT2Eff, simulateCircuitNoisy } from '../core/noise.ts';
+import { MAX_NOISY_QUBITS, noiseT2Eff, simulateCircuitNoisy } from '../core/noise.ts';
 
 export interface CircuitNoiseAndQasmPanelProps {
-  numQubits: 1 | 2 | 3;
+  numQubits: number;
   gates: ExportableGate[];
-  onImportQasm: (numQubits: 1 | 2 | 3, gates: ExportableGate[]) => void;
+  onImportQasm: (numQubits: number, gates: ExportableGate[]) => void;
 }
 
 const QASM_EXAMPLES: Array<{ label: string; code: string }> = [
@@ -31,15 +31,31 @@ const QASM_EXAMPLES: Array<{ label: string; code: string }> = [
     ].join('\n'),
   },
   {
-    label: 'Phase Kickback + Toffoli (3Q)',
+    label: 'GHZ Cat (4Q)',
     code: [
       'OPENQASM 2.0;',
       'include "qelib1.inc";',
-      'qreg q[3];',
-      'x q[0];',
-      'x q[1];',
-      'ccx q[0], q[1], q[2];',
+      'qreg q[4];',
+      'h q[0];',
       'cx q[0], q[1];',
+      'cx q[1], q[2];',
+      'cx q[2], q[3];',
+    ].join('\n'),
+  },
+  {
+    label: 'Bit-Flip Syndrome (5Q)',
+    code: [
+      'OPENQASM 2.0;',
+      'include "qelib1.inc";',
+      'qreg q[5];',
+      'h q[0];',
+      'cx q[0], q[1];',
+      'cx q[0], q[2];',
+      'x q[1];',
+      'cx q[0], q[3];',
+      'cx q[1], q[3];',
+      'cx q[1], q[4];',
+      'cx q[2], q[4];',
     ].join('\n'),
   },
 ];
@@ -70,14 +86,16 @@ export default function CircuitNoiseAndQasmPanel({
 
   const effectiveT2 = noiseT2Eff(t1Us, t2Us);
 
+  const noisySupported = numQubits <= MAX_NOISY_QUBITS;
+
   const noisyRes = useMemo(() => {
-    if (!noisyEnabled) return null;
+    if (!noisyEnabled || !noisySupported) return null;
     return simulateCircuitNoisy(numQubits, gates, {
       t1Us,
       t2Us: effectiveT2,
       depol2q: depol2qPct / 100,
     });
-  }, [noisyEnabled, numQubits, gates, t1Us, effectiveT2, depol2qPct]);
+  }, [noisyEnabled, noisySupported, numQubits, gates, t1Us, effectiveT2, depol2qPct]);
 
   function handleImport() {
     const res = parseOpenQASM(qasmInput);
@@ -93,12 +111,25 @@ export default function CircuitNoiseAndQasmPanel({
     });
   }
 
-  const ketLabels =
-    numQubits === 1
-      ? ['0', '1']
-      : numQubits === 2
-        ? ['00', '01', '10', '11']
-        : ['000', '001', '010', '011', '100', '101', '110', '111'];
+  const displayedBars = useMemo(() => {
+    if (!noisyRes) return [];
+    const total = 1 << numQubits;
+    const all = Array.from({ length: total }, (_, idx) => ({
+      idx,
+      ket: idx.toString(2).padStart(numQubits, '0'),
+      pIdeal: noisyRes.idealProbs[idx] ?? 0,
+      pNoisy: noisyRes.noisyProbs[idx] ?? 0,
+    }));
+    if (total <= 8) return all;
+    // For 4..6 qubits (16..64 states), show up to 16 states sorted by largest probability (ideal or noisy)
+    return all
+      .sort((a, b) => {
+        const ma = Math.max(a.pIdeal, a.pNoisy);
+        const mb = Math.max(b.pIdeal, b.pNoisy);
+        return Math.abs(mb - ma) > 1e-9 ? mb - ma : a.idx - b.idx;
+      })
+      .slice(0, 12);
+  }, [noisyRes, numQubits]);
 
   return (
     <div style={{ marginBottom: 16 }}>
@@ -142,7 +173,7 @@ export default function CircuitNoiseAndQasmPanel({
         <div className="card" style={{ marginBottom: 12, padding: 14 }}>
           <div className="adv-meter-header" style={{ marginBottom: 8 }}>
             <div className="card-title" style={{ marginBottom: 0 }}>
-              OpenQASM 2.0 Importer (1–3 Qubits: h, x, y, z, s, t, cx, ccx)
+              OpenQASM 2.0 Importer (1–12 Qubits: h, x, y, z, s, t, cx, ccx)
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {QASM_EXAMPLES.map((ex) => (
@@ -210,6 +241,23 @@ export default function CircuitNoiseAndQasmPanel({
       )}
 
       {/* 2. IDEAL VS. NOISY SIMULATION COMPARISON PANEL */}
+      {noisyEnabled && !noisySupported && (
+        <div className="card" style={{ padding: 14 }}>
+          <div className="card-title" style={{ marginBottom: 6 }}>
+            Exact Density-Matrix Noisy Simulation (1–{MAX_NOISY_QUBITS} Qubits)
+          </div>
+          <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text2)', lineHeight: 1.55 }}>
+            Exact noisy simulation evolves the full density matrix ρ ∈ ℂ
+            <sup>
+              2<sup>n</sup>×2<sup>n</sup>
+            </sup>{' '}
+            (scaling as 4<sup>n</sup> = {(4 ** numQubits).toLocaleString()} complex entries at {numQubits} qubits).
+            Pure statevector simulation runs instantaneously up to <strong>12 qubits</strong> (4,096 states), while
+            exact Kraus-channel density-matrix noise is enabled for <strong>1–{MAX_NOISY_QUBITS} qubits</strong> to keep
+            live slider sweeps responsive. Reduce the register to 6Q or fewer to compare ideal vs. noisy hardware.
+          </p>
+        </div>
+      )}
       {noisyEnabled && noisyRes && (
         <div className="card" style={{ padding: 16 }}>
           <div className="adv-meter-header" style={{ marginBottom: 10 }}>
@@ -267,6 +315,7 @@ export default function CircuitNoiseAndQasmPanel({
                 <span className="slider-sym" style={{ minWidth: 64 }}>p₂Q depol</span>
                 <input
                   type="range"
+                  data-val-scale="10"
                   min="0"
                   max="150"
                   value={Math.round(depol2qPct * 10)}
@@ -305,70 +354,80 @@ export default function CircuitNoiseAndQasmPanel({
           {/* Side-by-Side Ideal vs. Noisy Output Probability Histogram */}
           <div style={{ marginTop: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
-              <span className="adv-stat-label">Side-by-Side Output Distribution: Ideal vs. Noisy Hardware</span>
+              <span className="adv-stat-label">
+                Side-by-Side Output Distribution: Ideal vs. Noisy Hardware
+                {(1 << numQubits) > displayedBars.length
+                  ? ` (Top ${displayedBars.length} of ${1 << numQubits} basis states)`
+                  : ''}
+              </span>
               <div className="qec-plot-legend" style={{ marginTop: 0 }}>
                 <span><i style={{ background: '#2563EB' }} /> Ideal |ψ⟩</span>
                 <span><i style={{ background: '#D97706' }} /> Noisy ρ (T₁/T₂ + 2Q Depol.)</span>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ketLabels.length}, minmax(0, 1fr))`, gap: 8 }}>
-              {ketLabels.map((ket, idx) => {
-                const pIdeal = noisyRes.idealProbs[idx];
-                const pNoisy = noisyRes.noisyProbs[idx];
-                return (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns:
+                  displayedBars.length <= 8
+                    ? `repeat(${displayedBars.length}, minmax(0, 1fr))`
+                    : 'repeat(auto-fill, minmax(78px, 1fr))',
+                gap: 8,
+              }}
+            >
+              {displayedBars.map(({ ket, pIdeal, pNoisy }) => (
+                <div
+                  key={ket}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    background: 'var(--surface2)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 8,
+                    padding: '8px 4px 6px',
+                  }}
+                >
                   <div
-                    key={ket}
                     style={{
                       display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      background: 'var(--surface2)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 8,
-                      padding: '8px 4px 6px',
+                      alignItems: 'flex-end',
+                      gap: 4,
+                      height: 82,
+                      width: '100%',
+                      justifyContent: 'center',
                     }}
                   >
                     <div
+                      title={`Ideal P(|${ket}⟩) = ${(pIdeal * 100).toFixed(1)}%`}
                       style={{
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        gap: 4,
-                        height: 82,
-                        width: '100%',
-                        justifyContent: 'center',
+                        width: 14,
+                        height: `${Math.max(2, pIdeal * 78)}px`,
+                        background: '#2563EB',
+                        borderRadius: '3px 3px 0 0',
+                        transition: 'height 0.2s ease',
                       }}
-                    >
-                      <div
-                        title={`Ideal P(|${ket}⟩) = ${(pIdeal * 100).toFixed(1)}%`}
-                        style={{
-                          width: 14,
-                          height: `${Math.max(2, pIdeal * 78)}px`,
-                          background: '#2563EB',
-                          borderRadius: '3px 3px 0 0',
-                          transition: 'height 0.2s ease',
-                        }}
-                      />
-                      <div
-                        title={`Noisy P(|${ket}⟩) = ${(pNoisy * 100).toFixed(1)}%`}
-                        style={{
-                          width: 14,
-                          height: `${Math.max(2, pNoisy * 78)}px`,
-                          background: '#D97706',
-                          borderRadius: '3px 3px 0 0',
-                          transition: 'height 0.2s ease',
-                        }}
-                      />
-                    </div>
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.72rem', fontWeight: 700, marginTop: 5 }}>
-                      |{ket}⟩
-                    </span>
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.66rem', color: 'var(--text3)' }}>
-                      {Math.round(pIdeal * 100)}% / {Math.round(pNoisy * 100)}%
-                    </span>
+                    />
+                    <div
+                      title={`Noisy P(|${ket}⟩) = ${(pNoisy * 100).toFixed(1)}%`}
+                      style={{
+                        width: 14,
+                        height: `${Math.max(2, pNoisy * 78)}px`,
+                        background: '#D97706',
+                        borderRadius: '3px 3px 0 0',
+                        transition: 'height 0.2s ease',
+                      }}
+                    />
                   </div>
-                );
-              })}
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: numQubits >= 5 ? '0.66rem' : '0.72rem', fontWeight: 700, marginTop: 5 }}>
+                    |{ket}⟩
+                  </span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.66rem', color: 'var(--text3)' }}>
+                    {Math.round(pIdeal * 100)}% / {Math.round(pNoisy * 100)}%
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

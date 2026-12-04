@@ -5,6 +5,7 @@ import AppFooter from './components/AppFooter.tsx';
 import Tour from './components/Tour.tsx';
 import { initI18n } from './i18n/index.ts';
 import { refreshThemeColors } from './core/theme.ts';
+import { initEditableSliderValues } from './core/editableSliderVal.ts';
 import { bindPopState, initNavFromURL, syncLocationAndTitle } from './state/nav.ts';
 import { useNav } from './hooks/useNav.ts';
 
@@ -100,9 +101,11 @@ export default function App() {
     });
     const cleanupPop = bindPopState();
     const cleanupThumbs = initModeGridThumbs();
+    const cleanupSliders = initEditableSliderValues();
     return () => {
       cleanupPop();
       cleanupThumbs();
+      cleanupSliders();
     };
   }, []);
 

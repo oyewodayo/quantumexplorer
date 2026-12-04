@@ -1,5 +1,21 @@
 import type { GateKey } from './gates.ts';
 
+export type CircuitMode =
+  | '1q'
+  | '2q'
+  | '3q'
+  | '4q'
+  | '5q'
+  | '6q'
+  | '7q'
+  | '8q'
+  | '9q'
+  | '10q'
+  | '11q'
+  | '12q';
+
+export const MAX_EXPORT_QUBITS = 12;
+
 export type ExportableGate =
   | { type: 'single'; qubit: number; key: GateKey }
   | { type: 'cnot'; control: number; target: number }
@@ -16,8 +32,19 @@ const QASM_GATE_NAME: Record<GateKey, string> = {
   T: 't',
 };
 
-/** Encodes a 1Q/2Q/3Q circuit into a compact URL query value (e.g. "2q:H0,CX0-1"). */
-export function encodeCircuitParam(mode: '1q' | '2q' | '3q', gates: ExportableGate[]): string {
+export function circuitModeToQubitCount(mode: CircuitMode | string): number {
+  const m = String(mode).match(/^(\d+)q$/i);
+  if (!m) return 1;
+  return Math.max(1, Math.min(MAX_EXPORT_QUBITS, parseInt(m[1], 10)));
+}
+
+export function qubitCountToCircuitMode(n: number): CircuitMode {
+  const clamped = Math.max(1, Math.min(MAX_EXPORT_QUBITS, Math.round(n)));
+  return `${clamped}q` as CircuitMode;
+}
+
+/** Encodes a 1Q–12Q circuit into a compact URL query value (e.g. "4q:H0,CX0-1,CX1-2,CX2-3"). */
+export function encodeCircuitParam(mode: CircuitMode, gates: ExportableGate[]): string {
   const tokens = gates.map((g) => {
     if (g.type === 'single') return mode === '1q' ? g.key : `${g.key}${g.qubit}`;
     if (g.type === 'cnot') return `CX${g.control}-${g.target}`;
@@ -28,23 +55,23 @@ export function encodeCircuitParam(mode: '1q' | '2q' | '3q', gates: ExportableGa
   return `${mode}:${tokens.join(',')}`;
 }
 
-/** Decodes a URL ?circuit= parameter (supports both new "2q:H0,CX0-1" and legacy "H,X,T"). */
+/** Decodes a URL ?circuit= parameter (supports "1q:".."12q:" and legacy "H,X,T"). */
 export function decodeCircuitParam(
   raw: string,
-): { mode: '1q' | '2q' | '3q'; gates: ExportableGate[] } | null {
+): { mode: CircuitMode; gates: ExportableGate[] } | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  let mode: '1q' | '2q' | '3q' = '1q';
+  let mode: CircuitMode = '1q';
   let body = trimmed;
-  const prefixMatch = trimmed.match(/^(1q|2q|3q):(.*)$/i);
+  const prefixMatch = trimmed.match(/^(1[0-2]q|[1-9]q):(.*)$/i);
   if (prefixMatch) {
-    mode = prefixMatch[1].toLowerCase() as '1q' | '2q' | '3q';
+    mode = prefixMatch[1].toLowerCase() as CircuitMode;
     body = prefixMatch[2];
   }
 
-  const maxQ = mode === '1q' ? 1 : mode === '2q' ? 2 : 3;
-  const maxSteps = mode === '1q' ? 8 : 14;
+  const maxQ = circuitModeToQubitCount(mode);
+  const maxSteps = maxQ === 1 ? 8 : maxQ <= 3 ? 14 : 24;
   const gates: ExportableGate[] = [];
 
   for (const tok of body.split(',').filter(Boolean)) {
@@ -54,27 +81,35 @@ export function decodeCircuitParam(
       gates.push({ type: 'single', qubit: 0, key: single1[1] as GateKey });
       continue;
     }
-    const singleN = tok.match(/^([HXYZST])([0-2])$/);
+    const singleN = tok.match(/^([HXYZST])(\d{1,2})$/);
     if (singleN && VALID_GATE_KEYS.has(singleN[1] as GateKey)) {
       const q = parseInt(singleN[2], 10);
-      if (q < maxQ) gates.push({ type: 'single', qubit: q, key: singleN[1] as GateKey });
+      if (q >= 0 && q < maxQ) gates.push({ type: 'single', qubit: q, key: singleN[1] as GateKey });
       continue;
     }
-    const cx = tok.match(/^CX([0-2])-([0-2])$/);
+    const cx = tok.match(/^CX(\d{1,2})-(\d{1,2})$/);
     if (cx && maxQ >= 2) {
       const control = parseInt(cx[1], 10);
       const target = parseInt(cx[2], 10);
-      if (control < maxQ && target < maxQ && control !== target) {
+      if (control >= 0 && control < maxQ && target >= 0 && target < maxQ && control !== target) {
         gates.push({ type: 'cnot', control, target });
       }
       continue;
     }
-    const ccx = tok.match(/^CCX([0-2])-([0-2])-([0-2])$/);
-    if (ccx && maxQ === 3) {
+    const ccx = tok.match(/^CCX(\d{1,2})-(\d{1,2})-(\d{1,2})$/);
+    if (ccx && maxQ >= 3) {
       const c1 = parseInt(ccx[1], 10);
       const c2 = parseInt(ccx[2], 10);
       const target = parseInt(ccx[3], 10);
-      if (new Set([c1, c2, target]).size === 3) {
+      if (
+        c1 >= 0 &&
+        c1 < maxQ &&
+        c2 >= 0 &&
+        c2 < maxQ &&
+        target >= 0 &&
+        target < maxQ &&
+        new Set([c1, c2, target]).size === 3
+      ) {
         gates.push({ type: 'toffoli', control1: c1, control2: c2, target });
       }
     }
@@ -83,8 +118,8 @@ export function decodeCircuitParam(
   return gates.length > 0 ? { mode, gates } : null;
 }
 
-/** Exports a 1, 2, or 3-qubit circuit to OpenQASM 2.0. */
-export function toOpenQASM(numQubits: 1 | 2 | 3, gates: ExportableGate[]): string {
+/** Exports a 1-to-6 qubit circuit to OpenQASM 2.0. */
+export function toOpenQASM(numQubits: number, gates: ExportableGate[]): string {
   const lines = [
     'OPENQASM 2.0;',
     'include "qelib1.inc";',
@@ -107,8 +142,8 @@ export function toOpenQASM(numQubits: 1 | 2 | 3, gates: ExportableGate[]): strin
   return lines.join('\n');
 }
 
-/** Exports a 1, 2, or 3-qubit circuit to runnable Qiskit Python code. */
-export function toQiskitPython(numQubits: 1 | 2 | 3, gates: ExportableGate[]): string {
+/** Exports a 1-to-6 qubit circuit to runnable Qiskit Python code. */
+export function toQiskitPython(numQubits: number, gates: ExportableGate[]): string {
   const lines = [
     'from qiskit import QuantumCircuit',
     '',
@@ -131,7 +166,7 @@ export function toQiskitPython(numQubits: 1 | 2 | 3, gates: ExportableGate[]): s
 
 export interface ParsedOpenQASMResult {
   ok: boolean;
-  numQubits: 1 | 2 | 3;
+  numQubits: number;
   gates: ExportableGate[];
   warnings: string[];
   error?: string;
@@ -147,7 +182,7 @@ const QASM_SINGLE_MAP: Record<string, GateKey> = {
 };
 
 /**
- * Parses an OpenQASM 2.0 snippet into Quantum Explorer's 1, 2, or 3-qubit circuit gate list.
+ * Parses an OpenQASM 2.0 snippet into Quantum Explorer's 1-to-6 qubit circuit gate list.
  * Supports: `OPENQASM 2.0;`, `include ...;`, `qreg name[n];`, `creg ...;`, single-qubit gates
  * (`h, x, y, z, s, t`), `cx`, `ccx`, and gracefully skips `measure`/`barrier` with warnings.
  */
@@ -185,13 +220,13 @@ export function parseOpenQASM(source: string): ParsedOpenQASMResult {
     const qregMatch = stmt.match(/^qreg\s+([a-zA-Z_]\w*)\s*\[\s*(\d+)\s*\]$/i);
     if (qregMatch) {
       const n = parseInt(qregMatch[2], 10);
-      if (n < 1 || n > 3) {
+      if (n < 1 || n > MAX_EXPORT_QUBITS) {
         return {
           ok: false,
           numQubits: 1,
           gates: [],
           warnings,
-          error: `Circuit Builder supports 1 to 3 qubits, but qreg declares ${n} qubits.`,
+          error: `Circuit Builder supports 1 to ${MAX_EXPORT_QUBITS} qubits, but qreg declares ${n} qubits.`,
         };
       }
       declaredRegName = qregMatch[1];
@@ -204,7 +239,8 @@ export function parseOpenQASM(source: string): ParsedOpenQASMResult {
       if (!m) return null;
       if (declaredRegName && m[1] !== declaredRegName) return null;
       const idx = parseInt(m[2], 10);
-      if (idx < 0 || idx > 2) return null;
+      const upper = declaredQubits !== null ? declaredQubits - 1 : MAX_EXPORT_QUBITS - 1;
+      if (idx < 0 || idx > upper) return null;
       return idx;
     };
 
@@ -230,7 +266,7 @@ export function parseOpenQASM(source: string): ParsedOpenQASMResult {
           numQubits: 1,
           gates: [],
           warnings,
-          error: `Invalid qubit operand "${singleMatch[2]}" in "${stmt}" (indices must be 0..2).`,
+          error: `Invalid qubit operand "${singleMatch[2]}" in "${stmt}" (indices must be 0..${(declaredQubits ?? MAX_EXPORT_QUBITS) - 1}).`,
         };
       }
       maxQubitRef = Math.max(maxQubitRef, q);
@@ -249,7 +285,7 @@ export function parseOpenQASM(source: string): ParsedOpenQASMResult {
           numQubits: 1,
           gates: [],
           warnings,
-          error: `Invalid CX operands in "${stmt}" (control and target must be distinct qubits in 0..2).`,
+          error: `Invalid CX operands in "${stmt}" (control and target must be distinct qubits in 0..${(declaredQubits ?? MAX_EXPORT_QUBITS) - 1}).`,
         };
       }
       maxQubitRef = Math.max(maxQubitRef, c, t);
@@ -269,7 +305,7 @@ export function parseOpenQASM(source: string): ParsedOpenQASMResult {
           numQubits: 1,
           gates: [],
           warnings,
-          error: `Invalid CCX (Toffoli) operands in "${stmt}" (3 distinct qubits in 0..2 required).`,
+          error: `Invalid CCX (Toffoli) operands in "${stmt}" (3 distinct qubits in 0..${(declaredQubits ?? MAX_EXPORT_QUBITS) - 1} required).`,
         };
       }
       maxQubitRef = Math.max(maxQubitRef, c1, c2, t);
@@ -290,8 +326,8 @@ export function parseOpenQASM(source: string): ParsedOpenQASMResult {
     return { ok: false, numQubits: 1, gates: [], warnings, error: 'No quantum gates found in the OpenQASM snippet.' };
   }
 
-  const inferredQubits = Math.max(declaredQubits ?? 1, maxQubitRef + 1) as 1 | 2 | 3;
-  const maxSteps = inferredQubits === 1 ? 8 : 14;
+  const inferredQubits = Math.min(MAX_EXPORT_QUBITS, Math.max(declaredQubits ?? 1, maxQubitRef + 1));
+  const maxSteps = inferredQubits === 1 ? 8 : inferredQubits <= 3 ? 14 : 24;
   if (parsedGates.length > maxSteps) {
     warnings.push(`Truncated circuit from ${parsedGates.length} to ${maxSteps} gates (builder limit).`);
   }

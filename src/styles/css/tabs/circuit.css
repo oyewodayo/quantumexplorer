@@ -358,6 +358,83 @@
   width: max-content;
   min-width: 100%;
 }
+.circuit-dynamic-diagram {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  width: max-content;
+  min-width: 100%;
+}
+
+/* ─── DYNAMIC QUBIT REGISTER BAR (1Q – 6Q) ───────────── */
+.qubit-register-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 auto 14px;
+  padding: 8px 14px;
+  max-width: 680px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.qubit-register-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qubit-register-adj {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.14s, color 0.14s, background 0.14s, transform 0.12s;
+}
+.qubit-register-adj:hover:not(:disabled) {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+  transform: translateY(-1px);
+}
+.qubit-register-adj:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.qubit-register-pills {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.qubit-register-pill {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.qubit-register-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--text3);
+  padding-left: 4px;
+}
 
 .circuit2-ket {
   font-family: 'JetBrains Mono', monospace;
@@ -366,10 +443,37 @@
   justify-self: start;
 }
 
+.circuit2-ket-btn {
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  padding: 3px 6px;
+  cursor: pointer;
+  line-height: 1.1;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.circuit2-ket-btn:hover {
+  color: var(--zero);
+  border-color: color-mix(in srgb, var(--zero) 45%, transparent);
+  background: var(--zero-dim);
+}
+.circuit2-ket-btn.is-active {
+  color: var(--zero);
+  font-weight: 700;
+  border-color: var(--zero);
+  background: var(--zero-dim);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--zero) 18%, transparent);
+}
+
 .circuit2-wire {
   justify-self: stretch;
   height: 1px;
   background: var(--border2);
+  transition: background 0.15s ease, height 0.15s ease;
+}
+.circuit2-wire.is-active {
+  height: 2px;
+  background: color-mix(in srgb, var(--zero) 55%, var(--border2));
 }
 
 .circuit2-cell {
@@ -555,6 +659,7 @@
 .circuit2-gate[draggable="true"]:active { cursor: grabbing; }
 
 .circuit-output-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -564,4 +669,222 @@
   align-items: center;
   gap: 8px;
   box-shadow: var(--shadow-md);
+}
+
+.output-expand-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  transition: border-color 0.14s, color 0.14s, background 0.14s, transform 0.12s;
+}
+.output-expand-btn:hover {
+  border-color: var(--zero);
+  color: var(--zero);
+  background: var(--zero-dim);
+  transform: scale(1.06);
+}
+.output-expand-btn:active {
+  transform: scale(0.95);
+}
+
+/* ─── EXPANDED OUTPUT STATE MODAL ────────────────────── */
+.output-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.output-modal-sheet {
+  width: 100%;
+  max-width: 1040px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+}
+.output-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.output-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.output-modal-sub {
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text3);
+}
+.output-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text2);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
+}
+.output-modal-close:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-dim);
+}
+.output-modal-body {
+  padding: 20px 22px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.output-modal-section {
+  display: flex;
+  flex-direction: column;
+}
+.output-modal-bloch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(154px, 1fr));
+  gap: 12px;
+}
+.output-modal-bloch-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 10px 12px;
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.output-modal-bloch-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+}
+.output-modal-qtag {
+  font-weight: 700;
+  color: var(--zero);
+}
+.output-modal-rtag {
+  color: var(--text3);
+  font-size: 0.7rem;
+}
+.output-modal-bloch-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.output-modal-bloch-coords {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text3);
+}
+.output-modal-formula {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  text-align: center;
+}
+.output-modal-prob-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.output-modal-search {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  width: 190px;
+}
+.output-modal-prob-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.output-modal-prob-row {
+  display: grid;
+  grid-template-columns: minmax(76px, auto) 128px 50px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+}
+.output-modal-ket {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.output-modal-amp {
+  color: var(--text2);
+  font-size: 0.73rem;
+  white-space: nowrap;
+}
+.output-modal-phase {
+  color: var(--text3);
+  font-size: 0.72rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.output-modal-pct {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .output-modal-prob-row {
+    grid-template-columns: minmax(64px, auto) 1fr 56px;
+  }
+  .output-modal-amp,
+  .output-modal-phase {
+    display: none;
+  }
 }

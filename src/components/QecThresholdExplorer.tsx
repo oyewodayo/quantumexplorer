@@ -155,6 +155,7 @@ export default function QecThresholdExplorer({ onObservedThreshold }: QecThresho
               </span>
               <input
                 type="range"
+                data-val-scale="10"
                 min="2"
                 max="600"
                 value={Math.round(p * 1000)}

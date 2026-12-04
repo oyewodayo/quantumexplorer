@@ -213,7 +213,9 @@ export function sampleOpenQubitTrajectory(
   return { idealPath, noisyPath };
 }
 
-// ─── EXACT DENSITY-MATRIX NOISY CIRCUIT ENGINE (1, 2, OR 3 QUBITS) ───
+// ─── EXACT DENSITY-MATRIX NOISY CIRCUIT ENGINE (1 TO 6 QUBITS) ───
+
+export const MAX_NOISY_QUBITS = 6;
 
 export interface CircuitNoiseConfig {
   /** Energy relaxation time T₁ (µs); Infinity disables T₁ decay. */
@@ -231,7 +233,7 @@ export interface CircuitNoiseConfig {
 }
 
 export interface NoisyCircuitResult {
-  numQubits: 1 | 2 | 3;
+  numQubits: number;
   idealProbs: number[];
   noisyProbs: number[];
   /** Exact state fidelity F = ⟨ψ_ideal|ρ_noisy|ψ_ideal⟩ ∈ [0, 1]. */
@@ -254,27 +256,18 @@ function makeZeroMat(d: number): CMat {
   return Array.from({ length: d }, () => Array.from({ length: d }, () => ({ r: 0, i: 0 })));
 }
 
-function mulMat(A: CMat, B: CMat): CMat {
-  const d = A.length;
+/** Exact O(D²) unitary conjugation P ρ P† for a computational-basis permutation P|i⟩ = |perm(i)⟩. */
+function permuteRho(rho: CMat, perm: (idx: number) => number): CMat {
+  const d = rho.length;
+  const map = new Int32Array(d);
+  for (let i = 0; i < d; i++) map[i] = perm(i);
   const out = makeZeroMat(d);
   for (let i = 0; i < d; i++) {
-    for (let k = 0; k < d; k++) {
-      const aik = A[i][k];
-      if (aik.r === 0 && aik.i === 0) continue;
-      for (let j = 0; j < d; j++) {
-        out[i][j] = C.add(out[i][j], C.mul(aik, B[k][j]));
-      }
-    }
-  }
-  return out;
-}
-
-function daggerMat(A: CMat): CMat {
-  const d = A.length;
-  const out = makeZeroMat(d);
-  for (let i = 0; i < d; i++) {
+    const pi = map[i];
+    const srcRow = rho[i];
+    const dstRow = out[pi];
     for (let j = 0; j < d; j++) {
-      out[j][i] = C.conj(A[i][j]);
+      dstRow[map[j]] = srcRow[j];
     }
   }
   return out;
@@ -408,15 +401,6 @@ function applyDepolarizing2Q(rho: CMat, numQubits: number, qA: number, qB: numbe
   return next;
 }
 
-function buildPermutationUnitary(numQubits: number, perm: (idx: number) => number): CMat {
-  const d = 1 << numQubits;
-  const U = makeZeroMat(d);
-  for (let idx = 0; idx < d; idx++) {
-    U[perm(idx)][idx] = { r: 1, i: 0 };
-  }
-  return U;
-}
-
 function reducedBlochFromRho(rho: CMat, numQubits: number, q: number): BlochVec {
   const d = 1 << numQubits;
   const bit = 1 << (numQubits - 1 - q);
@@ -435,17 +419,40 @@ function reducedBlochFromRho(rho: CMat, numQubits: number, q: number): BlochVec 
   return { x: 2 * rho01Re, y: -2 * rho01Im, z: rho00 - rho11 };
 }
 
+function reducedBlochFromPsi(psi: Complex[], numQubits: number, q: number): BlochVec {
+  const d = 1 << numQubits;
+  const bit = 1 << (numQubits - 1 - q);
+  let rho00 = 0;
+  let rho11 = 0;
+  let rho01Re = 0;
+  let rho01Im = 0;
+  for (let i = 0; i < d; i++) {
+    if ((i & bit) !== 0) continue;
+    const j = i | bit;
+    const a0 = psi[i];
+    const a1 = psi[j];
+    rho00 += a0.r * a0.r + a0.i * a0.i;
+    rho11 += a1.r * a1.r + a1.i * a1.i;
+    rho01Re += a0.r * a1.r + a0.i * a1.i;
+    rho01Im += a0.i * a1.r - a0.r * a1.i;
+  }
+  return { x: 2 * rho01Re, y: -2 * rho01Im, z: rho00 - rho11 };
+}
+
 /**
- * Simulates a 1, 2, or 3-qubit circuit both ideally (pure statevector) and noisily
+ * Simulates a 1-to-6 qubit circuit both ideally (pure statevector) and noisily
  * (exact 2^n × 2^n density-matrix evolution under T₁ amplitude damping, T₂ pure dephasing,
  * and 1Q/2Q depolarizing gate errors) so histograms, Bloch vectors, purity, and exact state
  * fidelity F = ⟨ψ_ideal|ρ_noisy|ψ_ideal⟩ can be compared side by side.
  */
 export function simulateCircuitNoisy(
-  numQubits: 1 | 2 | 3,
+  numQubits: number,
   gates: ExportableGate[],
   cfg: CircuitNoiseConfig
 ): NoisyCircuitResult {
+  if (!Number.isInteger(numQubits) || numQubits < 1 || numQubits > MAX_NOISY_QUBITS) {
+    throw new RangeError(`simulateCircuitNoisy supports 1..${MAX_NOISY_QUBITS} qubits, got ${numQubits}`);
+  }
   const d = 1 << numQubits;
   const gate1qUs = cfg.gate1qUs ?? 0.05;
   const gate2qUs = cfg.gate2qUs ?? 0.3;
@@ -462,6 +469,7 @@ export function simulateCircuitNoisy(
 
   for (const g of gates) {
     if (g.type === 'single') {
+      if (g.qubit < 0 || g.qubit >= numQubits) continue;
       const M = GATES[g.key].matrix;
       const bit = 1 << (numQubits - 1 - g.qubit);
       const nextPsi = psi.map((a) => ({ ...a }));
@@ -480,6 +488,15 @@ export function simulateCircuitNoisy(
       }
       totalDurationUs += gate1qUs;
     } else if (g.type === 'cnot') {
+      if (
+        g.control < 0 ||
+        g.control >= numQubits ||
+        g.target < 0 ||
+        g.target >= numQubits ||
+        g.control === g.target
+      ) {
+        continue;
+      }
       const cBit = 1 << (numQubits - 1 - g.control);
       const tBit = 1 << (numQubits - 1 - g.target);
       const perm = (idx: number) => ((idx & cBit) !== 0 ? idx ^ tBit : idx);
@@ -487,8 +504,7 @@ export function simulateCircuitNoisy(
       for (let i = 0; i < d; i++) nextPsi[perm(i)] = psi[i];
       psi = nextPsi;
 
-      const U = buildPermutationUnitary(numQubits, perm);
-      rho = mulMat(mulMat(U, rho), daggerMat(U));
+      rho = permuteRho(rho, perm);
       rho = applyDepolarizing2Q(rho, numQubits, g.control, g.target, p2q);
       for (let q = 0; q < numQubits; q++) {
         rho = applyThermalRelaxation1Q(rho, numQubits, q, gate2qUs, cfg.t1Us, cfg.t2Us);
@@ -497,6 +513,17 @@ export function simulateCircuitNoisy(
     } else if (g.type === 'toffoli') {
       const c1 = g.control1 ?? g.c1 ?? 0;
       const c2 = g.control2 ?? g.c2 ?? 1;
+      if (
+        c1 < 0 ||
+        c1 >= numQubits ||
+        c2 < 0 ||
+        c2 >= numQubits ||
+        g.target < 0 ||
+        g.target >= numQubits ||
+        new Set([c1, c2, g.target]).size !== 3
+      ) {
+        continue;
+      }
       const c1Bit = 1 << (numQubits - 1 - c1);
       const c2Bit = 1 << (numQubits - 1 - c2);
       const tBit = 1 << (numQubits - 1 - g.target);
@@ -505,9 +532,8 @@ export function simulateCircuitNoisy(
       for (let i = 0; i < d; i++) nextPsi[perm(i)] = psi[i];
       psi = nextPsi;
 
-      const U = buildPermutationUnitary(numQubits, perm);
-      rho = mulMat(mulMat(U, rho), daggerMat(U));
-      // Native decomposition of Toffoli requires multi-2Q entangling layers (~3× duration / 2Q pairs)
+      rho = permuteRho(rho, perm);
+      // Native decomposition of Toffoli requires multi-2Q entangling layers (~2× duration / 2Q pairs)
       rho = applyDepolarizing2Q(rho, numQubits, c1, g.target, p2q);
       rho = applyDepolarizing2Q(rho, numQubits, c2, g.target, p2q);
       for (let q = 0; q < numQubits; q++) {
@@ -517,14 +543,19 @@ export function simulateCircuitNoisy(
     }
   }
 
-  const idealProbs = psi.map((a) => C.mag(a) ** 2);
+  const idealProbs = psi.map((a) => a.r * a.r + a.i * a.i);
   const noisyProbs = Array.from({ length: d }, (_, i) => Math.max(0, rho[i][i].r));
 
   // Exact pure-target fidelity F = ⟨ψ|ρ|ψ⟩ = Σ_{i,j} ψ_i* ρ_{ij} ψ_j
   let fidRe = 0;
   for (let i = 0; i < d; i++) {
+    const pi = psi[i];
+    if (pi.r === 0 && pi.i === 0) continue;
+    const piConj = C.conj(pi);
     for (let j = 0; j < d; j++) {
-      const term = C.mul(C.mul(C.conj(psi[i]), rho[i][j]), psi[j]);
+      const pj = psi[j];
+      if (pj.r === 0 && pj.i === 0) continue;
+      const term = C.mul(C.mul(piConj, rho[i][j]), pj);
       fidRe += term.r;
     }
   }
@@ -543,18 +574,11 @@ export function simulateCircuitNoisy(
   for (let i = 0; i < d; i++) tvd += Math.abs(idealProbs[i] - noisyProbs[i]);
   tvd *= 0.5;
 
-  const idealRho = makeZeroMat(d);
-  for (let i = 0; i < d; i++) {
-    for (let j = 0; j < d; j++) {
-      idealRho[i][j] = C.mul(psi[i], C.conj(psi[j]));
-    }
-  }
-
   const noisyBloch: BlochVec[] = [];
   const idealBloch: BlochVec[] = [];
   for (let q = 0; q < numQubits; q++) {
     noisyBloch.push(reducedBlochFromRho(rho, numQubits, q));
-    idealBloch.push(reducedBlochFromRho(idealRho, numQubits, q));
+    idealBloch.push(reducedBlochFromPsi(psi, numQubits, q));
   }
 
   return {

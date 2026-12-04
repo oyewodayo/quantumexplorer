@@ -1,3 +1,5 @@
+import type { CircuitMode } from '../core/circuitExport.ts';
+
 // Lesson text, quick-check questions and the Home concept-map tree.
 // (Translated copies live in src/i18n/locales under `lessons.*` and `quiz.*`.)
 
@@ -27,7 +29,7 @@ export interface MindmapNode {
   mathsSection?: 'complex' | 'vectors' | 'matrices' | 'statevector' | 'dirac' | 'tensor';
   gatesDomain?: 'classical' | 'quantum' | 'compare';
   circuitDomain?: 'classical' | 'quantum' | 'compare';
-  circuitMode?: '1q' | '2q' | '3q';
+  circuitMode?: CircuitMode;
   statevecMode?: 'classical' | 'quantum';
   children?: MindmapNode[];
 }

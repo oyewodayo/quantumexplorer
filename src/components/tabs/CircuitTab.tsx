@@ -20,12 +20,18 @@ import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
 import CircuitCodeExport from '../CircuitCodeExport.tsx';
 import CircuitNoiseAndQasmPanel from '../CircuitNoiseAndQasmPanel.tsx';
+import DynamicCircuitPanel, { DYNAMIC_MAX_STEPS } from '../DynamicCircuitPanel.tsx';
+import OutputStateModal, { OutputStateExpandButton } from '../OutputStateModal.tsx';
 import MathTex from '../MathTex.tsx';
 import {
   encodeCircuitParam,
   decodeCircuitParam,
+  circuitModeToQubitCount,
+  qubitCountToCircuitMode,
+  type CircuitMode,
   type ExportableGate,
 } from '../../core/circuitExport.ts';
+import { MAX_CIRCUIT_QUBITS, MIN_CIRCUIT_QUBITS } from '../../core/nQubit.ts';
 
 const SLOT_COUNT = 8;
 const CIRCUIT_MULTIQUBIT_MAX_STEPS = 14;
@@ -444,6 +450,8 @@ function MultiDiagram({
   className,
   gates,
   runningStep,
+  activeQubit,
+  onSelectQubit,
   onRemove,
   onMove,
   onDropGate,
@@ -453,6 +461,8 @@ function MultiDiagram({
   className: string;
   gates: MultiGateEntry[];
   runningStep: number | null;
+  activeQubit?: number;
+  onSelectQubit?: (qubit: number) => void;
   onRemove: (idx: number) => void;
   onMove?: (fromIdx: number, toIdx: number) => void;
   onDropGate?: (qubit: number, key: GateKey, colIdx: number) => void;
@@ -480,14 +490,34 @@ function MultiDiagram({
 
   return (
     <div className={className} id={id}>
-      {rows.map((row) => (
-        <div key={`wire-${row}`} style={{ display: 'contents' }}>
-          <div className="circuit2-ket" style={{ gridColumn: 1, gridRow: row }}>
-            |0⟩
+      {rows.map((row) => {
+        const qIdx = row - 1;
+        const isTarget = activeQubit === qIdx;
+        return (
+          <div key={`wire-${row}`} style={{ display: 'contents' }}>
+            {onSelectQubit ? (
+              <button
+                type="button"
+                className={`circuit2-ket circuit2-ket-btn${isTarget ? ' is-active' : ''}`}
+                style={{ gridColumn: 1, gridRow: row }}
+                aria-pressed={isTarget}
+                title={`Qubit ${qIdx}: click to make this line active for new gates`}
+                onClick={() => onSelectQubit(qIdx)}
+              >
+                |0⟩
+              </button>
+            ) : (
+              <div className="circuit2-ket" style={{ gridColumn: 1, gridRow: row }}>
+                |0⟩
+              </div>
+            )}
+            <div
+              className={`circuit2-wire${isTarget ? ' is-active' : ''}`}
+              style={{ gridColumn: '2/-1', gridRow: row }}
+            />
           </div>
-          <div className="circuit2-wire" style={{ gridColumn: '2/-1', gridRow: row }} />
-        </div>
-      ))}
+        );
+      })}
       {cols.map((c) => {
         const col = c + 2;
         const entry = gates[c];
@@ -499,18 +529,21 @@ function MultiDiagram({
           return (
             <div key={`col-${c}`} style={{ display: 'contents' }}>
               {rows.map((row) => {
+                const qIdx = row - 1;
                 const cellKey = `${c}-${row}`;
                 return (
                   <div
                     key={`empty-${c}-${row}`}
                     className={`circuit2-cell empty${isHint && row === 1 ? ' circuit2-cell-hint' : ''}${dragOverKey === cellKey ? ' drag-over' : ''}`}
-                    style={{ gridColumn: col, gridRow: row }}
+                    style={{ gridColumn: col, gridRow: row, cursor: onSelectQubit ? 'pointer' : undefined }}
+                    title={onSelectQubit ? `Click to select Qubit ${qIdx} line` : undefined}
+                    onClick={() => onSelectQubit?.(qIdx)}
                     onDragOver={(e) => {
                       e.preventDefault();
                       setDragOverKey(cellKey);
                     }}
                     onDragLeave={() => setDragOverKey((k) => (k === cellKey ? null : k))}
-                    onDrop={(e) => handleCellDrop(e, c, row - 1)}
+                    onDrop={(e) => handleCellDrop(e, c, qIdx)}
                   >
                     {isHint && row === 1 ? '+' : ''}
                   </div>
@@ -717,7 +750,88 @@ export default function CircuitTab() {
   const [shareText2, setShareText2] = useState<string | null>(null);
   const [shareText3, setShareText3] = useState<string | null>(null);
 
+  // Dynamic 4Q–12Q state
+  const [cDynGates, setCDynGates] = useState<MultiGateEntry[]>([]);
+  const [cDynRunVersion, setCDynRunVersion] = useState(0);
+  const [outputModalMode, setOutputModalMode] = useState<'1q' | '2q' | '3q' | null>(null);
+
+  const activeQubitCount = circuitModeToQubitCount(circuitMode as CircuitMode);
+
   const dropRef = useRef<HTMLDivElement | null>(null);
+
+  function toMultiGateEntry(g: ExportableGate): MultiGateEntry {
+    if (g.type === 'toffoli') {
+      return {
+        type: 'toffoli',
+        control1: g.control1 ?? g.c1 ?? 0,
+        control2: g.control2 ?? g.c2 ?? 1,
+        target: g.target,
+      };
+    }
+    return g;
+  }
+
+  function filterGatesForQubits(gates: MultiGateEntry[], maxQ: number): MultiGateEntry[] {
+    return gates.filter((g) => {
+      if (g.type === 'single') return g.qubit < maxQ;
+      if (g.type === 'cnot') return maxQ >= 2 && g.control < maxQ && g.target < maxQ && g.control !== g.target;
+      return maxQ >= 3 && g.control1 < maxQ && g.control2 < maxQ && g.target < maxQ;
+    });
+  }
+
+  function getActiveGatesAsMulti(): MultiGateEntry[] {
+    if (circuitMode === '1q') {
+      return circuitGates.map((key) => ({ type: 'single' as const, qubit: 0, key }));
+    }
+    if (circuitMode === '2q') return c2Gates;
+    if (circuitMode === '3q') return c3Gates;
+    return cDynGates;
+  }
+
+  /** Dynamically grows or shrinks the active qubit register while preserving compatible gates. */
+  function resizeQubitRegister(nextN: number) {
+    const clamped = Math.max(MIN_CIRCUIT_QUBITS, Math.min(MAX_CIRCUIT_QUBITS, nextN));
+    if (clamped === activeQubitCount) return;
+    const carried = filterGatesForQubits(getActiveGatesAsMulti(), clamped);
+    const nextMode = qubitCountToCircuitMode(clamped);
+    setTabSub('circuit', { circuitDomain: 'quantum', circuitMode: nextMode });
+
+    if (clamped === 1) {
+      const keys = carried
+        .filter((g): g is { type: 'single'; qubit: number; key: GateKey } => g.type === 'single')
+        .map((g) => g.key)
+        .slice(0, SLOT_COUNT);
+      setCircuitGates(keys);
+      const q = new Qubit();
+      keys.forEach((k) => q.applyGate(GATES[k].matrix));
+      setQubit1(q);
+      setC1Step(keys.length);
+    } else if (clamped === 2) {
+      const next = carried.slice(0, CIRCUIT_MULTIQUBIT_MAX_STEPS);
+      setC2Gates(next);
+      const st = new TwoQubitState();
+      next.forEach((entry) => {
+        if (entry.type === 'single') st.applySingleQubitGate(entry.qubit, GATES[entry.key].matrix);
+        else if (entry.type === 'cnot') st.applyCNOT(entry.control, entry.target);
+      });
+      setC2State(st);
+      setC2Step(next.length);
+    } else if (clamped === 3) {
+      const next = carried.slice(0, CIRCUIT_MULTIQUBIT_MAX_STEPS);
+      setC3Gates(next);
+      const st = new ThreeQubitState();
+      next.forEach((entry) => {
+        if (entry.type === 'single') st.applySingleQubitGate(entry.qubit, GATES[entry.key].matrix);
+        else if (entry.type === 'cnot') st.applyCNOT(entry.control, entry.target);
+        else st.applyToffoli(entry.control1, entry.control2, entry.target);
+      });
+      setC3State(st);
+      setC3Step(next.length);
+    } else {
+      setCDynGates(carried.slice(0, DYNAMIC_MAX_STEPS));
+      setCDynRunVersion((v) => v + 1);
+    }
+  }
 
   useEffect(() => {
     const raw = nav.sharedCircuitParam ?? (nav.sharedCircuitGates?.length ? nav.sharedCircuitGates.join(',') : null);
@@ -735,12 +849,14 @@ export default function CircuitTab() {
       const entries = decoded.gates.filter((g): g is MultiGateEntry => g.type !== 'toffoli') as MultiGateEntry[];
       if (entries.length > 0) setC2Gates(entries);
     } else if (decoded.mode === '3q') {
-      const entries: MultiGateEntry[] = decoded.gates.map((g) =>
-        g.type === 'toffoli'
-          ? { type: 'toffoli', control1: g.control1 ?? g.c1 ?? 0, control2: g.control2 ?? g.c2 ?? 1, target: g.target }
-          : g
-      );
+      const entries = decoded.gates.map(toMultiGateEntry);
       if (entries.length > 0) setC3Gates(entries);
+    } else {
+      const entries = decoded.gates.map(toMultiGateEntry).slice(0, DYNAMIC_MAX_STEPS);
+      if (entries.length > 0) {
+        setCDynGates(entries);
+        setCDynRunVersion((v) => v + 1);
+      }
     }
   }, [nav.sharedCircuitParam, nav.sharedCircuitGates]);
 
@@ -1566,41 +1682,71 @@ export default function CircuitTab() {
 
         {/* QUANTUM CIRCUIT PANEL */}
         <div id="circuit-quantum-panel" style={{ display: domain === 'quantum' ? undefined : 'none' }}>
-          <div className="mode-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', maxWidth: '380px', margin: '0 auto 18px' }}>
-            <button
-              className={`preset-btn mode-btn${circuitMode === '1q' ? ' active' : ''}`}
-              data-circuit-mode="1q"
-              onClick={() => setTabSub('circuit', { circuitMode: '1q' })}
-            >
-              {t('circuits.oneQubit', '1 Qubit')}
-            </button>
-            <button
-              className={`preset-btn mode-btn${circuitMode === '2q' ? ' active' : ''}`}
-              data-circuit-mode="2q"
-              onClick={() => setTabSub('circuit', { circuitMode: '2q' })}
-            >
-              {t('circuits.twoQubits', '2 Qubits')}
-            </button>
-            <button
-              className={`preset-btn mode-btn${circuitMode === '3q' ? ' active' : ''}`}
-              data-circuit-mode="3q"
-              onClick={() => setTabSub('circuit', { circuitMode: '3q' })}
-            >
-              {t('circuits.threeQubits', '3 Qubits')}
-            </button>
+          <div className="qubit-register-bar" role="group" aria-label="Qubit register size">
+            <div className="qubit-register-step">
+              <button
+                type="button"
+                className="qubit-register-adj"
+                disabled={activeQubitCount <= MIN_CIRCUIT_QUBITS}
+                title="Remove a qubit (keeps compatible gates)"
+                aria-label="Remove a qubit"
+                onClick={() => resizeQubitRegister(activeQubitCount - 1)}
+              >
+                −
+              </button>
+              <div className="qubit-register-pills">
+                {[1, 2, 3, 4, 5, 6, ...(activeQubitCount > 6 ? [activeQubitCount] : [])].map((n) => {
+                  const m = qubitCountToCircuitMode(n);
+                  const active = circuitMode === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`preset-btn mode-btn qubit-register-pill${active ? ' active' : ''}`}
+                      data-circuit-mode={m}
+                      aria-label={
+                        n === 1
+                          ? t('circuits.oneQubit', '1 Qubit')
+                          : n === 2
+                            ? t('circuits.twoQubits', '2 Qubits')
+                            : n === 3
+                              ? t('circuits.threeQubits', '3 Qubits')
+                              : `${n} Qubits`
+                      }
+                      onClick={() => {
+                        if (n >= 4) {
+                          setCDynGates((prev) => filterGatesForQubits(prev, n));
+                        }
+                        setTabSub('circuit', { circuitMode: m });
+                      }}
+                    >
+                      {n}Q
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="qubit-register-adj"
+                disabled={activeQubitCount >= MAX_CIRCUIT_QUBITS}
+                title={`Add a qubit (up to ${MAX_CIRCUIT_QUBITS} qubits; preserves current gates)`}
+                aria-label="Add a qubit"
+                onClick={() => resizeQubitRegister(activeQubitCount + 1)}
+              >
+                +
+              </button>
+            </div>
+            <span className="qubit-register-meta">
+              {activeQubitCount} {activeQubitCount === 1 ? 'qubit' : 'qubits'} · {(1 << activeQubitCount).toLocaleString()} states (2
+              <sup>{activeQubitCount}</sup>)
+            </span>
           </div>
 
           <CircuitNoiseAndQasmPanel
-            numQubits={circuitMode === '1q' ? 1 : circuitMode === '2q' ? 2 : 3}
-            gates={
-              circuitMode === '1q'
-                ? circuitGates.map((key) => ({ type: 'single' as const, qubit: 0, key }))
-                : circuitMode === '2q'
-                  ? c2Gates
-                  : c3Gates
-            }
+            numQubits={activeQubitCount}
+            gates={getActiveGatesAsMulti()}
             onImportQasm={(n, importedGates) => {
-              const targetMode = n === 1 ? '1q' : n === 2 ? '2q' : '3q';
+              const targetMode = qubitCountToCircuitMode(n);
               setTabSub('circuit', { circuitDomain: 'quantum', circuitMode: targetMode });
               if (n === 1) {
                 const keys = importedGates
@@ -1613,14 +1759,14 @@ export default function CircuitTab() {
                 const entries = importedGates.filter((g): g is MultiGateEntry => g.type !== 'toffoli') as MultiGateEntry[];
                 setC2Gates(entries);
                 void runCircuit2(entries);
-              } else {
-                const entries: MultiGateEntry[] = importedGates.map((g) =>
-                  g.type === 'toffoli'
-                    ? { type: 'toffoli', control1: g.control1 ?? g.c1 ?? 0, control2: g.control2 ?? g.c2 ?? 1, target: g.target }
-                    : g
-                );
+              } else if (n === 3) {
+                const entries = importedGates.map(toMultiGateEntry);
                 setC3Gates(entries);
                 void runCircuit3(entries);
+              } else {
+                const entries = importedGates.map(toMultiGateEntry).slice(0, DYNAMIC_MAX_STEPS);
+                setCDynGates(entries);
+                setCDynRunVersion((v) => v + 1);
               }
             }}
           />
@@ -1801,6 +1947,7 @@ export default function CircuitTab() {
               <div className="circuit-right">
                 <div className="section-label">{t('circuits.outputState', 'Output State')}</div>
                 <div className="circuit-output-card">
+                  <OutputStateExpandButton onClick={() => setOutputModalMode('1q')} />
                   <BlochSphere
                     id="bloch-circuit"
                     width={260}
@@ -1942,6 +2089,8 @@ export default function CircuitTab() {
                     className="circuit2-diagram"
                     gates={c2Gates}
                     runningStep={c2RunningStep}
+                    activeQubit={c2Target}
+                    onSelectQubit={setC2Target}
                     onRemove={(idx) => setC2Gates((prev) => prev.filter((_, i) => i !== idx))}
                     onMove={(fromIdx, toIdx) => moveGateMulti(setC2Gates, fromIdx, toIdx)}
                     onDropGate={(qubit, key) => addGate2({ type: 'single', qubit, key })}
@@ -2008,7 +2157,8 @@ export default function CircuitTab() {
               <div className="circuit-right">
                 <div className="section-label">{t('circuits.outputState2Q', 'Output State (2 Qubits)')}</div>
                 <div className="circuit-output-card">
-                  <div className="section-label" style={{ marginBottom: '6px' }}>
+                  <OutputStateExpandButton onClick={() => setOutputModalMode('2q')} />
+                  <div className="section-label" style={{ marginBottom: '6px', paddingRight: '30px' }}>
                     {t('circuits.perQubitBlochSpheres', 'Per-Qubit Bloch Spheres — shrink toward center when entangled')}
                   </div>
                   <div className="mini-bloch-row">
@@ -2238,6 +2388,8 @@ export default function CircuitTab() {
                     className="circuit3-diagram"
                     gates={c3Gates}
                     runningStep={c3RunningStep}
+                    activeQubit={c3Target}
+                    onSelectQubit={setC3Target}
                     onRemove={(idx) => setC3Gates((prev) => prev.filter((_, i) => i !== idx))}
                     onMove={(fromIdx, toIdx) => moveGateMulti(setC3Gates, fromIdx, toIdx)}
                     onDropGate={(qubit, key) => addGate3({ type: 'single', qubit, key })}
@@ -2304,7 +2456,8 @@ export default function CircuitTab() {
               <div className="circuit-right">
                 <div className="section-label">{t('circuits.outputState3Q', 'Output State (3 Qubits)')}</div>
                 <div className="circuit-output-card">
-                  <div className="section-label" style={{ marginBottom: '6px' }}>
+                  <OutputStateExpandButton onClick={() => setOutputModalMode('3q')} />
+                  <div className="section-label" style={{ marginBottom: '6px', paddingRight: '30px' }}>
                     {t('circuits.perQubitBlochSpheres', 'Per-Qubit Bloch Spheres — shrink toward center when entangled')}
                   </div>
                   <div className="mini-bloch-row">
@@ -2363,6 +2516,46 @@ export default function CircuitTab() {
               </div>
             </div>
           </div>
+
+          {/* DYNAMIC 4Q–12Q BUILDER */}
+          {activeQubitCount >= 4 && (
+            <DynamicCircuitPanel
+              numQubits={activeQubitCount}
+              gates={cDynGates}
+              onChangeGates={setCDynGates}
+              externalRunVersion={cDynRunVersion}
+            />
+          )}
+
+          {/* EXPANDED OUTPUT STATE MODAL FOR 1Q / 2Q / 3Q */}
+          {outputModalMode && (
+            <OutputStateModal
+              open
+              onClose={() => setOutputModalMode(null)}
+              numQubits={outputModalMode === '1q' ? 1 : outputModalMode === '2q' ? 2 : 3}
+              blochVectors={
+                outputModalMode === '1q'
+                  ? [{ x: b1.x, y: b1.y, z: b1.z }]
+                  : outputModalMode === '2q'
+                    ? [0, 1].map((i) => c2State.getSingleQubitBloch(i))
+                    : [0, 1, 2].map((i) => c3State.getSingleQubitBloch(i))
+              }
+              latexFormula={
+                outputModalMode === '1q'
+                  ? qubit1.getLatexFormula()
+                  : outputModalMode === '2q'
+                    ? c2State.getLatexFormula()
+                    : c3State.getLatexFormula()
+              }
+              amps={
+                outputModalMode === '1q'
+                  ? [qubit1.alpha, qubit1.beta]
+                  : outputModalMode === '2q'
+                    ? c2State.amps
+                    : c3State.amps
+              }
+            />
+          )}
         </div>
 
         {/* COMPARE PANEL */}

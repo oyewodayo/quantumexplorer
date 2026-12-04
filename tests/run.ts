@@ -5,6 +5,7 @@ import { Qubit } from '../src/core/qubit.ts';
 import { GATES, rotationMatrix, type GateKey, type RotationAxis } from '../src/core/gates.ts';
 import { TwoQubitState } from '../src/core/twoQubit.ts';
 import { ThreeQubitState } from '../src/core/threeQubit.ts';
+import { NQubitState } from '../src/core/nQubit.ts';
 import { noiseCompute, noiseT2Eff, openQubitCompute, computeMarkovT2, simulateCircuitNoisy } from '../src/core/noise.ts';
 import { interferenceIntensity, interferenceMaxIntensity } from '../src/core/interference.ts';
 import { layoutMindmap } from '../src/core/mindmapLayout.ts';
@@ -32,6 +33,11 @@ import {
   runVqeGradientDescent,
   H2_HAMILTONIAN_R075,
 } from '../src/core/algorithms.ts';
+import {
+  parseDisplayedNumber,
+  inferSliderScale,
+  computeClampedRangeValue,
+} from '../src/core/editableSliderVal.ts';
 import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
 import { runBb84Session } from '../src/core/bb84.ts';
 import {
@@ -1246,7 +1252,7 @@ check('i18n parity & coverage: en/fr/es share identical keys and cover all 105 c
   }
 });
 
-check('OpenQASM 2.0 importer: round-trips 1Q/2Q/3Q circuits cleanly and rejects invalid gates or >3 qubits', () => {
+check('OpenQASM 2.0 importer: round-trips 1Q–12Q circuits cleanly and rejects invalid gates or >12 qubits', () => {
   const bellQasm = toOpenQASM(2, [
     { type: 'single', qubit: 0, key: 'H' },
     { type: 'cnot', control: 0, target: 1 },
@@ -1263,7 +1269,7 @@ check('OpenQASM 2.0 importer: round-trips 1Q/2Q/3Q circuits cleanly and rejects 
   assert.strictEqual(parsedCcx.numQubits, 3);
   assert.strictEqual(parsedCcx.gates[2].type, 'toffoli');
 
-  const tooBig = parseOpenQASM('OPENQASM 2.0; qreg q[5]; h q[0];');
+  const tooBig = parseOpenQASM('OPENQASM 2.0; qreg q[13]; h q[0];');
   assert.strictEqual(tooBig.ok, false);
   const badGate = parseOpenQASM('OPENQASM 2.0; qreg q[1]; rx(1.5) q[0];');
   assert.strictEqual(badGate.ok, false);
@@ -1365,6 +1371,178 @@ check('QFT/QPE & 2-Qubit H₂ VQE: QFT unitarity, exact QPE phase recovery, para
   // Noise-induced plateau scales gradient norm by exact factor (1 - λ)
   const ptNoisy = evaluateH2VqePoint(0.7, -0.4, 0.7);
   approxEqual(ptNoisy.gradNorm, 0.3 * pt.gradNorm, 1e-12, '70% depolarizing noise scales gradient by 0.30');
+});
+
+check('Editable slider readout parser: accurately maps direct, scaled, negative, and radian-degree sliders', () => {
+  // 1. Direct 1:1 slider ("165 µs")
+  const p1 = parseDisplayedNumber('165 µs');
+  assert.strictEqual(p1?.num, 165);
+  const s1 = inferSliderScale({ min: 5, max: 300, step: 1, value: 165 }, '165 µs');
+  assert.strictEqual(s1, 1);
+  assert.strictEqual(computeClampedRangeValue(210, { min: 5, max: 300, step: 1, value: 165 }, s1), 210);
+  assert.strictEqual(computeClampedRangeValue(999, { min: 5, max: 300, step: 1, value: 165 }, s1), 300);
+
+  // 2. Scaled decimal slider ("1.8%" on 0..150, scale 10)
+  const s2 = inferSliderScale({ min: 0, max: 150, step: 1, value: 18, dataScale: '10' }, '1.8%');
+  assert.strictEqual(s2, 10);
+  assert.strictEqual(computeClampedRangeValue(4.5, { min: 0, max: 150, step: 1, value: 18 }, s2), 45);
+
+  // 3. Negative Unicode minus ("−220 MHz" on -350..-140 step 10)
+  const p3 = parseDisplayedNumber('−220 MHz');
+  assert.strictEqual(p3?.num, -220);
+  assert.strictEqual(computeClampedRangeValue(-263, { min: -350, max: -140, step: 10, value: -220 }, 1), -260);
+
+  // 4. Radian-encoded angle slider displaying degrees ("90°" on 0..314)
+  const s4 = inferSliderScale({ min: 0, max: 314, step: 1, value: 157 }, '90°');
+  approxEqual(s4, (100 * Math.PI) / 180, 1e-9, 'radian-to-degree scale');
+  assert.strictEqual(computeClampedRangeValue(45, { min: 0, max: 314, step: 1, value: 157 }, s4), 79);
+});
+
+check('Dynamic N-Qubit Statevector (1–6Q): exact 3Q parity, 4Q/6Q GHZ, 4Q Half Adder, and 5Q Bit-Flip Syndrome', () => {
+  // 1. Bit-for-bit agreement with ThreeQubitState on nontrivial circuit
+  const s3 = new ThreeQubitState();
+  const sn3 = new NQubitState(3);
+  for (const st of [s3, sn3]) {
+    st.applySingleQubitGate(0, GATES.H.matrix);
+    st.applySingleQubitGate(0, GATES.S.matrix);
+    st.applyCNOT(0, 1);
+    st.applySingleQubitGate(2, GATES.T.matrix);
+    st.applyToffoli(0, 1, 2);
+  }
+  for (let i = 0; i < 8; i++) {
+    approxEqual(sn3.amps[i].r, s3.amps[i].r, 1e-12, `3Q amp re[${i}]`);
+    approxEqual(sn3.amps[i].i, s3.amps[i].i, 1e-12, `3Q amp im[${i}]`);
+  }
+  for (let q = 0; q < 3; q++) {
+    const bRef = s3.getSingleQubitBloch(q);
+    const bN = sn3.getSingleQubitBloch(q);
+    approxEqual(bN.x, bRef.x, 1e-12, `3Q bloch x Q${q}`);
+    approxEqual(bN.y, bRef.y, 1e-12, `3Q bloch y Q${q}`);
+    approxEqual(bN.z, bRef.z, 1e-12, `3Q bloch z Q${q}`);
+  }
+
+  // 2. 4Q Half Adder (A=1, B=1 -> Sum Q2=0, Carry Q3=1 -> |1101⟩ = index 13)
+  const ha4 = new NQubitState(4);
+  ha4.applySingleQubitGate(0, GATES.X.matrix);
+  ha4.applySingleQubitGate(1, GATES.X.matrix);
+  ha4.applyCNOT(0, 2);
+  ha4.applyCNOT(1, 2);
+  ha4.applyToffoli(0, 1, 3);
+  approxEqual(ha4.prob(0b1101), 1, 1e-12, '4Q Half Adder 1+1 -> |1101⟩');
+
+  // 3. 5Q Bit-Flip Stabilizer Syndrome Extraction (X error on Q1 -> ancillas Q3=1, Q4=1)
+  const syn5 = new NQubitState(5);
+  syn5.applySingleQubitGate(0, GATES.H.matrix);
+  syn5.applyCNOT(0, 1);
+  syn5.applyCNOT(0, 2);
+  syn5.applySingleQubitGate(1, GATES.X.matrix);
+  syn5.applyCNOT(0, 3);
+  syn5.applyCNOT(1, 3);
+  syn5.applyCNOT(1, 4);
+  syn5.applyCNOT(2, 4);
+  approxEqual(syn5.prob(0b01011), 0.5, 1e-12, '5Q syndrome branch |01011⟩');
+  approxEqual(syn5.prob(0b10111), 0.5, 1e-12, '5Q syndrome branch |10111⟩');
+  approxEqual(syn5.getSingleQubitBloch(3).z, -1, 1e-12, '5Q ancilla Q3 = |1⟩');
+  approxEqual(syn5.getSingleQubitBloch(4).z, -1, 1e-12, '5Q ancilla Q4 = |1⟩');
+
+  // 4. 6Q GHZ State (64-dim Hilbert space, maximally entangled)
+  const ghz6 = new NQubitState(6);
+  ghz6.applySingleQubitGate(0, GATES.H.matrix);
+  for (let q = 0; q < 5; q++) ghz6.applyCNOT(q, q + 1);
+  approxEqual(ghz6.prob(0), 0.5, 1e-12, '6Q GHZ P(|000000⟩)');
+  approxEqual(ghz6.prob(63), 0.5, 1e-12, '6Q GHZ P(|111111⟩)');
+  for (let q = 0; q < 6; q++) {
+    const b = ghz6.getSingleQubitBloch(q);
+    approxEqual(Math.hypot(b.x, b.y, b.z), 0, 1e-12, `6Q GHZ Q${q} maximally mixed`);
+  }
+
+  // 5. 12Q GHZ State (4,096-dim Hilbert space) & out-of-range Bloch safety guard
+  const ghz12 = new NQubitState(12);
+  ghz12.applySingleQubitGate(0, GATES.H.matrix);
+  for (let q = 0; q < 11; q++) ghz12.applyCNOT(q, q + 1);
+  approxEqual(ghz12.prob(0), 0.5, 1e-12, '12Q GHZ P(|0...0⟩)');
+  approxEqual(ghz12.prob(4095), 0.5, 1e-12, '12Q GHZ P(|1...1⟩)');
+  approxEqual(Math.hypot(ghz12.getSingleQubitBloch(11).x, ghz12.getSingleQubitBloch(11).y, ghz12.getSingleQubitBloch(11).z), 0, 1e-12, '12Q GHZ Q11 mixed');
+  const safeOob = ghz6.getSingleQubitBloch(99);
+  assert.strictEqual(safeOob.z, 1, 'out-of-range getSingleQubitBloch never throws');
+});
+
+check('Dynamic 4Q–12Q OpenQASM 2.0, URL Codec, and Exact Density-Matrix Noisy Simulation', () => {
+  // 1. OpenQASM 2.0 5Q syndrome + 12Q GHZ round-trip and >12Q rejection
+  const qasm5 = [
+    'OPENQASM 2.0;',
+    'include "qelib1.inc";',
+    'qreg q[5];',
+    'h q[0];',
+    'cx q[0], q[1];',
+    'cx q[0], q[2];',
+    'x q[1];',
+    'cx q[0], q[3];',
+    'cx q[1], q[3];',
+    'cx q[1], q[4];',
+    'cx q[2], q[4];',
+  ].join('\n');
+  const parsed5 = parseOpenQASM(qasm5);
+  assert.strictEqual(parsed5.ok, true);
+  assert.strictEqual(parsed5.numQubits, 5);
+  assert.strictEqual(parsed5.gates.length, 8);
+  const reExported5 = toOpenQASM(parsed5.numQubits, parsed5.gates);
+  assert.ok(reExported5.includes('qreg q[5];') && reExported5.includes('cx q[2],q[4];'));
+
+  const qasm12 = [
+    'OPENQASM 2.0;',
+    'include "qelib1.inc";',
+    'qreg q[12];',
+    'h q[0];',
+    'cx q[0], q[11];',
+    'ccx q[0], q[10], q[11];',
+  ].join('\n');
+  const parsed12 = parseOpenQASM(qasm12);
+  assert.strictEqual(parsed12.ok, true);
+  assert.strictEqual(parsed12.numQubits, 12);
+  assert.strictEqual(parsed12.gates.length, 3);
+
+  const tooBig = parseOpenQASM('OPENQASM 2.0; qreg q[13]; h q[0];');
+  assert.strictEqual(tooBig.ok, false, '13-qubit OpenQASM should be rejected cleanly');
+
+  // 2. URL param encode/decode round-trip for 12Q with multi-digit qubit indices
+  const encoded12 = encodeCircuitParam('12q', parsed12.gates);
+  const decoded12 = decodeCircuitParam(encoded12);
+  assert.strictEqual(decoded12?.mode, '12q');
+  assert.strictEqual(decoded12?.gates.length, 3);
+  assert.strictEqual(decoded12?.gates[2].type, 'toffoli');
+
+  // 3. URL param encode/decode round-trip for 6Q with Toffoli & exact 6Q density-matrix noisy simulation
+  const gates6 = [
+    { type: 'single' as const, qubit: 0, key: 'H' as const },
+    { type: 'cnot' as const, control: 0, target: 1 },
+    { type: 'cnot' as const, control: 1, target: 2 },
+    { type: 'cnot' as const, control: 2, target: 3 },
+    { type: 'cnot' as const, control: 3, target: 4 },
+    { type: 'cnot' as const, control: 4, target: 5 },
+    { type: 'toffoli' as const, control1: 3, control2: 4, target: 5 },
+  ];
+  const encoded6 = encodeCircuitParam('6q', gates6);
+  const decoded6 = decodeCircuitParam(encoded6);
+  assert.strictEqual(decoded6?.mode, '6q');
+  assert.strictEqual(decoded6?.gates.length, 7);
+  assert.strictEqual(decoded6?.gates[6].type, 'toffoli');
+
+  // 3. Exact 6Q density-matrix simulation: noiseless limit & realistic NISQ noise
+  const ghz6Gates = gates6.slice(0, 6);
+  const ideal6 = simulateCircuitNoisy(6, ghz6Gates, { t1Us: Infinity, t2Us: Infinity, depol2q: 0 });
+  approxEqual(ideal6.fidelity, 1, 1e-10, 'noiseless 6Q GHZ fidelity = 1');
+  approxEqual(ideal6.purity, 1, 1e-10, 'noiseless 6Q GHZ purity = 1');
+  approxEqual(ideal6.tvd, 0, 1e-10, 'noiseless 6Q GHZ TVD = 0');
+  approxEqual(ideal6.noisyProbs[0], 0.5, 1e-10, 'noiseless 6Q P(|000000⟩)');
+  approxEqual(ideal6.noisyProbs[63], 0.5, 1e-10, 'noiseless 6Q P(|111111⟩)');
+
+  const noisy5 = simulateCircuitNoisy(5, parsed5.gates, { t1Us: 80, t2Us: 60, depol2q: 0.02 });
+  const trace5 = noisy5.noisyProbs.reduce((s, p) => s + p, 0);
+  approxEqual(trace5, 1, 1e-9, '5Q noisy density matrix trace conservation');
+  assert.ok(noisy5.fidelity > 0.5 && noisy5.fidelity < 0.98, `5Q noisy fidelity (${noisy5.fidelity.toFixed(4)}) in physical range`);
+  assert.ok(noisy5.purity >= 1 / 32 && noisy5.purity < 1, `5Q noisy purity (${noisy5.purity.toFixed(4)}) in (1/32, 1)`);
+  assert.ok(noisy5.tvd > 0.005, '5Q noisy TVD should be strictly positive');
 });
 
 console.log(`\n${passed} check(s) passed.`);

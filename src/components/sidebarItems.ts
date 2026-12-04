@@ -1,3 +1,5 @@
+import type { CircuitMode } from '../core/circuitExport.ts';
+
 // Sidebar structure. `mode` keys describe the page state each sub-link selects.
 
 export interface TabSubMode {
@@ -6,7 +8,7 @@ export interface TabSubMode {
   gatesDomain?: 'classical' | 'quantum' | 'compare';
   mathsSection?: 'complex' | 'vectors' | 'matrices' | 'statevector' | 'dirac' | 'tensor';
   circuitDomain?: 'classical' | 'quantum' | 'compare';
-  circuitMode?: '1q' | '2q' | '3q';
+  circuitMode?: CircuitMode;
   statevecMode?: 'classical' | 'quantum';
 }
 

@@ -3,7 +3,7 @@ import { toOpenQASM, toQiskitPython, type ExportableGate } from '../core/circuit
 import { useI18n } from '../hooks/useI18n.ts';
 
 interface CircuitCodeExportProps {
-  numQubits: 1 | 2 | 3;
+  numQubits: number;
   gates: ExportableGate[];
 }
 
