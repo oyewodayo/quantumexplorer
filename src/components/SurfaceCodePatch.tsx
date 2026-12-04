@@ -143,11 +143,20 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
             d = 3 Rotated Surface Code Patch ([[9, 1, 3]]: 9 Data + 8 Ancilla Qubits)
           </div>
           <span className={`adv-status-pill${decoded.isHomologicallyTrivial ? ' is-success' : ''}`}>
-            {decoded.isHomologicallyTrivial
-              ? decoded.isDegenerateEquivalence
-                ? 'Homologically Equivalent (R·E ∈ S ✓)'
-                : 'Logical State Intact (I_L ✓)'
-              : `Logical Failure (${decoded.logicalOutcome} ✗)`}
+            {decoded.isHomologicallyTrivial ? (
+              decoded.isDegenerateEquivalence ? (
+                'Homologically Equivalent (R·E ∈ S ✓)'
+              ) : (
+                <>
+                  Logical State Intact (I<sub>L</sub> ✓)
+                </>
+              )
+            ) : (
+              <>
+                Logical Failure ({decoded.logicalOutcome.replace('_L', '')}
+                <sub>L</sub> ✗)
+              </>
+            )}
           </span>
         </div>
 
@@ -201,7 +210,7 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
           {/* Right: CNOT Schedule Toggle + Hook Error Injection */}
           <div>
             <div className="adv-stat-label" style={{ marginBottom: 6 }}>
-              2. CNOT Syndrome Schedule &amp; Hook Errors (d_eff → ⌈d/2⌉)
+              2. CNOT Syndrome Schedule &amp; Hook Errors (d<sub>eff</sub> → ⌈d/2⌉)
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
               <button
@@ -210,7 +219,7 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
                 style={{ padding: '5px 10px', fontSize: '0.78rem' }}
                 onClick={() => switchSchedule('hook-safe')}
               >
-                Hook-Safe (Tomita–Svore Z/N, d_eff = 3)
+                Hook-Safe (Tomita–Svore Z/N, d<sub>eff</sub> = 3)
               </button>
               <button
                 type="button"
@@ -223,7 +232,7 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
                 }}
                 onClick={() => switchSchedule('non-hook-safe')}
               >
-                Non-Hook-Safe (Swapped N/Z, d_eff = 2)
+                Non-Hook-Safe (Swapped N/Z, d<sub>eff</sub> = 2)
               </button>
             </div>
 
@@ -286,7 +295,7 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
             >
               {/* Boundary orientation guides */}
               <text x={230} y={18} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#D97706">
-                Top X-Boundary (Smooth) · X_L runs vertically ↓
+                Top X-Boundary (Smooth) · X<tspan dy="3" fontSize="8">L</tspan><tspan dy="-3"> runs vertically ↓</tspan>
               </text>
               <text x={230} y={380} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#D97706">
                 Bottom X-Boundary (Smooth)
@@ -300,7 +309,7 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
                 fill="#2563EB"
                 transform="rotate(-90 18 196)"
               >
-                Left Z-Boundary · Z_L runs horizontally →
+                Left Z-Boundary · Z<tspan dy="3" fontSize="8">L</tspan><tspan dy="-3"> runs horizontally →</tspan>
               </text>
               <text
                 x={444}
@@ -652,14 +661,26 @@ export default function SurfaceCodePatch({ onHookObservation }: SurfaceCodePatch
                   color: scheduleMode === 'hook-safe' ? '#0E7C66' : '#C81E3A',
                 }}
               >
-                {scheduleMode === 'hook-safe'
-                  ? 'Hook-Safe (X: Z-order, Z: N-order) → d_eff = 3'
-                  : 'Non-Hook-Safe (X: N-order, Z: Z-order) → d_eff = 2'}
+                {scheduleMode === 'hook-safe' ? (
+                  <>
+                    Hook-Safe (X: Z-order, Z: N-order) → d<sub>eff</sub> = 3
+                  </>
+                ) : (
+                  <>
+                    Non-Hook-Safe (X: N-order, Z: Z-order) → d<sub>eff</sub> = 2
+                  </>
+                )}
               </div>
               <div className="adv-stat-sub" style={{ lineHeight: 1.45, marginTop: 4 }}>
-                {scheduleMode === 'hook-safe'
-                  ? 'Ticks 3 & 4 of every bulk plaquette orient strictly perpendicular to its logical operator (X hooks are horizontal ⊥ X_L; Z hooks are vertical ⊥ Z_L), preserving full distance d = 3.'
-                  : 'Ticks 3 & 4 align parallel to the logical operator (X hooks vertical ∥ X_L; Z hooks horizontal ∥ Z_L). A single mid-cycle ancilla fault breaks d = 3!'}
+                {scheduleMode === 'hook-safe' ? (
+                  <>
+                    Ticks 3 &amp; 4 of every bulk plaquette orient strictly perpendicular to its logical operator (X hooks are horizontal ⊥ X<sub>L</sub>; Z hooks are vertical ⊥ Z<sub>L</sub>), preserving full distance d = 3.
+                  </>
+                ) : (
+                  <>
+                    Ticks 3 &amp; 4 align parallel to the logical operator (X hooks vertical ∥ X<sub>L</sub>; Z hooks horizontal ∥ Z<sub>L</sub>). A single mid-cycle ancilla fault breaks d = 3!
+                  </>
+                )}
               </div>
             </div>
           </div>

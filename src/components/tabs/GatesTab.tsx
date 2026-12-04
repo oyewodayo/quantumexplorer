@@ -404,25 +404,27 @@ export default function GatesTab() {
             </div>
             <div className="card">
               <div className="card-title">{t('common.truthTable', 'Truth Table')}</div>
-              <table className="truth-table" id="gc-truth-table">
-                <tbody>
-                  <tr>
-                    <th>A</th>
-                    {cGate.inputs === 2 && <th>B</th>}
-                    <th>Out</th>
-                  </tr>
-                  {classicalTruthRows.map((r, i) => {
-                    const isCurrent = cGate.inputs === 1 ? r.a === gcInputA : r.a === gcInputA && r.b === gcInputB;
-                    return (
-                      <tr key={i} className={isCurrent ? 'truth-row-active' : ''}>
-                        <td>{r.a}</td>
-                        {cGate.inputs === 2 && <td>{r.b}</td>}
-                        <td>{r.out}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="truth-table-wrap">
+                <table className="truth-table" id="gc-truth-table">
+                  <tbody>
+                    <tr>
+                      <th>A</th>
+                      {cGate.inputs === 2 && <th>B</th>}
+                      <th>Out</th>
+                    </tr>
+                    {classicalTruthRows.map((r, i) => {
+                      const isCurrent = cGate.inputs === 1 ? r.a === gcInputA : r.a === gcInputA && r.b === gcInputB;
+                      return (
+                        <tr key={i} className={isCurrent ? 'truth-row-active' : ''}>
+                          <td>{r.a}</td>
+                          {cGate.inputs === 2 && <td>{r.b}</td>}
+                          <td>{r.out}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -610,26 +612,28 @@ export default function GatesTab() {
                   "Each fixed gate's action on the two basis states — rotation gates (Rx/Ry/Rz) aren't included since their output depends on a runtime angle, not a fixed table."
                 )}
               </p>
-              <table className="truth-table" id="gates-truth-table" style={{ marginTop: '8px' }}>
-                <tbody>
-                  <tr>
-                    <th>{t('common.gate', 'Gate')}</th>
-                    <th>{t('common.input', 'Input')}</th>
-                    <th>{t('common.output', 'Output')}</th>
-                  </tr>
-                  {quantumTruthRows.map((r) => (
-                    <tr key={r.key}>
-                      <td style={{ color: r.color, fontWeight: 700 }}>{r.name}</td>
-                      <td>
-                        <MathTex tex={`|${r.input}\\rangle`} />
-                      </td>
-                      <td>
-                        <MathTex tex={r.outputTex} />
-                      </td>
+              <div className="truth-table-wrap">
+                <table className="truth-table" id="gates-truth-table" style={{ marginTop: '8px' }}>
+                  <tbody>
+                    <tr>
+                      <th>{t('common.gate', 'Gate')}</th>
+                      <th>{t('common.input', 'Input')}</th>
+                      <th>{t('common.output', 'Output')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                    {quantumTruthRows.map((r) => (
+                      <tr key={r.key}>
+                        <td style={{ color: r.color, fontWeight: 700 }}>{r.name}</td>
+                        <td>
+                          <MathTex tex={`|${r.input}\\rangle`} />
+                        </td>
+                        <td>
+                          <MathTex tex={r.outputTex} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
             <div className="card">
               <div className="card-title">{t('gates.whyReversibleTitle', 'Why Every Gate Is Reversible')}</div>
@@ -652,22 +656,24 @@ export default function GatesTab() {
                 {t('gates.compareClassicalDesc', 'NOT/AND/OR/XOR and their negations — strict, destructive rules')}
               </span>
             </div>
-            <table className="truth-table" id="gates-compare-classical-table">
-              <tbody>
-                <tr>
-                  <th>{t('common.gate', 'Gate')}</th>
-                  <th>{t('common.input', 'Input')}</th>
-                  <th>{t('common.output', 'Output')}</th>
-                </tr>
-                {allClassicalTruthRows.map((r) => (
-                  <tr key={r.key}>
-                    <td style={{ fontWeight: 700 }}>{r.name}</td>
-                    <td>{r.inputs}</td>
-                    <td>{r.out}</td>
+            <div className="truth-table-wrap">
+              <table className="truth-table" id="gates-compare-classical-table">
+                <tbody>
+                  <tr>
+                    <th>{t('common.gate', 'Gate')}</th>
+                    <th>{t('common.input', 'Input')}</th>
+                    <th>{t('common.output', 'Output')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                  {allClassicalTruthRows.map((r) => (
+                    <tr key={r.key}>
+                      <td style={{ fontWeight: 700 }}>{r.name}</td>
+                      <td>{r.inputs}</td>
+                      <td>{r.out}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
           <div className="compare-divider">
             <div className="divider-line" />
@@ -681,26 +687,28 @@ export default function GatesTab() {
                 {t('gates.compareQuantumDesc', 'H/X/Y/Z/S/T — always reversible, can create superposition')}
               </span>
             </div>
-            <table className="truth-table" id="gates-compare-quantum-table">
-              <tbody>
-                <tr>
-                  <th>{t('common.gate', 'Gate')}</th>
-                  <th>{t('common.input', 'Input')}</th>
-                  <th>{t('common.output', 'Output')}</th>
-                </tr>
-                {quantumTruthRows.map((r) => (
-                  <tr key={r.key}>
-                    <td style={{ color: r.color, fontWeight: 700 }}>{r.name}</td>
-                    <td>
-                      <MathTex tex={`|${r.input}\\rangle`} />
-                    </td>
-                    <td>
-                      <MathTex tex={r.outputTex} />
-                    </td>
+            <div className="truth-table-wrap">
+              <table className="truth-table" id="gates-compare-quantum-table">
+                <tbody>
+                  <tr>
+                    <th>{t('common.gate', 'Gate')}</th>
+                    <th>{t('common.input', 'Input')}</th>
+                    <th>{t('common.output', 'Output')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                  {quantumTruthRows.map((r) => (
+                    <tr key={r.key}>
+                      <td style={{ color: r.color, fontWeight: 700 }}>{r.name}</td>
+                      <td>
+                        <MathTex tex={`|${r.input}\\rangle`} />
+                      </td>
+                      <td>
+                        <MathTex tex={r.outputTex} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
         <div className="card mt-14" style={{ maxWidth: '1080px', marginLeft: 'auto', marginRight: 'auto' }}>

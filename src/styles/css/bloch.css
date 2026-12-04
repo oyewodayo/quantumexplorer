@@ -15,8 +15,16 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   box-shadow: var(--shadow-md);
   transition: background 0.28s, border-color 0.22s, box-shadow 0.24s, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.bloch-wrap canvas {
+  max-width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1;
 }
 
 /* Fires alongside .gate-btn.pulsing when a gate is applied, so the

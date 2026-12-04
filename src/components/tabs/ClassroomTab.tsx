@@ -21,7 +21,7 @@ import { parseOpenQASM, qubitCountToCircuitMode } from '../../core/circuitExport
 import { MAX_CIRCUIT_QUBITS } from '../../core/nQubit.ts';
 import { useNav } from '../../hooks/useNav.ts';
 import { setAppMode, setNav, setTabSub, switchToTab } from '../../state/nav.ts';
-import MathTex from '../MathTex.tsx';
+import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 
 type ClassroomSubMode = 'solve' | 'studio' | 'grader';
 
@@ -531,7 +531,10 @@ export default function ClassroomTab() {
                   <div className="classroom-problem-head">
                     <div className="classroom-problem-title-row">
                       <span className="classroom-problem-num">{grade.passed ? '✓' : idx + 1}</span>
-                      <span className="classroom-problem-title">{problem.title}</span>
+                      <span
+                        className="classroom-problem-title"
+                        dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(problem.title) }}
+                      />
                       <span className={`classroom-pts-badge${grade.passed ? ' is-passed' : ''}`}>
                         {grade.passed ? `${problem.points} / ${problem.points} pts` : `0 / ${problem.points} pts`}
                       </span>
@@ -561,7 +564,10 @@ export default function ClassroomTab() {
                     </div>
                   </div>
 
-                  <p className="classroom-problem-prompt">{problem.prompt}</p>
+                  <p
+                    className="classroom-problem-prompt"
+                    dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(problem.prompt) }}
+                  />
 
                   <div className="classroom-meta-pills">
                     <span className="classroom-meta-pill">
@@ -581,7 +587,8 @@ export default function ClassroomTab() {
 
                   {problem.hint && shownHints[problem.id] && (
                     <div className="classroom-hint-box">
-                      <strong>Hint:</strong> {problem.hint}
+                      <strong>Hint:</strong>{' '}
+                      <span dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(problem.hint) }} />
                     </div>
                   )}
 

@@ -8,7 +8,13 @@
    so this column's height roughly matches the right column's gate
    controls + reference cards instead of leaving a void under a lone
    sphere card (see index.html's gates-quantum-panel). */
-.gates-left-panel { display: flex; flex-direction: column; gap: 10px; }
+.gates-left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
 
 /* ─── GATE BUTTONS ───────────────────────────────────── */
 .gate-grid {
@@ -71,9 +77,9 @@
 }
 .gate-reference-row {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 6px 2px;
   border-bottom: 1px solid var(--border);
   font-size: var(--text-sm);
@@ -84,8 +90,21 @@
   font-weight: var(--fw-semibold);
   font-size: var(--text-sm);
 }
-.gate-reference-formal { color: var(--text); }
+.gate-reference-formal { color: var(--text); min-width: 0; }
 .gate-reference-nick { color: var(--text2); font-size: var(--text-sm); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .gate-reference-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 2px 8px;
+  }
+  .gate-reference-nick {
+    grid-column: 2;
+    white-space: normal;
+    font-size: 0.75rem;
+    color: var(--text3);
+  }
+}
 
 /* ─── MATRIX ─────────────────────────────────────────── */
 .matrix-display {

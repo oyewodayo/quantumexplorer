@@ -146,7 +146,7 @@ export default function AlgorithmsTab() {
       <div className="compare-header">
         <h1 className="compare-title">Quantum Algorithms Lab: QFT / QPE &amp; 2-Qubit VQE</h1>
         <p className="compare-subtitle">
-          Step through controlled-U<sup>2^k</sup> phase kickback and inverse Quantum Fourier Transform (QFT†) readout, then optimize a 2-qubit variational ansatz on the published H₂ molecular Hamiltonian to reach chemical accuracy and observe noise-induced barren plateaus.
+          Step through controlled-U<sup>2<sup>k</sup></sup> phase kickback and inverse Quantum Fourier Transform (QFT†) readout, then optimize a 2-qubit variational ansatz on the published H₂ molecular Hamiltonian to reach chemical accuracy and observe noise-induced barren plateaus.
         </p>
       </div>
 
@@ -664,7 +664,7 @@ export default function AlgorithmsTab() {
                       {/* Exact FCI horizontal reference */}
                       <line x1={38} y1={90} x2={328} y2={90} stroke="#0E7C66" strokeWidth={1.3} strokeDasharray="4 3" />
                       <text x={324} y={86} textAnchor="end" fontSize="8.5" fontWeight="700" fill="#0E7C66" fontFamily="JetBrains Mono, monospace">
-                        E_FCI = {h2Spec.groundEnergyHa.toFixed(4)} Ha
+                        E<tspan dy="2.5" fontSize="6.5">FCI</tspan><tspan dy="-2.5"> = {h2Spec.groundEnergyHa.toFixed(4)} Ha</tspan>
                       </text>
                       <polyline
                         fill="none"

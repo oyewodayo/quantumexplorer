@@ -121,25 +121,47 @@ const INLINE_MATH_REPLACEMENTS: Array<[RegExp, string | ((...args: string[]) => 
 ];
 
 const NAMED_SUBSCRIPTS =
-  'th|leak|eq|phi|echo|Gate|DRAG|encoded|now|mix|succ|min|classical|decay|filter|eff|max|drive|ST|SD|G1|G2|g1|g2|ij|ii|ab';
+  'th|leak|eq|phi|echo|Gate|DRAG|encoded|now|mix|succ|min|classical|decay|filter|eff|max|drive|ST|SD|G1|G2|g1|g2|ij|ii|ab|ideal|noisy|anc|FCI|HF|out|ent|rot|AB|1Q|2Q|in|tot|avg|phys|log|opt|err|read|meas';
 
-const GREEK_BASE = 'α-ωΑ-ΩħψφωΩΔλρσΓθ';
+const GREEK_BASE = 'α-ωΑ-ΩħψφωΩΔλρσΓθΣ∑∫ĤÂÊÎÔÛ';
 
 const INLINE_SUBSCRIPT_REGEXES: Array<[RegExp, string]> = [
+  // Definite integral limits ∫_a^b -> ∫<sub>a</sub><sup>b</sup>
+  [/∫_([A-Za-z0-9−∞]+)\^([A-Za-z0-9+∞]+)/g, '∫<sub>$1</sub><sup>$2</sup>'],
   // Boltzmann factor k_BT -> k<sub>B</sub>T (not k<sub>BT</sub>)
   [/(?<![A-Za-z_])k_BT\b/g, 'k<sub>B</sub>T'],
   // Echo coherence time T₂,echo / T_2,echo -> T<sub>2,echo</sub>
   [/(?<![A-Za-z_])T(?:₂|_2),echo\b/g, 'T<sub>2,echo</sub>'],
-  // Braced subscripts like S_{n−k} -> S<sub>n−k</sub>
-  [new RegExp(`(?<![/_])([A-Za-z01${GREEK_BASE}])_\\{([^}]+)\\}`, 'g'), '$1<sub>$2</sub>'],
-  // Named multi-character physics subscripts on Greek or Latin/digit bases
-  [new RegExp(`(?<![/_])([${GREEK_BASE}])_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
-  [new RegExp(`(?<![A-Za-z/_])([A-Za-z01])_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
-  // Single-character physics/math subscripts (e.g. ω_q, T_φ, k_B, E_Z, Ω_R, Ω_Q, Ω_I, t_π, ψ_A, 0_L, U_2U_1)
-  [new RegExp(`(?<![/_])([${GREEK_BASE}])_([A-Za-z0-9φπδω])(?![a-z0-9_])`, 'g'), '$1<sub>$2</sub>'],
-  [/(?<![A-Za-z/_])([A-Za-z01])_([A-Za-z0-9φπδω])(?![a-z0-9_])/g, '$1<sub>$2</sub>'],
-  // Clean parenthesized exponential superscripts in prose, e.g. e^(iφ) -> e<sup>iφ</sup>
-  [/(?<![A-Za-z0-9_])e\^\(([^()]+)\)/g, 'e<sup>$1</sup>'],
+  // Nested power U^(2^k) or U^{2^k} -> U<sup>2<sup>k</sup></sup>
+  [/\b([A-Za-z])\^(?:\(2\^([a-z0-9])\)|\{2\^([a-z0-9])\})/g, '$1<sup>2<sup>$2$3</sup></sup>'],
+  // Tensor power |+⟩^⊗m -> |+⟩<sup>⊗m</sup>
+  [/⟩\^⊗([A-Za-z0-9]+)/g, '⟩<sup>⊗$1</sup>'],
+  // Braced superscripts e.g. 10^{-3}, p^{d+1}
+  [/([A-Za-z0-9)⟩])\^\{([^}]+)\}/g, '$1<sup>$2</sup>'],
+  // Parenthesized exponential / power superscripts e.g. e^(iφ), e^(−iδωt)
+  [/(?<![A-Za-z0-9_])([A-Za-z])\^\(([^()]+)\)/g, '$1<sup>$2</sup>'],
+  // Common prose superscripts: log^c, 2^k, 2^n, 4^n, 10^-3, a^b, p^2, p^3, N^α, 1/f^β
+  [/\blog\^([A-Za-z0-9]+)/g, 'log<sup>$1</sup>'],
+  [/(?<![A-Za-z0-9_])(\d+)\^([−-]?[A-Za-z0-9α-ωΑ-Ω]+)/g, '$1<sup>$2</sup>'],
+  [/(?<![A-Za-z0-9_])([A-Za-z])\^([−-]?[0-9]+[a-z]?|[a-zα-ωΑ-Ω])(?![A-Za-z0-9_])/g, '$1<sup>$2</sup>'],
+  // Multi-letter operator / word subscripts: Tr_B, amplitude_k
+  [/\b(Tr|amplitude)_([A-Za-z0-9]{1,3})\b/g, '$1<sub>$2</sub>'],
+  // Parenthesized subscripts like t_(π/2) -> t<sub>π/2</sub>
+  [new RegExp(`(?<![A-Za-z_])([A-Za-z${GREEK_BASE}])_\\(([^()]+)\\)`, 'g'), '$1<sub>$2</sub>'],
+  // Braced subscripts like S_{n−k}, X_{4} -> S<sub>n−k</sub>, X<sub>4</sub>
+  [new RegExp(`(?<!_)([A-Za-z01${GREEK_BASE}⟩]\u0302?)_\\{([^}]+)\\}`, 'g'), '$1<sub>$2</sub>'],
+  // Closing ket subscripts e.g. |Ψ⟩_AB, |u_i⟩_A, |+⟩_L
+  [/⟩_([A-Za-z0-9]{1,3})\b/g, '⟩<sub>$1</sub>'],
+  // Arrow subscripts e.g. Γ_↑, Γ_↓
+  [new RegExp(`(?<!_)([A-Za-z${GREEK_BASE}])_([↑↓])`, 'g'), '$1<sub>$2</sub>'],
+  // Imaginary-unit prefixed energy/index subscript e.g. iE_n -> iE<sub>n</sub>
+  [/\bi([A-Z])_([a-z0-9])(?![a-z0-9_])/g, 'i$1<sub>$2</sub>'],
+  // Named multi-character physics subscripts on Greek, Latin/digit, or hatted bases (e.g. Ĥ_rot, ψ_ideal, E_FCI, q_anc)
+  [new RegExp(`(?<!_)([${GREEK_BASE}]\u0302?)_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
+  [new RegExp(`(?<![A-Za-z_])([A-Za-z01]\u0302?)_(${NAMED_SUBSCRIPTS})\\b`, 'g'), '$1<sub>$2</sub>'],
+  // Single-character physics/math subscripts (e.g. ω_q, T_φ, k_B, E_Z, Ω_R, P̂_L, X_4, Z_1, R_b)
+  [new RegExp(`(?<!_)([${GREEK_BASE}]\u0302?)_([A-Za-z0-9φπδω])(?![a-z0-9_])`, 'g'), '$1<sub>$2</sub>'],
+  [/(?<![A-Za-z_])([A-Za-z01]\u0302?)_([A-Za-z0-9φπδω])(?![a-z0-9_])/g, '$1<sub>$2</sub>'],
 ];
 
 function formatTextSubscripts(text: string): string {

@@ -113,7 +113,8 @@ function GlossaryBody({ text }: { text: string }) {
           }}
         >
           <span>
-            <strong style={{ textTransform: 'capitalize' }}>{pinned.term}:</strong> {pinned.definition}
+            <strong style={{ textTransform: 'capitalize' }}>{pinned.term}:</strong>{' '}
+            <span dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(pinned.definition) }} />
           </span>
           <button
             type="button"

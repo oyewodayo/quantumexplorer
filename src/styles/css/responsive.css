@@ -19,6 +19,10 @@ body {
 .compare-col,
 .card,
 .right-panel,
+.gates-left-panel,
+.gates-layout,
+.layout-two,
+.bloch-wrap,
 .circuit-output-card,
 .circuit-layout,
 .tab-content {
@@ -158,6 +162,15 @@ body {
   .truth-table th,
   .truth-table td {
     padding: 6px 5px;
+  }
+  .bloch-wrap {
+    padding: 12px 10px 10px;
+  }
+  .bloch-wrap canvas {
+    max-width: min(100%, 300px) !important;
+  }
+  #gates-classical-panel .circuit-left {
+    max-width: 100% !important;
   }
 }
 

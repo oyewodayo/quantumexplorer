@@ -336,7 +336,7 @@ export default function CircuitNoiseAndQasmPanel({
                 >
                   {(noisyRes.fidelity * 100).toFixed(2)}%
                 </div>
-                <div className="adv-stat-sub">⟨ψ_ideal|ρ|ψ_ideal⟩</div>
+                <div className="adv-stat-sub">⟨ψ<sub>ideal</sub>|ρ|ψ<sub>ideal</sub>⟩</div>
               </div>
               <div className="adv-stat-box">
                 <div className="adv-stat-label">Purity Tr(ρ²)</div>

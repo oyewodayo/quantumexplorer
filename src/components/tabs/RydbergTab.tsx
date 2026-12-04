@@ -136,7 +136,7 @@ export default function RydbergTab() {
       <div className="compare-header">
         <h1 className="compare-title">Neutral-Atom / Rydberg Array Simulator</h1>
         <p className="compare-subtitle">
-          Explore van der Waals Rydberg blockade (V(R) = C₆/R⁶), simulate a native two-qubit CZ gate vs. blockade failure as R crosses R_b, and shuttle encoded logical blocks via reconfigurable optical tweezers for transversal entangling gates.
+          Explore van der Waals Rydberg blockade (V(R) = C₆/R⁶), simulate a native two-qubit CZ gate vs. blockade failure as R crosses R<sub>b</sub>, and shuttle encoded logical blocks via reconfigurable optical tweezers for transversal entangling gates.
         </p>
       </div>
 
@@ -226,7 +226,7 @@ export default function RydbergTab() {
                   style={{ padding: '4px 10px', fontSize: '0.76rem' }}
                   onClick={() => updateDistance(Number(res.blockadeRadiusUm.toFixed(1)))}
                 >
-                  At Boundary R = R_b
+                  At Boundary R = R<sub>b</sub>
                 </button>
                 <button
                   type="button"
@@ -275,7 +275,7 @@ export default function RydbergTab() {
                   fontFamily="JetBrains Mono, monospace"
                   fill={res.isBlockaded ? '#0E7C66' : '#C81E3A'}
                 >
-                  R_b = {res.blockadeRadiusUm.toFixed(2)} µm
+                  R<tspan dy="3" fontSize="8">b</tspan><tspan dy="-3"> = {res.blockadeRadiusUm.toFixed(2)} µm</tspan>
                 </text>
 
                 {/* Separation arrow between Atom 1 and Atom 2 */}
@@ -349,7 +349,7 @@ export default function RydbergTab() {
               <strong>{vDisplay}</strong>
             </div>
             <div className="hw-metric-box">
-              <span>Controlled Phase φ_ent</span>
+              <span>Controlled Phase φ<sub>ent</sub></span>
               <strong style={{ color: Math.abs(entPhaseDeg - 180) < 15 ? '#0E7C66' : '#C81E3A' }}>
                 {entPhaseDeg.toFixed(1)}° (ideal 180°)
               </strong>
@@ -474,7 +474,7 @@ export default function RydbergTab() {
                     fill="#2563EB"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    R_b
+                    R<tspan dy="3" fontSize="7.5">b</tspan>
                   </text>
                 </g>
               )}

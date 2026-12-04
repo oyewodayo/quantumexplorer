@@ -198,7 +198,10 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
           </div>
         )}
 
-        <h1 className="concept-article-title">{title}</h1>
+        <h1
+          className="concept-article-title"
+          dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(title) }}
+        />
 
         {/* 1. Formal Encyclopedic Definition */}
         <div className="concept-def-box">
@@ -258,7 +261,8 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
             <div>
               <div className="concept-sim-banner-eyebrow">Interactive Lab</div>
               <div className="concept-sim-banner-text">
-                Experiment with <strong>{title}</strong> live in the {concept.simLabel ?? concept.simTab} simulation.
+                Experiment with <strong dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(title) }} /> live in the{' '}
+                {concept.simLabel ?? concept.simTab} simulation.
               </div>
             </div>
             <a
@@ -298,15 +302,21 @@ function SingleConceptView({ concept }: { concept: ConceptEntry }) {
                 >
                   <div className="concept-card-head">
                     <div className="card-title" style={{ marginBottom: 0 }}>
-                      <b>{relTitle}</b>
+                      <b dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(relTitle) }} />
                     </div>
                     <span className="concept-expand-icon-static" aria-hidden="true">
                       <ExpandIcon />
                     </span>
                   </div>
-                  <p className="bit-explainer" style={{ marginTop: 6 }}>
-                    {relSnippet.length > 135 ? `${relSnippet.slice(0, 132)}…` : relSnippet}
-                  </p>
+                  <p
+                    className="bit-explainer"
+                    style={{ marginTop: 6 }}
+                    dangerouslySetInnerHTML={{
+                      __html: renderInlineMathHtml(
+                        relSnippet.length > 135 ? `${relSnippet.slice(0, 132)}…` : relSnippet
+                      ),
+                    }}
+                  />
                 </a>
               );
             })}

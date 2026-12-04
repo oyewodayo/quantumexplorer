@@ -697,7 +697,9 @@ export class BlochRenderer {
     const localPos = (e: MouseEvent | TouchEvent) => {
       const rect = canvas.getBoundingClientRect();
       const p = 'touches' in e ? e.touches[0] : e;
-      return { mx: p.clientX - rect.left, my: p.clientY - rect.top };
+      const scaleX = rect.width > 0 ? this.cssWidth / rect.width : 1;
+      const scaleY = rect.height > 0 ? this.cssHeight / rect.height : 1;
+      return { mx: (p.clientX - rect.left) * scaleX, my: (p.clientY - rect.top) * scaleY };
     };
     const move = (e: MouseEvent | TouchEvent) => {
       if (!dragging) return;
@@ -738,8 +740,10 @@ export class BlochRenderer {
     const canvas = this.canvas;
     const onMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
+      const scaleX = rect.width > 0 ? this.cssWidth / rect.width : 1;
+      const scaleY = rect.height > 0 ? this.cssHeight / rect.height : 1;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
       const hit = this.hotspots.find((h) => Math.hypot(h.sx - mx, h.sy - my) < 18);
       if (hit) {
         blochHooks.showTooltip(BLOCH_KET_MEANINGS[hit.text] || hit.text, e.clientX, e.clientY);

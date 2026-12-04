@@ -1144,6 +1144,54 @@ check('renderInlineMathHtml formats physics subscripts cleanly without touching 
   assert.ok(rendered.includes('href="https://example.com/a_b" data-x_y="p_th"'), 'must preserve URLs and HTML attributes');
   assert.strictEqual(hasInlineMath('Plain sentence with no math.'), false);
   assert.strictEqual(hasInlineMath('Check p_th and T_φ here.'), true);
+
+  // Verify extended subscripts & superscripts (ket subscripts, hatted bases, arrows, nested powers)
+  const ext = renderInlineMathHtml(
+    '⟨ψ_ideal|ρ|ψ_ideal⟩, |Ψ⟩_AB, |+⟩_L, Ĥ_rot, P̂_L, Γ_↑/Γ_↓, U^(2^k), |+⟩^⊗m, O(log^c(1/ε)), q_anc, E_FCI, p_out'
+  );
+  assert.ok(!/[_^]/.test(ext.replace(/<[^>]+>/g, '')), `Rendered inline math must have zero raw _ or ^: ${ext}`);
+
+  // Sweep EVERY concept, lesson, quiz, and built-in classroom problem to guarantee zero leaked _ or ^
+  const stripHtmlAndKatex = (html: string) =>
+    html
+      .replace(/<span class="math-tex">[\s\S]*?<\/span>/g, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/https?:\/\/\S+/g, '');
+
+  const checkClean = (label: string, raw: string) => {
+    const out = stripHtmlAndKatex(renderInlineMathHtml(raw));
+    const leaked = out.match(/[A-Za-z0-9α-ωΑ-ΩψφρΩΔτλ⟩\u0302][_^][A-Za-z0-9α-ωΑ-Ωφπδω↑↓⊗({]/g);
+    assert.strictEqual(leaked, null, `Unrendered math token(s) ${leaked?.join(', ')} in ${label}: "${out.slice(0, 140)}"`);
+  };
+
+  for (const c of ALL_CONCEPTS) {
+    checkClean(`concept:${c.slug}:title`, c.titleDefault);
+    checkClean(`concept:${c.slug}:def`, c.definition);
+    checkClean(`concept:${c.slug}:body`, c.bodyDefault);
+    c.keyPoints.forEach((kp, i) => checkClean(`concept:${c.slug}:kp${i}`, kp));
+  }
+  for (const l of ROADMAP_LESSONS) {
+    checkClean(`lesson:${l.id}`, l.body);
+  }
+  for (const q of ROADMAP_QUIZ) {
+    checkClean(`quiz:${q.lessonId}:q`, q.q);
+    q.options.forEach((o, i) => checkClean(`quiz:${q.lessonId}:opt${i}`, o));
+    checkClean(`quiz:${q.lessonId}:exp`, q.explanation);
+  }
+  for (const [lid, list] of Object.entries(EXTRA_QUIZ_QUESTIONS)) {
+    list.forEach((q, qi) => {
+      checkClean(`extraQuiz:${lid}[${qi}]:q`, q.q);
+      q.options.forEach((o, i) => checkClean(`extraQuiz:${lid}[${qi}]:opt${i}`, o));
+      checkClean(`extraQuiz:${lid}[${qi}]:exp`, q.explanation);
+    });
+  }
+  for (const ps of BUILTIN_PROBLEM_SETS) {
+    ps.problems.forEach((p) => {
+      checkClean(`pset:${ps.id}:${p.id}:title`, p.title);
+      checkClean(`pset:${ps.id}:${p.id}:prompt`, p.prompt);
+      if (p.hint) checkClean(`pset:${ps.id}:${p.id}:hint`, p.hint);
+    });
+  }
 });
 
 check('prerender injectMetaAndBody replaces #root on Vite-built HTML and buildLlmsTxt lists all routes & concepts', () => {

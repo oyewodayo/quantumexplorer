@@ -374,7 +374,7 @@ export default function QecThresholdExplorer({ onObservedThreshold }: QecThresho
               fill="var(--text2)"
               transform={`rotate(-90 15 ${PAD.top + INNER_H / 2})`}
             >
-              Logical Error Rate P_L(p)
+              Logical Error Rate P<tspan dy="3" fontSize="8">L</tspan><tspan dy="-3">(p)</tspan>
             </text>
 
             {/* Break-even vertical dashed line */}
@@ -397,7 +397,7 @@ export default function QecThresholdExplorer({ onObservedThreshold }: QecThresho
                   fontFamily="JetBrains Mono, monospace"
                   fill="#0E7C66"
                 >
-                  p_th = {(breakEvenP * 100).toFixed(1)}%
+                  p<tspan dy="3" fontSize="8">th</tspan><tspan dy="-3"> = {(breakEvenP * 100).toFixed(1)}%</tspan>
                 </text>
               </g>
             )}
@@ -500,14 +500,14 @@ export default function QecThresholdExplorer({ onObservedThreshold }: QecThresho
             <div className="adv-stat-sub">MC: {liveMc.unencodedErrors}/{liveMc.trials}</div>
           </div>
           <div className="adv-stat-box">
-            <div className="adv-stat-label">Exact P_L(p)</div>
+            <div className="adv-stat-label">Exact P<sub>L</sub>(p)</div>
             <div className="adv-stat-val" style={{ color: isBelowThreshold ? 'var(--success)' : 'var(--danger)' }}>
               {fmtPct(activePL)}
             </div>
             <div className="adv-stat-sub">Ideal: {fmtPct(idealPL)}</div>
           </div>
           <div className="adv-stat-box">
-            <div className="adv-stat-label">Live Monte Carlo P̂_L</div>
+            <div className="adv-stat-label">Live Monte Carlo P̂<sub>L</sub></div>
             <div className="adv-stat-val" style={{ color: '#C81E3A' }}>
               {fmtPct(liveMc.empiricalLogicalRate)}
             </div>
@@ -516,7 +516,7 @@ export default function QecThresholdExplorer({ onObservedThreshold }: QecThresho
             </div>
           </div>
           <div className="adv-stat-box">
-            <div className="adv-stat-label">Break-Even p_th</div>
+            <div className="adv-stat-label">Break-Even p<sub>th</sub></div>
             <div className="adv-stat-val" style={{ color: '#0E7C66' }}>
               {breakEvenP > 0 ? `${(breakEvenP * 100).toFixed(1)}%` : 'None'}
             </div>

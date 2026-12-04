@@ -22,7 +22,7 @@ import CircuitCodeExport from '../CircuitCodeExport.tsx';
 import CircuitNoiseAndQasmPanel from '../CircuitNoiseAndQasmPanel.tsx';
 import DynamicCircuitPanel, { DYNAMIC_MAX_STEPS } from '../DynamicCircuitPanel.tsx';
 import OutputStateModal, { OutputStateExpandButton } from '../OutputStateModal.tsx';
-import MathTex from '../MathTex.tsx';
+import MathTex, { renderInlineMathHtml } from '../MathTex.tsx';
 import {
   encodeCircuitParam,
   decodeCircuitParam,
@@ -1720,8 +1720,14 @@ export default function CircuitTab() {
                     <div style={{ fontSize: '0.73rem', fontWeight: 700, color: evalRes.passed ? 'var(--success)' : 'var(--zero)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                       {evalRes.passed ? 'Classroom Challenge Passed ✓' : 'Classroom Challenge Active'} · {activeChallenge.points} pts
                     </div>
-                    <div style={{ fontWeight: 700, fontSize: '1rem', marginTop: 2 }}>{activeChallenge.title}</div>
-                    <p style={{ margin: '4px 0 6px', fontSize: '0.85rem', color: 'var(--text2)' }}>{activeChallenge.prompt}</p>
+                    <div
+                      style={{ fontWeight: 700, fontSize: '1rem', marginTop: 2 }}
+                      dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(activeChallenge.title) }}
+                    />
+                    <p
+                      style={{ margin: '4px 0 6px', fontSize: '0.85rem', color: 'var(--text2)' }}
+                      dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(activeChallenge.prompt) }}
+                    />
                     <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.75rem', color: 'var(--text2)' }}>
                       Fidelity: <strong>{(evalRes.stateFidelity * 100).toFixed(2)}%</strong> · Prob Acc:{' '}
                       <strong>{(evalRes.probAccuracy * 100).toFixed(2)}%</strong> · Gates:{' '}
