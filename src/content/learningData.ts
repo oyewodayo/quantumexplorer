@@ -123,6 +123,7 @@ export const GLOSSARY_TERMS: GlossaryEntry[] = [
 export interface LearningTrack {
   id: string;
   name: string;
+  role: string;
   badge: string;
   description: string;
   tabs: string[];
@@ -131,38 +132,103 @@ export interface LearningTrack {
 
 export const LEARNING_TRACKS: LearningTrack[] = [
   {
-    id: 'intuitive',
-    name: 'Intuitive Starter',
-    badge: 'Beginner · No heavy math',
-    description: 'Build physical intuition visually before diving into matrices.',
-    tabs: ['introduction', 'qubit', 'gates', 'measure', 'entangle', 'tunnel', 'interference'],
-    lessonIds: ['qubit', 'gates', 'measure', 'entangle', 'tunnel', 'interference'],
-  },
-  {
-    id: 'math',
-    name: 'Math & Circuits',
-    badge: 'Foundations · Linear algebra',
-    description: 'Master state vectors, Dirac notation, unitary gates, and multi-qubit circuits.',
-    tabs: ['mathsconcept', 'qubit', 'gates', 'circuit', 'bellstates', 'noise'],
-    lessonIds: ['maths-complex', 'maths-vectors', 'maths-matrices', 'maths-statevector', 'maths-dirac', 'maths-tensor', 'gates', 'circuit', 'bellstates', 'noise'],
+    id: 'foundations',
+    name: 'Quantum Mechanics & Foundations',
+    role: 'Physics Student · Conceptual & Experimental',
+    badge: 'Track 1 · Foundations',
+    description:
+      'Build deep physical intuition from single qubits, Stern–Gerlach spin quantization, beam splitters, double-slit interference, tunneling, and Bell–CHSH nonlocality.',
+    tabs: ['introduction', 'qubit', 'sterngerlach', 'beamsplitter', 'interference', 'tunnel', 'measure', 'chsh'],
+    lessonIds: ['qubit', 'sterngerlach', 'beamsplitter', 'interference', 'tunnel', 'measure', 'chsh'],
   },
   {
     id: 'algorithms',
-    name: 'Protocols & Algorithms',
-    badge: 'Intermediate · Applications',
-    description: 'Combine entanglement and interference into Bell tests, teleportation, BB84 cryptography, error correction, and Grover search.',
-    tabs: ['bellstates', 'chsh', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'bb84', 'qec', 'grover'],
-    lessonIds: ['bellstates', 'chsh', 'beamsplitter', 'sterngerlach', 'teleport', 'superdense', 'bb84', 'qec', 'grover'],
+    name: 'Quantum Algorithms & Circuits',
+    role: 'CS & Algorithm Engineer',
+    badge: 'Track 2 · Circuits & Algorithms',
+    description:
+      'Master complex linear algebra, Dirac notation, unitary gates, 1–12Q circuits, Grover amplitude amplification, QFT/QPE, VQE, and BB84 cryptography.',
+    tabs: ['mathsconcept', 'gates', 'circuit', 'measure', 'grover', 'algorithms', 'bb84'],
+    lessonIds: [
+      'maths-complex',
+      'maths-vectors',
+      'maths-matrices',
+      'maths-statevector',
+      'maths-dirac',
+      'maths-tensor',
+      'gates',
+      'circuit',
+      'grover',
+      'bb84',
+    ],
   },
   {
     id: 'hardware',
-    name: 'Open Systems & Real Hardware',
-    badge: 'Advanced · Physical Qubits',
-    description: 'Master open-system noise channels, Ramsey/CPMG refocusing, Rabi & sweet-spot control, DRAG leakage suppression, Pauli spin blockade, and leakage-aware QEC.',
-    tabs: ['noise', 'ramsey', 'sweetspot', 'transmon', 'spinblockade', 'qec'],
-    lessonIds: ['noise', 'ramsey', 'sweetspot', 'transmon', 'spinblockade', 'qec'],
+    name: 'Open Systems & Hardware Physics',
+    role: 'Hardware & Experimental Physicist',
+    badge: 'Track 3 · Physical Qubits',
+    description:
+      'Explore open-system T₁/T₂ decoherence, Ramsey & CPMG dynamical decoupling, Rabi sweet spots, 3-level transmon DRAG pulses, Pauli spin blockade, and neutral-atom Rydberg arrays.',
+    tabs: ['noise', 'ramsey', 'sweetspot', 'transmon', 'spinblockade', 'rydberg'],
+    lessonIds: ['noise', 'ramsey', 'sweetspot', 'transmon', 'spinblockade'],
+  },
+  {
+    id: 'qec',
+    name: 'QEC & Fault-Tolerant Computing',
+    role: 'Fault-Tolerance & QEC Researcher',
+    badge: 'Track 4 · Error Correction',
+    description:
+      'Connect entanglement, Bell states, and teleportation to 3-qubit/5-qubit stabilizer codes, leakage reduction, d=3 rotated surface codes, hook errors, and fault-tolerant thresholds.',
+    tabs: ['entangle', 'bellstates', 'teleport', 'superdense', 'circuit', 'qec'],
+    lessonIds: ['entangle', 'bellstates', 'teleport', 'superdense', 'circuit', 'qec'],
   },
 ];
+
+export interface TrackProgressSummary {
+  trackId: string;
+  lessonsDone: number;
+  lessonsTotal: number;
+  quizzesCorrect: number;
+  quizzesTotal: number;
+  percent: number;
+  nextTab: string;
+}
+
+/** Computes per-track completion summary combining lessons read and quiz mastery. */
+export function computeTrackSummary(
+  track: LearningTrack,
+  completedLessons: string[],
+  quizHistory: Record<string, Record<number, number>>
+): TrackProgressSummary {
+  const lessonsDone = track.lessonIds.filter((id) => completedLessons.includes(id)).length;
+  const lessonsTotal = track.lessonIds.length;
+  let quizzesCorrect = 0;
+  let quizzesTotal = 0;
+  for (const id of track.lessonIds) {
+    const qs = getQuestionsForLesson(id);
+    quizzesTotal += qs.length;
+    const ans = quizHistory[id] ?? {};
+    qs.forEach((q, idx) => {
+      if (ans[idx] === q.correct) quizzesCorrect++;
+    });
+  }
+  const percent = lessonsTotal > 0 ? Math.round((100 * lessonsDone) / lessonsTotal) : 0;
+  const nextLessonId = track.lessonIds.find((id) => !completedLessons.includes(id));
+  const nextTab = nextLessonId
+    ? nextLessonId.startsWith('maths-')
+      ? 'mathsconcept'
+      : nextLessonId
+    : track.tabs[0];
+  return {
+    trackId: track.id,
+    lessonsDone,
+    lessonsTotal,
+    quizzesCorrect,
+    quizzesTotal,
+    percent,
+    nextTab,
+  };
+}
 
 /** Additional questions per lesson (appended after the primary ROADMAP_QUIZ item). */
 export const EXTRA_QUIZ_QUESTIONS: Record<string, Omit<RoadmapQuizItem, 'lessonId'>[]> = {

@@ -20,6 +20,7 @@ import {
 import {
   LEARNING_TRACKS,
   TOTAL_LAB_MISSIONS,
+  computeTrackSummary,
   getQuestionsForLesson,
   getTotalQuizQuestionCount,
   type LearningTrack,
@@ -58,9 +59,10 @@ const CATEGORY_META: Array<{ id: MindmapCategory; labelKey: string; label: strin
 ];
 
 const TRACK_COLORS: Record<string, string> = {
-  intuitive: 'var(--mm-phenomena)',
-  math: 'var(--mm-foundations)',
-  algorithms: 'var(--mm-protocols)',
+  foundations: 'var(--mm-phenomena)',
+  algorithms: 'var(--mm-foundations)',
+  hardware: '#D97706',
+  qec: 'var(--mm-protocols)',
 };
 
 const prefersReducedMotion = () =>
@@ -217,7 +219,9 @@ function LearningTracksBar({
           style={{ '--track-accent': TRACK_COLORS[activeTrack.id] || 'var(--zero)' } as React.CSSProperties}
         >
           <div className="track-spotlight-main">
-            <div className="track-spotlight-badge">{t(`tracks.${activeTrack.id}.badge`, activeTrack.badge)}</div>
+            <div className="track-spotlight-badge">
+              {t(`tracks.${activeTrack.id}.badge`, activeTrack.badge)} · {activeTrack.role}
+            </div>
             <div className="track-spotlight-desc">{t(`tracks.${activeTrack.id}.description`, activeTrack.description)}</div>
           </div>
           <div className="track-spotlight-actions">
@@ -694,6 +698,75 @@ function ProgressPanel() {
         </div>
       </div>
 
+      {/* Role-Based Learning Pathways Completion Summary */}
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="progress-checklist-header">
+          <div className="card-title" style={{ marginBottom: 0 }}>
+            Role-Based Learning Pathways
+          </div>
+          <span className="progress-checklist-hint">4 curated tracks · self-paced progress</span>
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+            gap: 12,
+            marginTop: 10,
+          }}
+        >
+          {LEARNING_TRACKS.map((tr) => {
+            const sum = computeTrackSummary(tr, completedLessons, quizHistory);
+            const accent = TRACK_COLORS[tr.id] || 'var(--zero)';
+            return (
+              <div
+                key={tr.id}
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: 11,
+                  padding: '12px 14px',
+                  background: 'var(--surface2)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: accent, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    {t(`tracks.${tr.id}.badge`, tr.badge)}
+                  </span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.76rem', fontWeight: 700, color: 'var(--text)' }}>
+                    {sum.percent}%
+                  </span>
+                </div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text)' }}>
+                  {t(`tracks.${tr.id}.name`, tr.name)}
+                </div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text3)' }}>{tr.role}</div>
+                <div className="track" style={{ height: 6, marginTop: 2 }}>
+                  <div className="fill" style={{ width: `${sum.percent}%`, background: accent }} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 6 }}>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text2)', fontFamily: "'JetBrains Mono', monospace" }}>
+                    {sum.lessonsDone}/{sum.lessonsTotal} labs · {sum.quizzesCorrect}/{sum.quizzesTotal} quiz
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '3px 9px', fontSize: '0.74rem' }}
+                    onClick={() => {
+                      setAppMode('sim');
+                      switchToTab(sum.nextTab);
+                    }}
+                  >
+                    {sum.lessonsDone > 0 ? 'Continue →' : 'Start →'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {missedLessons.length > 0 && (
         <div className="card" style={{ marginTop: 14 }}>
           <div className="card-title">Questions to Review</div>
@@ -888,6 +961,16 @@ export default function RoadmapView() {
               onClick={() => setSubMode('progress')}
             >
               {t('roadmap.myProgress', 'My Progress')}
+            </button>
+            <button
+              type="button"
+              className="preset-btn mode-btn"
+              onClick={() => {
+                setAppMode('sim');
+                switchToTab('classroom');
+              }}
+            >
+              {t('nav.classroom', 'Classroom & Grading')}
             </button>
           </div>
         </div>

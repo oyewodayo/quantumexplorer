@@ -10,7 +10,18 @@ import { noiseCompute, noiseT2Eff, openQubitCompute, computeMarkovT2, simulateCi
 import { interferenceIntensity, interferenceMaxIntensity } from '../src/core/interference.ts';
 import { layoutMindmap } from '../src/core/mindmapLayout.ts';
 import { MINDMAP_TREE, ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
-import { EXTRA_QUIZ_QUESTIONS, getQuestionsForLesson, LEARNING_TRACKS } from '../src/content/learningData.ts';
+import { EXTRA_QUIZ_QUESTIONS, getQuestionsForLesson, LEARNING_TRACKS, computeTrackSummary } from '../src/content/learningData.ts';
+import {
+  BUILTIN_PROBLEM_SETS,
+  encodeProblemSetParam,
+  decodeProblemSetParam,
+  encodeSingleChallengeParam,
+  decodeSingleChallengeParam,
+  gradeCircuitAgainstProblem,
+  gradeSubmission,
+  parseSubmissionJSON,
+  exportGradesCSV,
+} from '../src/core/classroom.ts';
 import { ROUTES, getConceptSlugFromPath, getRouteByPath, tabToPath } from '../src/state/routes.ts';
 import { ALL_CONCEPTS, CONCEPT_GROUPS, getConceptBySlug } from '../src/content/conceptsData.ts';
 import { linkifyConceptsHtml } from '../src/content/conceptLinker.ts';
@@ -1543,6 +1554,95 @@ check('Dynamic 4Q–12Q OpenQASM 2.0, URL Codec, and Exact Density-Matrix Noisy 
   assert.ok(noisy5.fidelity > 0.5 && noisy5.fidelity < 0.98, `5Q noisy fidelity (${noisy5.fidelity.toFixed(4)}) in physical range`);
   assert.ok(noisy5.purity >= 1 / 32 && noisy5.purity < 1, `5Q noisy purity (${noisy5.purity.toFixed(4)}) in (1/32, 1)`);
   assert.ok(noisy5.tvd > 0.005, '5Q noisy TVD should be strictly positive');
+});
+
+check('Horizon 3: Role-Based Learning Pathways & Classroom Exact Physics Auto-Grader', () => {
+  // 1. All 4 role-based learning tracks cover Horizon 1/2/3 tabs and compute accurate progress
+  assert.strictEqual(LEARNING_TRACKS.length, 4, 'should expose 4 role-based learning pathways');
+  const allTabs = new Set(LEARNING_TRACKS.flatMap((tr) => tr.tabs));
+  assert.ok(allTabs.has('rydberg'), 'Hardware track should include Rydberg Arrays');
+  assert.ok(allTabs.has('algorithms'), 'Algorithms track should include QFT/QPE & VQE');
+  assert.ok(allTabs.has('qec'), 'QEC track should include Error Correction');
+
+  const hwTrack = LEARNING_TRACKS.find((tr) => tr.id === 'hardware')!;
+  const sum = computeTrackSummary(hwTrack, ['noise', 'ramsey'], {});
+  assert.strictEqual(sum.lessonsDone, 2);
+  assert.strictEqual(sum.lessonsTotal, hwTrack.lessonIds.length);
+  assert.strictEqual(sum.nextTab, 'sweetspot');
+
+  // 2. Every problem in every built-in Problem Set passes 100% on its own reference OpenQASM
+  for (const ps of BUILTIN_PROBLEM_SETS) {
+    const encoded = encodeProblemSetParam(ps);
+    const decoded = decodeProblemSetParam(encoded);
+    assert.ok(decoded, `ProblemSet ${ps.id} should round-trip via base64url`);
+    assert.strictEqual(decoded!.problems.length, ps.problems.length);
+
+    for (const p of ps.problems) {
+      const chEnc = encodeSingleChallengeParam(p);
+      const chDec = decodeSingleChallengeParam(chEnc);
+      assert.strictEqual(chDec?.title, p.title);
+
+      const res = gradeCircuitAgainstProblem(p, p.referenceQasm);
+      assert.strictEqual(res.passed, true, `${ps.id}/${p.id} reference should pass: ${res.violations.join('; ')}`);
+      approxEqual(res.stateFidelity, 1, 1e-10, `${ps.id}/${p.id} reference stateFidelity`);
+      approxEqual(res.probAccuracy, 1, 1e-10, `${ps.id}/${p.id} reference probAccuracy`);
+    }
+  }
+
+  // 3. Constraint enforcement (disallowed gate + max gate budget) & exact phase sensitivity
+  const hzhProblem = BUILTIN_PROBLEM_SETS[1].problems[0]; // H·Z·H = X using only {H, Z}, max 3 gates
+  const cheatX = gradeCircuitAgainstProblem(hzhProblem, 'OPENQASM 2.0;\nqreg q[1];\nx q[0];');
+  approxEqual(cheatX.stateFidelity, 1, 1e-10, 'X achieves same |1⟩ state');
+  assert.strictEqual(cheatX.passed, false, 'using disallowed X gate must FAIL');
+  assert.ok(cheatX.violations.some((v) => v.includes('Disallowed gate')));
+
+  const overBudget = gradeCircuitAgainstProblem(
+    hzhProblem,
+    'OPENQASM 2.0;\nqreg q[1];\nh q[0];\nz q[0];\nh q[0];\nz q[0];\nz q[0];'
+  );
+  assert.strictEqual(overBudget.passed, false, 'exceeding maxGates must FAIL');
+
+  // Phase sensitivity: |+⟩ vs |-⟩ has probAccuracy = 1, stateFidelity = 0
+  const plusProb = {
+    id: 'phase-test',
+    title: 'Prepare |+⟩',
+    prompt: 'Prepare |+⟩',
+    numQubits: 1,
+    points: 10,
+    targetMode: 'statevector' as const,
+    referenceQasm: 'OPENQASM 2.0;\nqreg q[1];\nh q[0];',
+    fidelityThreshold: 0.999,
+  };
+  const minusAttempt = gradeCircuitAgainstProblem(plusProb, 'OPENQASM 2.0;\nqreg q[1];\nx q[0];\nh q[0];');
+  approxEqual(minusAttempt.probAccuracy, 1, 1e-10, '|-⟩ has same Z probabilities as |+⟩');
+  approxEqual(minusAttempt.stateFidelity, 0, 1e-10, '|-⟩ is orthogonal to |+⟩');
+  assert.strictEqual(minusAttempt.passed, false, 'statevector mode must reject wrong relative phase');
+
+  // 4. Anti-tamper submission grading & Canvas/Moodle CSV export
+  const tamperedJson = JSON.stringify({
+    version: 1,
+    problemSetId: BUILTIN_PROBLEM_SETS[0].id,
+    problemSetTitle: BUILTIN_PROBLEM_SETS[0].title,
+    studentName: 'Test, "Student"',
+    studentId: 'S-999',
+    submittedAt: '2026-12-04T00:00:00Z',
+    forgedScore: 999,
+    answers: {
+      [BUILTIN_PROBLEM_SETS[0].problems[0].id]: { qasm: BUILTIN_PROBLEM_SETS[0].problems[0].referenceQasm },
+      [BUILTIN_PROBLEM_SETS[0].problems[1].id]: { qasm: 'OPENQASM 2.0;\nqreg q[2];\nh q[0];' },
+      [BUILTIN_PROBLEM_SETS[0].problems[2].id]: { qasm: '' },
+    },
+  });
+  const parsedSub = parseSubmissionJSON(tamperedJson);
+  assert.strictEqual(parsedSub.ok, true);
+  if (parsedSub.ok) {
+    const report = gradeSubmission(BUILTIN_PROBLEM_SETS[0], parsedSub.submission);
+    assert.strictEqual(report.totalEarned, 10, 'only genuinely passing P1 earns 10 pts');
+    assert.strictEqual(report.totalMax, 40);
+    const csv = exportGradesCSV(BUILTIN_PROBLEM_SETS[0], [report]);
+    assert.ok(csv.includes('"Test, ""Student"""'), 'CSV must RFC-4180 escape commas and quotes');
+    assert.ok(csv.includes(',S-999,'), 'CSV must include student ID');
+  }
 });
 
 console.log(`\n${passed} check(s) passed.`);

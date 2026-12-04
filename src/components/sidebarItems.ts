@@ -282,5 +282,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     "badge": "✓",
     "key": "nav.qec",
     "label": "Error Correction"
+  },
+  {
+    "tab": "classroom",
+    "badge": "🎓",
+    "key": "nav.classroom",
+    "label": "Classroom & Grading"
   }
 ];

@@ -17,6 +17,8 @@ export interface NavState {
   sharedQubitState: { theta: number; phi: number } | null;
   sharedCircuitGates: string[] | null;
   sharedCircuitParam: string | null;
+  sharedProblemSetParam: string | null;
+  sharedChallengeParam: string | null;
 }
 
 const DEFAULT_SUB: Record<string, TabSubMode> = {
@@ -35,6 +37,8 @@ let state: NavState = {
   sharedQubitState: null,
   sharedCircuitGates: null,
   sharedCircuitParam: null,
+  sharedProblemSetParam: null,
+  sharedChallengeParam: null,
 };
 
 const listeners = new Set<() => void>();
@@ -242,9 +246,23 @@ export function initNavFromURL(): boolean {
     ? circuitParam.split(',').filter(Boolean).slice(0, 8)
     : null;
   const sharedCircuitParam = circuitParam || null;
+  const sharedProblemSetParam = params.get('pset') || null;
+  const sharedChallengeParam = params.get('challenge') || null;
 
-  if (sharedQubitState || sharedCircuitGates || sharedCircuitParam) {
-    setNav({ sharedQubitState, sharedCircuitGates, sharedCircuitParam });
+  if (
+    sharedQubitState ||
+    sharedCircuitGates ||
+    sharedCircuitParam ||
+    sharedProblemSetParam ||
+    sharedChallengeParam
+  ) {
+    setNav({
+      sharedQubitState,
+      sharedCircuitGates,
+      sharedCircuitParam,
+      sharedProblemSetParam,
+      sharedChallengeParam,
+    });
   }
 
   // 1. Clean semantic path (/quantum-gates, /concepts, /concepts/<slug>, ...)

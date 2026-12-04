@@ -47,7 +47,8 @@ export default {
     algorithms: 'QFT, QPE & VQE',
     chsh: 'Bell Inequality (CHSH)',
     bb84: 'Quantum Crypto (BB84)',
-    qec: 'Error Correction'
+    qec: 'Error Correction',
+    classroom: 'Classroom & Grading'
   },
   qubitTab: {
     classical: 'Classical',
@@ -313,20 +314,25 @@ export default {
     nextLessonPrefix: 'Next:'
   },
   tracks: {
-    intuitive: {
-      name: 'Intuitive Starter',
-      badge: 'Beginner · No heavy math',
-      description: 'Build physical intuition visually before diving into matrices.'
-    },
-    math: {
-      name: 'Math & Circuits',
-      badge: 'Foundations · Linear algebra',
-      description: 'Master state vectors, Dirac notation, unitary gates, and multi-qubit circuits.'
+    foundations: {
+      name: 'Quantum Mechanics & Foundations',
+      badge: 'Track 1 · Foundations',
+      description: 'Build deep physical intuition from single qubits, Stern–Gerlach spin quantization, beam splitters, double-slit interference, tunneling, and Bell–CHSH nonlocality.'
     },
     algorithms: {
-      name: 'Protocols & Algorithms',
-      badge: 'Intermediate · Applications',
-      description: 'Combine entanglement and interference into teleportation, QKD, error correction, and Grover search.'
+      name: 'Quantum Algorithms & Circuits',
+      badge: 'Track 2 · Circuits & Algorithms',
+      description: 'Master complex linear algebra, Dirac notation, unitary gates, 1–12Q circuits, Grover search, QFT/QPE, VQE, and BB84 cryptography.'
+    },
+    hardware: {
+      name: 'Open Systems & Hardware Physics',
+      badge: 'Track 3 · Physical Qubits',
+      description: 'Explore open-system T₁/T₂ decoherence, Ramsey & CPMG decoupling, Rabi sweet spots, transmon DRAG pulses, Pauli spin blockade, and neutral-atom Rydberg arrays.'
+    },
+    qec: {
+      name: 'QEC & Fault-Tolerant Computing',
+      badge: 'Track 4 · Error Correction',
+      description: 'Connect entanglement and teleportation to 3-qubit/5-qubit stabilizer codes, leakage reduction, d=3 rotated surface codes, hook errors, and fault-tolerant thresholds.'
     }
   },
   labMission: {

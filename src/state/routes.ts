@@ -59,9 +59,9 @@ export const ROUTES: RouteMeta[] = [
   {
     tab: 'circuit',
     slug: 'quantum-circuits',
-    title: 'Interactive Quantum Circuit Builder (1, 2 & 3 Qubits) · Quantum Explorer',
+    title: 'Interactive Quantum Circuit Builder (1–12 Qubits) · Quantum Explorer',
     description:
-      'Build and simulate 1, 2, and 3-qubit quantum circuits with Hadamard, Pauli, phase, CNOT, and Toffoli gates, and compare them against classical logic circuits.',
+      'Build and simulate 1-to-12 qubit quantum circuits with Hadamard, Pauli, phase, CNOT, and Toffoli gates, OpenQASM 2.0 import/export, and exact density-matrix noise.',
     lessonIds: ['circuit'],
   },
   {
@@ -223,6 +223,14 @@ export const ROUTES: RouteMeta[] = [
     description:
       'Encode a logical superposition across 3 physical qubits, inject bit-flip noise, measure non-destructive parity syndromes, and recover 100% fidelity.',
     lessonIds: ['qec'],
+  },
+  {
+    tab: 'classroom',
+    slug: 'classroom',
+    title: 'Quantum Classroom, Problem Sets & Auto-Grader · Quantum Explorer',
+    description:
+      'Create shareable quantum circuit problem sets, solve constrained challenges with live exact statevector verification, and bulk auto-grade student OpenQASM submissions with Canvas/Moodle CSV export.',
+    lessonIds: [],
   },
 ];
 

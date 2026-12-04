@@ -48,7 +48,8 @@ export default {
     algorithms: 'QFT, QPE y VQE',
     chsh: 'Desigualdad de Bell (CHSH)',
     bb84: 'Cripto Cuántica (BB84)',
-    qec: 'Corrección de Errores'
+    qec: 'Corrección de Errores',
+    classroom: 'Aula y Evaluación'
   },
   qubitTab: {
     classical: 'Clásico',
@@ -316,20 +317,25 @@ export default {
     nextLessonPrefix: 'Siguiente:'
   },
   tracks: {
-    intuitive: {
-      name: 'Inicio Intuitivo',
-      badge: 'Principiante · Sin matemáticas pesadas',
-      description: 'Construye intuición física visual antes de pasar a las matrices.'
-    },
-    math: {
-      name: 'Matemáticas y Circuitos',
-      badge: 'Bases · Álgebra lineal',
-      description: 'Domina vectores de estado, notación de Dirac, puertas unitarias y circuitos multi-qubit.'
+    foundations: {
+      name: 'Mecánica Cuántica y Fundamentos',
+      badge: 'Ruta 1 · Fundamentos',
+      description: 'Construye intuición física sólida desde qubits, Stern–Gerlach, divisores de haz, interferencia de doble rendija, túnel cuántico y no-localidad de Bell–CHSH.'
     },
     algorithms: {
-      name: 'Protocolos y Algoritmos',
-      badge: 'Intermedio · Aplicaciones',
-      description: 'Combina entrelazamiento e interferencia en teleportación, BB84, corrección de errores y Grover.'
+      name: 'Algoritmos y Circuitos Cuánticos',
+      badge: 'Ruta 2 · Circuitos y Algoritmos',
+      description: 'Domina álgebra lineal compleja, notación de Dirac, puertas unitarias, circuitos 1–12Q, búsqueda de Grover, QFT/QPE, VQE y criptografía BB84.'
+    },
+    hardware: {
+      name: 'Sistemas Abiertos y Física de Hardware',
+      badge: 'Ruta 3 · Qubits Físicos',
+      description: 'Explora decoherencia T₁/T₂, desacoplo Ramsey/CPMG, puntos dulces de Rabi, pulsos DRAG en transmón, bloqueo de espín de Pauli y matrices de átomos de Rydberg.'
+    },
+    qec: {
+      name: 'QEC y Computación Tolerante a Fallos',
+      badge: 'Ruta 4 · Corrección de Errores',
+      description: 'Conecta entrelazamiento y teleportación con códigos estabilizadores de 3/5 qubits, reducción de fugas, códigos de superficie rotados d=3 y umbrales tolerantes a fallos.'
     }
   },
   labMission: {

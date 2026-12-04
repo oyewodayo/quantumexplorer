@@ -38,6 +38,7 @@ const TAB_COMPONENTS: Record<string, React.LazyExoticComponent<ComponentType>> =
   chsh: lazy(() => import('./components/tabs/ChshTab.tsx')),
   bb84: lazy(() => import('./components/tabs/Bb84Tab.tsx')),
   qec: lazy(() => import('./components/tabs/QecTab.tsx')),
+  classroom: lazy(() => import('./components/tabs/ClassroomTab.tsx')),
 };
 
 function initModeGridThumbs(): () => void {

@@ -28,9 +28,16 @@ import {
   decodeCircuitParam,
   circuitModeToQubitCount,
   qubitCountToCircuitMode,
+  toOpenQASM,
   type CircuitMode,
   type ExportableGate,
 } from '../../core/circuitExport.ts';
+import {
+  decodeSingleChallengeParam,
+  gradeCircuitAgainstProblem,
+  type CircuitProblem,
+} from '../../core/classroom.ts';
+import { setNav } from '../../state/nav.ts';
 import { MAX_CIRCUIT_QUBITS, MIN_CIRCUIT_QUBITS } from '../../core/nQubit.ts';
 
 const SLOT_COUNT = 8;
@@ -754,8 +761,21 @@ export default function CircuitTab() {
   const [cDynGates, setCDynGates] = useState<MultiGateEntry[]>([]);
   const [cDynRunVersion, setCDynRunVersion] = useState(0);
   const [outputModalMode, setOutputModalMode] = useState<'1q' | '2q' | '3q' | null>(null);
+  const [activeChallenge, setActiveChallenge] = useState<CircuitProblem | null>(null);
+  const [challengeCopied, setChallengeCopied] = useState(false);
 
   const activeQubitCount = circuitModeToQubitCount(circuitMode as CircuitMode);
+
+  useEffect(() => {
+    if (!nav.sharedChallengeParam) return;
+    const decoded = decodeSingleChallengeParam(nav.sharedChallengeParam);
+    if (!decoded) return;
+    setActiveChallenge(decoded);
+    setTabSub('circuit', {
+      circuitDomain: 'quantum',
+      circuitMode: qubitCountToCircuitMode(decoded.numQubits),
+    });
+  }, [nav.sharedChallengeParam]);
 
   const dropRef = useRef<HTMLDivElement | null>(null);
 
@@ -1682,6 +1702,69 @@ export default function CircuitTab() {
 
         {/* QUANTUM CIRCUIT PANEL */}
         <div id="circuit-quantum-panel" style={{ display: domain === 'quantum' ? undefined : 'none' }}>
+          {activeChallenge && (() => {
+            const currentQasm = toOpenQASM(activeQubitCount, getActiveGatesAsMulti());
+            const evalRes = gradeCircuitAgainstProblem(activeChallenge, currentQasm);
+            return (
+              <div
+                className="card"
+                style={{
+                  marginBottom: 14,
+                  padding: '14px 16px',
+                  borderColor: evalRes.passed ? 'var(--success)' : 'var(--zero)',
+                  background: evalRes.passed ? 'rgba(16, 185, 129, 0.08)' : undefined,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontSize: '0.73rem', fontWeight: 700, color: evalRes.passed ? 'var(--success)' : 'var(--zero)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      {evalRes.passed ? 'Classroom Challenge Passed ✓' : 'Classroom Challenge Active'} · {activeChallenge.points} pts
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '1rem', marginTop: 2 }}>{activeChallenge.title}</div>
+                    <p style={{ margin: '4px 0 6px', fontSize: '0.85rem', color: 'var(--text2)' }}>{activeChallenge.prompt}</p>
+                    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.75rem', color: 'var(--text2)' }}>
+                      Fidelity: <strong>{(evalRes.stateFidelity * 100).toFixed(2)}%</strong> · Prob Acc:{' '}
+                      <strong>{(evalRes.probAccuracy * 100).toFixed(2)}%</strong> · Gates:{' '}
+                      <strong>{evalRes.gateCount}{activeChallenge.maxGates ? `/${activeChallenge.maxGates}` : ''}</strong>
+                      {activeChallenge.allowedGates ? ` · Allowed: ${activeChallenge.allowedGates.join(', ')}` : ''}
+                    </div>
+                    {!evalRes.passed && evalRes.violations.length > 0 && (
+                      <div style={{ marginTop: 4, fontSize: '0.8rem', color: 'var(--danger)' }}>
+                        {evalRes.violations.join(' ')}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-run"
+                      style={{ padding: '5px 11px', fontSize: '0.78rem' }}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(currentQasm).then(() => {
+                          setChallengeCopied(true);
+                          setTimeout(() => setChallengeCopied(false), 1800);
+                        }).catch(() => {});
+                      }}
+                    >
+                      {challengeCopied ? 'Copied OpenQASM ✓' : 'Copy OpenQASM Answer'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                      onClick={() => {
+                        setActiveChallenge(null);
+                        setNav({ sharedChallengeParam: null });
+                      }}
+                    >
+                      Exit Challenge
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="qubit-register-bar" role="group" aria-label="Qubit register size">
             <div className="qubit-register-step">
               <button

@@ -117,7 +117,7 @@
 /* Higher specificity than .mode-grid in components.css (loaded after roadmap.css) */
 #roadmap-view .mode-grid.roadmap-mode-grid {
   display: inline-grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(4, auto);
   width: auto;
   max-width: 100%;
   border-radius: 11px;
@@ -946,7 +946,7 @@
   #roadmap-view { padding: calc(var(--header-h) + 14px) 14px 32px; }
   #roadmap-view .mode-grid.roadmap-mode-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     width: 100%;
   }
   #roadmap-view .mode-grid.roadmap-mode-grid .mode-btn {

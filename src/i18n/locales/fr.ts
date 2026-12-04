@@ -48,7 +48,8 @@ export default {
     algorithms: 'QFT, QPE & VQE',
     chsh: 'Inégalité de Bell (CHSH)',
     bb84: 'Crypto quantique (BB84)',
-    qec: 'Correction d\'erreurs'
+    qec: 'Correction d\'erreurs',
+    classroom: 'Classe & Évaluation'
   },
   qubitTab: {
     classical: 'Classique',
@@ -315,20 +316,25 @@ export default {
     nextLessonPrefix: 'Suivant :'
   },
   tracks: {
-    intuitive: {
-      name: 'Parcours intuitif',
-      badge: 'Débutant · Sans maths lourdes',
-      description: 'Construisez une intuition physique visuelle avant d\'aborder les matrices.'
-    },
-    math: {
-      name: 'Maths & Circuits',
-      badge: 'Bases · Algèbre linéaire',
-      description: 'Maîtrisez les vecteurs d\'état, la notation de Dirac, les portes unitaires et les circuits multi-qubits.'
+    foundations: {
+      name: 'Mécanique quantique & Fondements',
+      badge: 'Parcours 1 · Fondements',
+      description: 'Construisez une intuition physique solide : qubits, Stern–Gerlach, lames séparatrices, double fente, effet tunnel et non-localité de Bell–CHSH.'
     },
     algorithms: {
-      name: 'Protocoles & Algorithmes',
-      badge: 'Intermédiaire · Applications',
-      description: 'Combinez intrication et interférence : téléportation, cryptographie BB84, correction d\'erreurs et Grover.'
+      name: 'Algorithmes & Circuits quantiques',
+      badge: 'Parcours 2 · Circuits & Algorithmes',
+      description: 'Maîtrisez l\'algèbre linéaire, la notation de Dirac, les portes unitaires, les circuits 1–12Q, Grover, QFT/QPE, VQE et la cryptographie BB84.'
+    },
+    hardware: {
+      name: 'Systèmes ouverts & Physique matérielle',
+      badge: 'Parcours 3 · Qubits physiques',
+      description: 'Explorez la décohérence T₁/T₂, Ramsey/CPMG, les points doux de Rabi, les impulsions DRAG sur transmon, le blocage de spin de Pauli et les réseaux d\'atomes de Rydberg.'
+    },
+    qec: {
+      name: 'QEC & Calcul tolérant aux pannes',
+      badge: 'Parcours 4 · Correction d\'erreurs',
+      description: 'Reliez intrication et téléportation aux codes stabilisateurs à 3/5 qubits, à la réduction des fuites, aux codes de surface tournés d=3 et aux seuils tolérants aux pannes.'
     }
   },
   labMission: {
