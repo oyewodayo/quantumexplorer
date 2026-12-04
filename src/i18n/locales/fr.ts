@@ -17,7 +17,7 @@ export default {
     foundations: 'Fondamentaux',
     phenomena: 'Phénomènes quantiques',
     protocols: 'Protocoles & Labos',
-    metaBadge: '24 simulations interactives · EN / FR / ES',
+    metaBadge: '26 simulations interactives · EN / FR / ES',
     backToTop: 'Haut de page',
     copyright: 'Copyright © {year} Quantum Explorer'
   },
@@ -43,7 +43,9 @@ export default {
     sweetspot: 'Rabi & Points Doux',
     transmon: 'Transmon & DRAG',
     spinblockade: 'Blocage de Spin (PSB)',
+    rydberg: 'Réseaux de Rydberg',
     grover: 'Recherche de Grover',
+    algorithms: 'QFT, QPE & VQE',
     chsh: 'Inégalité de Bell (CHSH)',
     bb84: 'Crypto quantique (BB84)',
     qec: 'Correction d\'erreurs'

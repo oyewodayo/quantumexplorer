@@ -128,3 +128,178 @@ export function toQiskitPython(numQubits: 1 | 2 | 3, gates: ExportableGate[]): s
   lines.push(`qc.measure(range(${numQubits}), range(${numQubits}))`, 'print(qc.draw())');
   return lines.join('\n');
 }
+
+export interface ParsedOpenQASMResult {
+  ok: boolean;
+  numQubits: 1 | 2 | 3;
+  gates: ExportableGate[];
+  warnings: string[];
+  error?: string;
+}
+
+const QASM_SINGLE_MAP: Record<string, GateKey> = {
+  h: 'H',
+  x: 'X',
+  y: 'Y',
+  z: 'Z',
+  s: 'S',
+  t: 'T',
+};
+
+/**
+ * Parses an OpenQASM 2.0 snippet into Quantum Explorer's 1, 2, or 3-qubit circuit gate list.
+ * Supports: `OPENQASM 2.0;`, `include ...;`, `qreg name[n];`, `creg ...;`, single-qubit gates
+ * (`h, x, y, z, s, t`), `cx`, `ccx`, and gracefully skips `measure`/`barrier` with warnings.
+ */
+export function parseOpenQASM(source: string): ParsedOpenQASMResult {
+  const warnings: string[] = [];
+  // Strip single-line // comments and /* */ block comments
+  const cleaned = source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '');
+
+  const statements = cleaned
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (statements.length === 0) {
+    return { ok: false, numQubits: 1, gates: [], warnings, error: 'Paste an OpenQASM 2.0 snippet first.' };
+  }
+
+  let declaredRegName: string | null = null;
+  let declaredQubits: number | null = null;
+  let maxQubitRef = -1;
+  const parsedGates: ExportableGate[] = [];
+
+  for (const stmt of statements) {
+    if (/^OPENQASM\s+2\.0$/i.test(stmt)) continue;
+    if (/^include\s+"[^"]+"$/i.test(stmt)) continue;
+    if (/^creg\s+[a-zA-Z_]\w*\s*\[\s*\d+\s*\]$/i.test(stmt)) continue;
+    if (/^barrier\b/i.test(stmt)) continue;
+    if (/^measure\b/i.test(stmt)) {
+      warnings.push('Ignored explicit measure statement (probabilities are displayed automatically).');
+      continue;
+    }
+
+    const qregMatch = stmt.match(/^qreg\s+([a-zA-Z_]\w*)\s*\[\s*(\d+)\s*\]$/i);
+    if (qregMatch) {
+      const n = parseInt(qregMatch[2], 10);
+      if (n < 1 || n > 3) {
+        return {
+          ok: false,
+          numQubits: 1,
+          gates: [],
+          warnings,
+          error: `Circuit Builder supports 1 to 3 qubits, but qreg declares ${n} qubits.`,
+        };
+      }
+      declaredRegName = qregMatch[1];
+      declaredQubits = n;
+      continue;
+    }
+
+    const parseQubitArg = (raw: string): number | null => {
+      const m = raw.trim().match(/^([a-zA-Z_]\w*)\s*\[\s*(\d+)\s*\]$/);
+      if (!m) return null;
+      if (declaredRegName && m[1] !== declaredRegName) return null;
+      const idx = parseInt(m[2], 10);
+      if (idx < 0 || idx > 2) return null;
+      return idx;
+    };
+
+    // Single-qubit gate: h q[0]
+    const singleMatch = stmt.match(/^([a-zA-Z]+)\s+([^\s,]+)$/);
+    if (singleMatch) {
+      const op = singleMatch[1].toLowerCase();
+      if (op === 'id') continue;
+      const key = QASM_SINGLE_MAP[op];
+      if (!key) {
+        return {
+          ok: false,
+          numQubits: 1,
+          gates: [],
+          warnings,
+          error: `Unsupported gate "${singleMatch[1]}" (supported: h, x, y, z, s, t, cx, ccx).`,
+        };
+      }
+      const q = parseQubitArg(singleMatch[2]);
+      if (q === null) {
+        return {
+          ok: false,
+          numQubits: 1,
+          gates: [],
+          warnings,
+          error: `Invalid qubit operand "${singleMatch[2]}" in "${stmt}" (indices must be 0..2).`,
+        };
+      }
+      maxQubitRef = Math.max(maxQubitRef, q);
+      parsedGates.push({ type: 'single', qubit: q, key });
+      continue;
+    }
+
+    // Two-qubit gate: cx q[0], q[1]
+    const cxMatch = stmt.match(/^(cx|cnot)\s+([^,]+),\s*([^,]+)$/i);
+    if (cxMatch) {
+      const c = parseQubitArg(cxMatch[2]);
+      const t = parseQubitArg(cxMatch[3]);
+      if (c === null || t === null || c === t) {
+        return {
+          ok: false,
+          numQubits: 1,
+          gates: [],
+          warnings,
+          error: `Invalid CX operands in "${stmt}" (control and target must be distinct qubits in 0..2).`,
+        };
+      }
+      maxQubitRef = Math.max(maxQubitRef, c, t);
+      parsedGates.push({ type: 'cnot', control: c, target: t });
+      continue;
+    }
+
+    // Three-qubit gate: ccx q[0], q[1], q[2]
+    const ccxMatch = stmt.match(/^ccx\s+([^,]+),\s*([^,]+),\s*([^,]+)$/i);
+    if (ccxMatch) {
+      const c1 = parseQubitArg(ccxMatch[1]);
+      const c2 = parseQubitArg(ccxMatch[2]);
+      const t = parseQubitArg(ccxMatch[3]);
+      if (c1 === null || c2 === null || t === null || new Set([c1, c2, t]).size !== 3) {
+        return {
+          ok: false,
+          numQubits: 1,
+          gates: [],
+          warnings,
+          error: `Invalid CCX (Toffoli) operands in "${stmt}" (3 distinct qubits in 0..2 required).`,
+        };
+      }
+      maxQubitRef = Math.max(maxQubitRef, c1, c2, t);
+      parsedGates.push({ type: 'toffoli', control1: c1, control2: c2, target: t });
+      continue;
+    }
+
+    return {
+      ok: false,
+      numQubits: 1,
+      gates: [],
+      warnings,
+      error: `Could not parse statement: "${stmt}".`,
+    };
+  }
+
+  if (parsedGates.length === 0) {
+    return { ok: false, numQubits: 1, gates: [], warnings, error: 'No quantum gates found in the OpenQASM snippet.' };
+  }
+
+  const inferredQubits = Math.max(declaredQubits ?? 1, maxQubitRef + 1) as 1 | 2 | 3;
+  const maxSteps = inferredQubits === 1 ? 8 : 14;
+  if (parsedGates.length > maxSteps) {
+    warnings.push(`Truncated circuit from ${parsedGates.length} to ${maxSteps} gates (builder limit).`);
+  }
+
+  return {
+    ok: true,
+    numQubits: inferredQubits,
+    gates: parsedGates.slice(0, maxSteps),
+    warnings,
+  };
+}

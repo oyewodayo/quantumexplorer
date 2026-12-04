@@ -5,7 +5,10 @@
 // 4. Inhomogeneous dephasing (T2*) + Hahn spin echo refocusing (pi-pulse at tau)
 // 5. Subspace leakage (p_leak): population escaping {|0>, |1>} into |2>
 
+import { C, type Complex } from './complex.ts';
+import { GATES } from './gates.ts';
 import type { BlochVec } from './qubit.ts';
+import type { ExportableGate } from './circuitExport.ts';
 
 export interface NoiseParams {
   x0: number;
@@ -208,4 +211,361 @@ export function sampleOpenQubitTrajectory(
     noisyPath.push(s.bloch);
   }
   return { idealPath, noisyPath };
+}
+
+// ─── EXACT DENSITY-MATRIX NOISY CIRCUIT ENGINE (1, 2, OR 3 QUBITS) ───
+
+export interface CircuitNoiseConfig {
+  /** Energy relaxation time T₁ (µs); Infinity disables T₁ decay. */
+  t1Us: number;
+  /** Coherence time T₂ (µs); automatically capped at 2·T₁. */
+  t2Us: number;
+  /** Two-qubit depolarizing error probability per entangling gate (e.g. 0.01 = 1%). */
+  depol2q: number;
+  /** Optional single-qubit depolarizing error probability (defaults to depol2q / 10). */
+  depol1q?: number;
+  /** Single-qubit gate duration (µs, default 0.05 µs = 50 ns). */
+  gate1qUs?: number;
+  /** Two-qubit gate duration (µs, default 0.30 µs = 300 ns). */
+  gate2qUs?: number;
+}
+
+export interface NoisyCircuitResult {
+  numQubits: 1 | 2 | 3;
+  idealProbs: number[];
+  noisyProbs: number[];
+  /** Exact state fidelity F = ⟨ψ_ideal|ρ_noisy|ψ_ideal⟩ ∈ [0, 1]. */
+  fidelity: number;
+  /** State purity Tr(ρ_noisy²) ∈ [1/2^n, 1]. */
+  purity: number;
+  /** Total variation distance ½ Σ |P_ideal(k) − P_noisy(k)| ∈ [0, 1]. */
+  tvd: number;
+  /** Effective circuit execution time (µs). */
+  totalDurationUs: number;
+  /** Reduced single-qubit Bloch vectors of the noisy final density matrix. */
+  noisyBloch: BlochVec[];
+  /** Reduced single-qubit Bloch vectors of the ideal pure state. */
+  idealBloch: BlochVec[];
+}
+
+type CMat = Complex[][];
+
+function makeZeroMat(d: number): CMat {
+  return Array.from({ length: d }, () => Array.from({ length: d }, () => ({ r: 0, i: 0 })));
+}
+
+function mulMat(A: CMat, B: CMat): CMat {
+  const d = A.length;
+  const out = makeZeroMat(d);
+  for (let i = 0; i < d; i++) {
+    for (let k = 0; k < d; k++) {
+      const aik = A[i][k];
+      if (aik.r === 0 && aik.i === 0) continue;
+      for (let j = 0; j < d; j++) {
+        out[i][j] = C.add(out[i][j], C.mul(aik, B[k][j]));
+      }
+    }
+  }
+  return out;
+}
+
+function daggerMat(A: CMat): CMat {
+  const d = A.length;
+  const out = makeZeroMat(d);
+  for (let i = 0; i < d; i++) {
+    for (let j = 0; j < d; j++) {
+      out[j][i] = C.conj(A[i][j]);
+    }
+  }
+  return out;
+}
+
+/** Applies a 2×2 operator K on qubit `q` (MSB = qubit 0) of an n-qubit density matrix ρ -> K ρ K†. */
+function conjugateSingleQubitOp(rho: CMat, numQubits: number, q: number, K: [[Complex, Complex], [Complex, Complex]]): CMat {
+  const d = 1 << numQubits;
+  const bit = 1 << (numQubits - 1 - q);
+
+  // Left multiply: tmp = K_q · rho
+  const tmp = makeZeroMat(d);
+  for (let row = 0; row < d; row++) {
+    if ((row & bit) !== 0) continue;
+    const r0 = row;
+    const r1 = row | bit;
+    for (let col = 0; col < d; col++) {
+      tmp[r0][col] = C.add(C.mul(K[0][0], rho[r0][col]), C.mul(K[0][1], rho[r1][col]));
+      tmp[r1][col] = C.add(C.mul(K[1][0], rho[r0][col]), C.mul(K[1][1], rho[r1][col]));
+    }
+  }
+
+  // Right multiply: out = tmp · K_q†
+  const out = makeZeroMat(d);
+  const kd00 = C.conj(K[0][0]);
+  const kd01 = C.conj(K[1][0]);
+  const kd10 = C.conj(K[0][1]);
+  const kd11 = C.conj(K[1][1]);
+  for (let row = 0; row < d; row++) {
+    for (let col = 0; col < d; col++) {
+      if ((col & bit) !== 0) continue;
+      const c0 = col;
+      const c1 = col | bit;
+      out[row][c0] = C.add(C.mul(tmp[row][c0], kd00), C.mul(tmp[row][c1], kd10));
+      out[row][c1] = C.add(C.mul(tmp[row][c0], kd01), C.mul(tmp[row][c1], kd11));
+    }
+  }
+  return out;
+}
+
+function addScaledMat(acc: CMat, term: CMat, weight: number): void {
+  const d = acc.length;
+  for (let i = 0; i < d; i++) {
+    for (let j = 0; j < d; j++) {
+      acc[i][j].r += term[i][j].r * weight;
+      acc[i][j].i += term[i][j].i * weight;
+    }
+  }
+}
+
+const PAULI_2X2: readonly [[Complex, Complex], [Complex, Complex]][] = [
+  [
+    [{ r: 1, i: 0 }, { r: 0, i: 0 }],
+    [{ r: 0, i: 0 }, { r: 1, i: 0 }],
+  ], // I
+  GATES.X.matrix,
+  GATES.Y.matrix,
+  GATES.Z.matrix,
+];
+
+/** Applies exact amplitude damping (T₁) + pure dephasing (T_φ from T₂ ≤ 2T₁) for duration dtUs on qubit q. */
+function applyThermalRelaxation1Q(rho: CMat, numQubits: number, q: number, dtUs: number, t1Us: number, t2Us: number): CMat {
+  if (dtUs <= 0) return rho;
+  let cur = rho;
+
+  // 1. Amplitude damping (T₁): K₀ = diag(1, √(1-γ₁)), K₁ = [[0, √γ₁], [0, 0]]
+  if (Number.isFinite(t1Us) && t1Us > 0) {
+    const gamma1 = 1 - Math.exp(-dtUs / t1Us);
+    if (gamma1 > 1e-15) {
+      const s1m = Math.sqrt(1 - gamma1);
+      const s1 = Math.sqrt(gamma1);
+      const K0: [[Complex, Complex], [Complex, Complex]] = [
+        [{ r: 1, i: 0 }, { r: 0, i: 0 }],
+        [{ r: 0, i: 0 }, { r: s1m, i: 0 }],
+      ];
+      const K1: [[Complex, Complex], [Complex, Complex]] = [
+        [{ r: 0, i: 0 }, { r: s1, i: 0 }],
+        [{ r: 0, i: 0 }, { r: 0, i: 0 }],
+      ];
+      const next = makeZeroMat(cur.length);
+      addScaledMat(next, conjugateSingleQubitOp(cur, numQubits, q, K0), 1);
+      addScaledMat(next, conjugateSingleQubitOp(cur, numQubits, q, K1), 1);
+      cur = next;
+    }
+  }
+
+  // 2. Pure dephasing (1/T_φ = 1/T₂_eff - 1/(2T₁)) via phase-flip channel: (1-p_Z)ρ + p_Z ZρZ
+  const t2Eff = Number.isFinite(t1Us) && t1Us > 0 ? noiseT2Eff(t1Us, t2Us) : t2Us;
+  if (Number.isFinite(t2Eff) && t2Eff > 0) {
+    const rateT1Half = Number.isFinite(t1Us) && t1Us > 0 ? 1 / (2 * t1Us) : 0;
+    const ratePhi = Math.max(0, 1 / t2Eff - rateT1Half);
+    if (ratePhi > 1e-15) {
+      const pZ = 0.5 * (1 - Math.exp(-dtUs * ratePhi));
+      const next = makeZeroMat(cur.length);
+      addScaledMat(next, cur, 1 - pZ);
+      addScaledMat(next, conjugateSingleQubitOp(cur, numQubits, q, GATES.Z.matrix), pZ);
+      cur = next;
+    }
+  }
+
+  return cur;
+}
+
+/** Applies exact 1-qubit depolarizing channel with total Pauli error probability p1 ∈ [0, 0.75]. */
+function applyDepolarizing1Q(rho: CMat, numQubits: number, q: number, p1: number): CMat {
+  const p = Math.min(0.75, Math.max(0, p1));
+  if (p <= 1e-15) return rho;
+  const next = makeZeroMat(rho.length);
+  addScaledMat(next, rho, 1 - p);
+  for (let k = 1; k <= 3; k++) {
+    addScaledMat(next, conjugateSingleQubitOp(rho, numQubits, q, PAULI_2X2[k]), p / 3);
+  }
+  return next;
+}
+
+/** Applies exact 2-qubit depolarizing channel (all 15 non-identity Pauli pairs) with total error rate p2 ∈ [0, 15/16]. */
+function applyDepolarizing2Q(rho: CMat, numQubits: number, qA: number, qB: number, p2: number): CMat {
+  const p = Math.min(15 / 16, Math.max(0, p2));
+  if (p <= 1e-15) return rho;
+  const next = makeZeroMat(rho.length);
+  addScaledMat(next, rho, 1 - p);
+  const w = p / 15;
+  for (let a = 0; a < 4; a++) {
+    const afterA = a === 0 ? rho : conjugateSingleQubitOp(rho, numQubits, qA, PAULI_2X2[a]);
+    for (let b = 0; b < 4; b++) {
+      if (a === 0 && b === 0) continue;
+      const afterB = b === 0 ? afterA : conjugateSingleQubitOp(afterA, numQubits, qB, PAULI_2X2[b]);
+      addScaledMat(next, afterB, w);
+    }
+  }
+  return next;
+}
+
+function buildPermutationUnitary(numQubits: number, perm: (idx: number) => number): CMat {
+  const d = 1 << numQubits;
+  const U = makeZeroMat(d);
+  for (let idx = 0; idx < d; idx++) {
+    U[perm(idx)][idx] = { r: 1, i: 0 };
+  }
+  return U;
+}
+
+function reducedBlochFromRho(rho: CMat, numQubits: number, q: number): BlochVec {
+  const d = 1 << numQubits;
+  const bit = 1 << (numQubits - 1 - q);
+  let rho00 = 0;
+  let rho11 = 0;
+  let rho01Re = 0;
+  let rho01Im = 0;
+  for (let i = 0; i < d; i++) {
+    if ((i & bit) !== 0) continue;
+    const j = i | bit;
+    rho00 += rho[i][i].r;
+    rho11 += rho[j][j].r;
+    rho01Re += rho[i][j].r;
+    rho01Im += rho[i][j].i;
+  }
+  return { x: 2 * rho01Re, y: -2 * rho01Im, z: rho00 - rho11 };
+}
+
+/**
+ * Simulates a 1, 2, or 3-qubit circuit both ideally (pure statevector) and noisily
+ * (exact 2^n × 2^n density-matrix evolution under T₁ amplitude damping, T₂ pure dephasing,
+ * and 1Q/2Q depolarizing gate errors) so histograms, Bloch vectors, purity, and exact state
+ * fidelity F = ⟨ψ_ideal|ρ_noisy|ψ_ideal⟩ can be compared side by side.
+ */
+export function simulateCircuitNoisy(
+  numQubits: 1 | 2 | 3,
+  gates: ExportableGate[],
+  cfg: CircuitNoiseConfig
+): NoisyCircuitResult {
+  const d = 1 << numQubits;
+  const gate1qUs = cfg.gate1qUs ?? 0.05;
+  const gate2qUs = cfg.gate2qUs ?? 0.3;
+  const p2q = Math.min(0.9375, Math.max(0, cfg.depol2q));
+  const p1q = Math.min(0.75, Math.max(0, cfg.depol1q ?? p2q * 0.1));
+
+  // Ideal statevector |ψ⟩ initialized to |0...0⟩
+  let psi: Complex[] = Array.from({ length: d }, (_, i) => ({ r: i === 0 ? 1 : 0, i: 0 }));
+  // Noisy density matrix ρ initialized to |0...0⟩⟨0...0|
+  let rho = makeZeroMat(d);
+  rho[0][0] = { r: 1, i: 0 };
+
+  let totalDurationUs = 0;
+
+  for (const g of gates) {
+    if (g.type === 'single') {
+      const M = GATES[g.key].matrix;
+      const bit = 1 << (numQubits - 1 - g.qubit);
+      const nextPsi = psi.map((a) => ({ ...a }));
+      for (let i = 0; i < d; i++) {
+        if ((i & bit) !== 0) continue;
+        const j = i | bit;
+        nextPsi[i] = C.add(C.mul(M[0][0], psi[i]), C.mul(M[0][1], psi[j]));
+        nextPsi[j] = C.add(C.mul(M[1][0], psi[i]), C.mul(M[1][1], psi[j]));
+      }
+      psi = nextPsi;
+
+      rho = conjugateSingleQubitOp(rho, numQubits, g.qubit, M);
+      rho = applyDepolarizing1Q(rho, numQubits, g.qubit, p1q);
+      for (let q = 0; q < numQubits; q++) {
+        rho = applyThermalRelaxation1Q(rho, numQubits, q, gate1qUs, cfg.t1Us, cfg.t2Us);
+      }
+      totalDurationUs += gate1qUs;
+    } else if (g.type === 'cnot') {
+      const cBit = 1 << (numQubits - 1 - g.control);
+      const tBit = 1 << (numQubits - 1 - g.target);
+      const perm = (idx: number) => ((idx & cBit) !== 0 ? idx ^ tBit : idx);
+      const nextPsi: Complex[] = new Array(d);
+      for (let i = 0; i < d; i++) nextPsi[perm(i)] = psi[i];
+      psi = nextPsi;
+
+      const U = buildPermutationUnitary(numQubits, perm);
+      rho = mulMat(mulMat(U, rho), daggerMat(U));
+      rho = applyDepolarizing2Q(rho, numQubits, g.control, g.target, p2q);
+      for (let q = 0; q < numQubits; q++) {
+        rho = applyThermalRelaxation1Q(rho, numQubits, q, gate2qUs, cfg.t1Us, cfg.t2Us);
+      }
+      totalDurationUs += gate2qUs;
+    } else if (g.type === 'toffoli') {
+      const c1 = g.control1 ?? g.c1 ?? 0;
+      const c2 = g.control2 ?? g.c2 ?? 1;
+      const c1Bit = 1 << (numQubits - 1 - c1);
+      const c2Bit = 1 << (numQubits - 1 - c2);
+      const tBit = 1 << (numQubits - 1 - g.target);
+      const perm = (idx: number) => ((idx & c1Bit) !== 0 && (idx & c2Bit) !== 0 ? idx ^ tBit : idx);
+      const nextPsi: Complex[] = new Array(d);
+      for (let i = 0; i < d; i++) nextPsi[perm(i)] = psi[i];
+      psi = nextPsi;
+
+      const U = buildPermutationUnitary(numQubits, perm);
+      rho = mulMat(mulMat(U, rho), daggerMat(U));
+      // Native decomposition of Toffoli requires multi-2Q entangling layers (~3× duration / 2Q pairs)
+      rho = applyDepolarizing2Q(rho, numQubits, c1, g.target, p2q);
+      rho = applyDepolarizing2Q(rho, numQubits, c2, g.target, p2q);
+      for (let q = 0; q < numQubits; q++) {
+        rho = applyThermalRelaxation1Q(rho, numQubits, q, gate2qUs * 2, cfg.t1Us, cfg.t2Us);
+      }
+      totalDurationUs += gate2qUs * 2;
+    }
+  }
+
+  const idealProbs = psi.map((a) => C.mag(a) ** 2);
+  const noisyProbs = Array.from({ length: d }, (_, i) => Math.max(0, rho[i][i].r));
+
+  // Exact pure-target fidelity F = ⟨ψ|ρ|ψ⟩ = Σ_{i,j} ψ_i* ρ_{ij} ψ_j
+  let fidRe = 0;
+  for (let i = 0; i < d; i++) {
+    for (let j = 0; j < d; j++) {
+      const term = C.mul(C.mul(C.conj(psi[i]), rho[i][j]), psi[j]);
+      fidRe += term.r;
+    }
+  }
+  const fidelity = Math.min(1, Math.max(0, fidRe));
+
+  // Exact purity Tr(ρ²) = Σ_{i,j} |ρ_{ij}|² (since ρ is Hermitian)
+  let purity = 0;
+  for (let i = 0; i < d; i++) {
+    for (let j = 0; j < d; j++) {
+      purity += rho[i][j].r * rho[i][j].r + rho[i][j].i * rho[i][j].i;
+    }
+  }
+  purity = Math.min(1, Math.max(1 / d, purity));
+
+  let tvd = 0;
+  for (let i = 0; i < d; i++) tvd += Math.abs(idealProbs[i] - noisyProbs[i]);
+  tvd *= 0.5;
+
+  const idealRho = makeZeroMat(d);
+  for (let i = 0; i < d; i++) {
+    for (let j = 0; j < d; j++) {
+      idealRho[i][j] = C.mul(psi[i], C.conj(psi[j]));
+    }
+  }
+
+  const noisyBloch: BlochVec[] = [];
+  const idealBloch: BlochVec[] = [];
+  for (let q = 0; q < numQubits; q++) {
+    noisyBloch.push(reducedBlochFromRho(rho, numQubits, q));
+    idealBloch.push(reducedBlochFromRho(idealRho, numQubits, q));
+  }
+
+  return {
+    numQubits,
+    idealProbs,
+    noisyProbs,
+    fidelity,
+    purity,
+    tvd,
+    totalDurationUs,
+    noisyBloch,
+    idealBloch,
+  };
 }

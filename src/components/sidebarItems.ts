@@ -246,10 +246,22 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     "label": "Pauli Spin Blockade"
   },
   {
+    "tab": "rydberg",
+    "badge": "⚛",
+    "key": "nav.rydberg",
+    "label": "Rydberg Arrays"
+  },
+  {
     "tab": "grover",
     "badge": "🔍",
     "key": "nav.grover",
     "label": "Grover's Search"
+  },
+  {
+    "tab": "algorithms",
+    "badge": "ℱ",
+    "key": "nav.algorithms",
+    "label": "QFT, QPE & VQE"
   },
   {
     "tab": "chsh",

@@ -24,8 +24,8 @@ export const ADVANCED_GROUP: ConceptGroup = {
         'E. Farhi, J. Goldstone & S. Gutmann, "A Quantum Approximate Optimization Algorithm," arXiv:1411.4028 (2014).',
       ],
       lastReviewed: '2026-12-03',
-      simTab: 'circuit',
-      simLabel: 'Circuits',
+      simTab: 'algorithms',
+      simLabel: 'QFT, QPE & VQE',
     },
     {
       titleKey: 'concepts.nisqTitle',
@@ -185,8 +185,8 @@ export const ADVANCED_GROUP: ConceptGroup = {
         'R. Cleve, A. Ekert, C. Macchiavello & M. Mosca, "Quantum algorithms revisited," Proc. R. Soc. Lond. A 454, 339–354 (1998), doi:10.1098/rspa.1998.0164.',
       ],
       lastReviewed: '2026-12-03',
-      simTab: 'circuit',
-      simLabel: 'Circuits',
+      simTab: 'algorithms',
+      simLabel: 'QFT, QPE & VQE',
     },
     {
       titleKey: 'concepts.adiabaticQCTitle',

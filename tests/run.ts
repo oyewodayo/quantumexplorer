@@ -5,7 +5,7 @@ import { Qubit } from '../src/core/qubit.ts';
 import { GATES, rotationMatrix, type GateKey, type RotationAxis } from '../src/core/gates.ts';
 import { TwoQubitState } from '../src/core/twoQubit.ts';
 import { ThreeQubitState } from '../src/core/threeQubit.ts';
-import { noiseCompute, noiseT2Eff, openQubitCompute, computeMarkovT2 } from '../src/core/noise.ts';
+import { noiseCompute, noiseT2Eff, openQubitCompute, computeMarkovT2, simulateCircuitNoisy } from '../src/core/noise.ts';
 import { interferenceIntensity, interferenceMaxIntensity } from '../src/core/interference.ts';
 import { layoutMindmap } from '../src/core/mindmapLayout.ts';
 import { MINDMAP_TREE, ROADMAP_LESSONS, ROADMAP_QUIZ } from '../src/content/roadmapContent.ts';
@@ -17,7 +17,21 @@ import { buildConceptBibTeX, linkifyReferenceHtml } from '../src/content/citatio
 import enLocale from '../src/i18n/locales/en.ts';
 import frLocale from '../src/i18n/locales/fr.ts';
 import esLocale from '../src/i18n/locales/es.ts';
-import { toOpenQASM, toQiskitPython, encodeCircuitParam, decodeCircuitParam } from '../src/core/circuitExport.ts';
+import { toOpenQASM, toQiskitPython, parseOpenQASM, encodeCircuitParam, decodeCircuitParam } from '../src/core/circuitExport.ts';
+import {
+  rydbergBlockadeRadiusUm,
+  rydbergVShiftMHz,
+  simulateRydbergCzGate,
+} from '../src/core/rydberg.ts';
+import {
+  applyQftStatevector,
+  simulateQpe,
+  exactH2Spectrum,
+  evaluateH2VqeEnergy,
+  evaluateH2VqePoint,
+  runVqeGradientDescent,
+  H2_HAMILTONIAN_R075,
+} from '../src/core/algorithms.ts';
 import { chshCorrelation, chshExpectation, TSIRELSON_BOUND } from '../src/core/chsh.ts';
 import { runBb84Session } from '../src/core/bb84.ts';
 import {
@@ -1230,6 +1244,127 @@ check('i18n parity & coverage: en/fr/es share identical keys and cover all 105 c
       assert.ok(esMap.has(key), `es.ts missing concept key ${key}`);
     }
   }
+});
+
+check('OpenQASM 2.0 importer: round-trips 1Q/2Q/3Q circuits cleanly and rejects invalid gates or >3 qubits', () => {
+  const bellQasm = toOpenQASM(2, [
+    { type: 'single', qubit: 0, key: 'H' },
+    { type: 'cnot', control: 0, target: 1 },
+  ]);
+  const parsedBell = parseOpenQASM(bellQasm);
+  assert.strictEqual(parsedBell.ok, true);
+  assert.strictEqual(parsedBell.numQubits, 2);
+  assert.strictEqual(parsedBell.gates.length, 2);
+  assert.deepStrictEqual(parsedBell.gates[1], { type: 'cnot', control: 0, target: 1 });
+
+  const ccxQasm = 'OPENQASM 2.0;\nqreg r[3];\n// comment\nx r[0];\nx r[1];\nccx r[0], r[1], r[2];';
+  const parsedCcx = parseOpenQASM(ccxQasm);
+  assert.strictEqual(parsedCcx.ok, true);
+  assert.strictEqual(parsedCcx.numQubits, 3);
+  assert.strictEqual(parsedCcx.gates[2].type, 'toffoli');
+
+  const tooBig = parseOpenQASM('OPENQASM 2.0; qreg q[5]; h q[0];');
+  assert.strictEqual(tooBig.ok, false);
+  const badGate = parseOpenQASM('OPENQASM 2.0; qreg q[1]; rx(1.5) q[0];');
+  assert.strictEqual(badGate.ok, false);
+});
+
+check('Noisy circuit density-matrix simulator: exact ideal limit, T1 decay, trace conservation, and fidelity drop', () => {
+  const bellGates = [
+    { type: 'single' as const, qubit: 0, key: 'H' as const },
+    { type: 'cnot' as const, control: 0, target: 1 },
+  ];
+  const ideal = simulateCircuitNoisy(2, bellGates, { t1Us: Infinity, t2Us: Infinity, depol2q: 0 });
+  approxEqual(ideal.fidelity, 1, 1e-12, 'noiseless Bell fidelity');
+  approxEqual(ideal.purity, 1, 1e-12, 'noiseless Bell purity');
+  approxEqual(ideal.tvd, 0, 1e-12, 'noiseless TVD');
+  approxEqual(ideal.noisyProbs[0], 0.5, 1e-12, 'Bell P(00)');
+  approxEqual(ideal.noisyProbs[3], 0.5, 1e-12, 'Bell P(11)');
+
+  const noisy = simulateCircuitNoisy(2, bellGates, { t1Us: 30, t2Us: 20, depol2q: 0.05 });
+  const probSum = noisy.noisyProbs.reduce((a, b) => a + b, 0);
+  approxEqual(probSum, 1, 1e-12, 'noisy probabilities conserve trace = 1');
+  assert.ok(noisy.fidelity > 0.8 && noisy.fidelity < 0.99, `noisy Bell fidelity (${noisy.fidelity}) in realistic range`);
+  assert.ok(noisy.purity > 0.25 && noisy.purity < 1, `noisy purity (${noisy.purity}) strictly mixed`);
+
+  // Exact single-qubit T1 amplitude damping verification: X gate of duration 1 us with T1 = 10 us -> P(|1>) = e^(-0.1)
+  const t1Check = simulateCircuitNoisy(1, [{ type: 'single', qubit: 0, key: 'X' }], {
+    t1Us: 10,
+    t2Us: 20,
+    depol2q: 0,
+    depol1q: 0,
+    gate1qUs: 1,
+  });
+  approxEqual(t1Check.noisyProbs[1], Math.exp(-0.1), 1e-12, 'exact T1 decay P(|1>) = exp(-dt/T1)');
+});
+
+check('Neutral-Atom Rydberg simulator: exact V(R_b) = ħΩ, high-fidelity CZ inside R_b, and blockade failure beyond R_b', () => {
+  const rabi = 4.0;
+  const rb = rydbergBlockadeRadiusUm(rabi);
+  approxEqual(rydbergVShiftMHz(rb), rabi, 1e-9, 'V(R_b) must equal ħΩ exactly');
+
+  const strong = simulateRydbergCzGate({ distanceUm: 4.0, rabiMHz: rabi });
+  assert.strictEqual(strong.isBlockaded, true);
+  assert.ok(strong.czFidelity > 0.99, `strong blockade CZ fidelity (${strong.czFidelity}) must exceed 99%`);
+  assert.ok(strong.peakDoubleExcitation < 0.01, `strong blockade P(|rr>) (${strong.peakDoubleExcitation}) must be < 1%`);
+  approxEqual(strong.entanglingPhaseRad, Math.PI, 0.15, 'controlled phase near π under strong blockade');
+
+  const broken = simulateRydbergCzGate({ distanceUm: 12.0, rabiMHz: rabi });
+  assert.strictEqual(broken.isBlockaded, false);
+  assert.ok(broken.peakDoubleExcitation > 0.9, `beyond R_b, P(|rr>) (${broken.peakDoubleExcitation}) should surge > 90%`);
+  assert.ok(broken.czFidelity < 0.35, `beyond R_b, CZ fidelity (${broken.czFidelity}) should collapse`);
+});
+
+check('QFT/QPE & 2-Qubit H₂ VQE: QFT unitarity, exact QPE phase recovery, parameter-shift gradients, and FCI convergence', () => {
+  // 1. QFT†(QFT(|ψ>)) = |ψ>
+  const init = [
+    { r: 0.5, i: 0 },
+    { r: 0, i: 0.5 },
+    { r: -0.5, i: 0 },
+    { r: 0, i: -0.5 },
+    { r: 0, i: 0 },
+    { r: 0, i: 0 },
+    { r: 0, i: 0 },
+    { r: 0, i: 0 },
+  ];
+  const roundTrip = applyQftStatevector(applyQftStatevector(init, false), true);
+  for (let i = 0; i < 8; i++) {
+    approxEqual(roundTrip[i].r, init[i].r, 1e-11, `QFT roundtrip re[${i}]`);
+    approxEqual(roundTrip[i].i, init[i].i, 1e-11, `QFT roundtrip im[${i}]`);
+  }
+
+  // 2. Exact QPE on dyadic phases (1/8, 1/4, 5/8) and non-dyadic (1/3)
+  for (const phi of [0.125, 0.25, 0.625]) {
+    const qpe = simulateQpe(3, phi);
+    approxEqual(qpe.estimatedPhase, phi, 1e-12, `QPE exact phase ${phi}`);
+    approxEqual(qpe.peakProbability, 1, 1e-12, `QPE deterministic peak for ${phi}`);
+  }
+  const qpeThird = simulateQpe(4, 1 / 3);
+  assert.ok(qpeThird.peakProbability > 4 / (Math.PI * Math.PI), 'non-dyadic QPE peak exceeds 4/π² lower bound');
+  assert.ok(qpeThird.phaseError <= 1 / 32 + 1e-9, '4-qubit QPE resolves 1/3 within 1/32');
+
+  // 3. Exact H₂ VQE ground state, parameter-shift gradient check, convergence, and noise plateau
+  const spec = exactH2Spectrum();
+  approxEqual(spec.groundEnergyHa, -1.1456, 5e-4, 'H2 STO-3G R=0.75A FCI ground energy');
+  approxEqual(spec.hartreeFockEnergyHa, -1.1246, 5e-4, 'H2 Hartree-Fock energy');
+
+  const pt = evaluateH2VqePoint(0.7, -0.4, 0);
+  const eps = 1e-6;
+  const fd1 = (evaluateH2VqeEnergy(0.7 + eps, -0.4, 0) - evaluateH2VqeEnergy(0.7 - eps, -0.4, 0)) / (2 * eps);
+  const fd2 = (evaluateH2VqeEnergy(0.7, -0.4 + eps, 0) - evaluateH2VqeEnergy(0.7, -0.4 - eps, 0)) / (2 * eps);
+  approxEqual(pt.gradient[0], fd1, 1e-7, 'exact parameter-shift dE/dθ1 matches finite diff');
+  approxEqual(pt.gradient[1], fd2, 1e-7, 'exact parameter-shift dE/dθ2 matches finite diff');
+
+  const traj = runVqeGradientDescent(1.6, 1.1, 30, 0.45, 0);
+  const finalE = traj[traj.length - 1].energyHa;
+  assert.ok(
+    Math.abs(finalE - spec.groundEnergyHa) < H2_HAMILTONIAN_R075.chemicalAccuracyHa,
+    `VQE gradient descent (${finalE.toFixed(5)} Ha) should reach chemical accuracy of ${spec.groundEnergyHa.toFixed(5)} Ha`
+  );
+
+  // Noise-induced plateau scales gradient norm by exact factor (1 - λ)
+  const ptNoisy = evaluateH2VqePoint(0.7, -0.4, 0.7);
+  approxEqual(ptNoisy.gradNorm, 0.3 * pt.gradNorm, 1e-12, '70% depolarizing noise scales gradient by 0.30');
 });
 
 console.log(`\n${passed} check(s) passed.`);

@@ -19,6 +19,7 @@ import Explainer from '../Explainer.tsx';
 import LessonEmbed from '../LessonEmbed.tsx';
 import LabMission from '../LabMission.tsx';
 import CircuitCodeExport from '../CircuitCodeExport.tsx';
+import CircuitNoiseAndQasmPanel from '../CircuitNoiseAndQasmPanel.tsx';
 import MathTex from '../MathTex.tsx';
 import {
   encodeCircuitParam,
@@ -1588,6 +1589,41 @@ export default function CircuitTab() {
               {t('circuits.threeQubits', '3 Qubits')}
             </button>
           </div>
+
+          <CircuitNoiseAndQasmPanel
+            numQubits={circuitMode === '1q' ? 1 : circuitMode === '2q' ? 2 : 3}
+            gates={
+              circuitMode === '1q'
+                ? circuitGates.map((key) => ({ type: 'single' as const, qubit: 0, key }))
+                : circuitMode === '2q'
+                  ? c2Gates
+                  : c3Gates
+            }
+            onImportQasm={(n, importedGates) => {
+              const targetMode = n === 1 ? '1q' : n === 2 ? '2q' : '3q';
+              setTabSub('circuit', { circuitDomain: 'quantum', circuitMode: targetMode });
+              if (n === 1) {
+                const keys = importedGates
+                  .filter((g): g is { type: 'single'; qubit: number; key: GateKey } => g.type === 'single')
+                  .map((g) => g.key)
+                  .slice(0, SLOT_COUNT);
+                setCircuitGates(keys);
+                void runCircuit1(keys);
+              } else if (n === 2) {
+                const entries = importedGates.filter((g): g is MultiGateEntry => g.type !== 'toffoli') as MultiGateEntry[];
+                setC2Gates(entries);
+                void runCircuit2(entries);
+              } else {
+                const entries: MultiGateEntry[] = importedGates.map((g) =>
+                  g.type === 'toffoli'
+                    ? { type: 'toffoli', control1: g.control1 ?? g.c1 ?? 0, control2: g.control2 ?? g.c2 ?? 1, target: g.target }
+                    : g
+                );
+                setC3Gates(entries);
+                void runCircuit3(entries);
+              }
+            }}
+          />
 
           {/* 1Q BUILDER */}
           <div id="circuit-1q-panel" style={{ display: circuitMode === '1q' ? undefined : 'none' }}>

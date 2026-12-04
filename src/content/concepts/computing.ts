@@ -303,8 +303,8 @@ export const COMPUTING_GROUP: ConceptGroup = {
         'P. W. Shor, "Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer," SIAM J. Comput. 26, 1484–1509 (1997), doi:10.1137/S0097539795293172.',
       ],
       lastReviewed: '2026-12-03',
-      simTab: 'circuit',
-      simLabel: 'Circuits',
+      simTab: 'algorithms',
+      simLabel: 'QFT, QPE & VQE',
     },
     {
       titleKey: 'concepts.tensorProductTitle',

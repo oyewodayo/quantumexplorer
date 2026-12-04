@@ -177,12 +177,28 @@ export const ROUTES: RouteMeta[] = [
     lessonIds: ['spinblockade'],
   },
   {
+    tab: 'rydberg',
+    slug: 'rydberg-atom-arrays',
+    title: 'Neutral-Atom / Rydberg Array & Optical Tweezer Simulator · Quantum Explorer',
+    description:
+      'Simulate van der Waals Rydberg blockade (C₆/R⁶), native two-qubit CZ gates vs. blockade failure beyond R_b, and reconfigurable optical tweezer transversal zones.',
+    lessonIds: [],
+  },
+  {
     tab: 'grover',
     slug: 'grovers-search',
     title: "Grover's Quantum Search Algorithm Simulator · Quantum Explorer",
     description:
       "Simulate Grover's amplitude amplification algorithm for N=4 and N=8 items. Watch the oracle flip phase and the diffusion operator boost the marked state.",
     lessonIds: ['grover'],
+  },
+  {
+    tab: 'algorithms',
+    slug: 'qft-qpe-and-vqe',
+    title: 'QFT, Quantum Phase Estimation (QPE) & 2-Qubit VQE Lab · Quantum Explorer',
+    description:
+      'Step through controlled-U^{2^k} phase kickback and inverse QFT readout, and explore a 2-qubit H₂ VQE energy landscape with parameter-shift gradient descent and noise plateaus.',
+    lessonIds: [],
   },
   {
     tab: 'chsh',
